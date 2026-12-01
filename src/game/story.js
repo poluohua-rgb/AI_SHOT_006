@@ -326,7 +326,7 @@ export function createStory({ scene, camera, fence }) {
   const mine = add(P.makeGoldMine(), ...POS.mine, 0, 1.3);
   const BS = 0.86;
   const barracks = add(B.makeBarracks('blue'), ...POS.barracks);
-  // Soldiers leave by the door. The barracks body is scaled 1.12 inside the model, so the
+  // Soldiers leave by the door. The barracks body is scaled and shifted inside the model, so the
   // old hardcoded door sat inside the footprint.
   if (barracks.userData.doorPos) {
     const dp = barracks.userData.doorPos;

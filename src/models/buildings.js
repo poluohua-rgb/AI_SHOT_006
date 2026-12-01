@@ -561,11 +561,11 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   }
 
   const inner = new THREE.Group();
-  const shiftX = tiles ? -1.05 : 0;
+  const shiftX = tiles ? -0.75 : 0;
   inner.position.x = shiftX;
   body.add(inner);
   b.build(inner);
-  const scale = tiles ? 1.12 : 1;
+  const scale = tiles ? 0.96 : 1;
   body.scale.setScalar(scale);
   addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
   teamApi(g, teamMat, team);
