@@ -151,9 +151,12 @@ export function roofParts({ w, d, roofH, yRidge, color, rnd, ov = 0.32, ovx = 0.
  */
 export function houseGeo(opts = {}) {
   const { w = 4, d = 3.3, wallH = 1.6, roofH = 1.9, roof = C.blue, chimney = true, emblem = null, seed = 1, wall = C.cream } = opts;
+  // the town's blue houses vary in build (seeded) so the time-lapse city doesn't read as one repeated shed
+  const kind = opts.kind || (roof === C.blue && !emblem ? HOUSE_KINDS[seed % HOUSE_KINDS.length] : 'plain');
   const rnd = mulberry32(seed);
   const P = [];
-  const y0 = 0.3 + wallH;
+  const upper = kind === 'tall' ? 1.25 : 0;
+  const y0 = 0.3 + wallH + upper;
   P.push(bx(w + 0.3, 0.36, d + 0.3, C.stone, { pos: [0, 0.18, 0] }));
   P.push(bx(w, wallH, d, wall, { pos: [0, 0.3 + wallH / 2, 0] }));
   for (const sx of [-1, 1]) {
@@ -163,6 +166,17 @@ export function houseGeo(opts = {}) {
     P.push(bx(0.24, 0.24, d + 0.3, C.wood, { pos: [(sx * w) / 2, y0, 0] }));
   }
   for (const sz of [-1, 1]) P.push(bx(w + 0.3, 0.24, 0.24, C.wood, { pos: [0, y0, (sz * d) / 2] }));
+  if (upper) {
+    // jettied upper storey: white plaster between dark timber posts and braces
+    const yU = 0.3 + wallH;
+    P.push(bx(w + 0.2, 0.2, d + 0.2, C.woodD, { pos: [0, yU, 0] }));
+    P.push(bx(w + 0.1, upper, d + 0.1, [250, 248, 242], { pos: [0, yU + upper / 2, 0] }));
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i <= 3; i++) P.push(bx(0.16, upper, 0.06, C.woodD, { pos: [-w / 2 + (w * i) / 3, yU + upper / 2, sz * (d / 2 + 0.08)] }));
+      for (const sx of [-1, 1]) P.push(bx(0.12, upper * 1.15, 0.05, C.woodD, { pos: [sx * w * 0.33, yU + upper / 2, sz * (d / 2 + 0.09)], rot: [0, 0, sx * 0.62] }));
+      P.push(bx(0.5, 0.42, 0.08, [96, 120, 168], { pos: [0, yU + upper * 0.55, sz * (d / 2 + 0.1)] }));
+    }
+  }
   P.push(place(prism(w - 0.05, d - 0.05, roofH - 0.05, wall), 0, y0, 0));
   P.push(...roofParts({ w, d, roofH, yRidge: y0 + roofH, color: roof, rnd }));
   P.push(bx(w + 1.5, 0.2, 0.3, C.woodL, { pos: [0, y0 + roofH + 0.14, 0] }));
@@ -174,6 +188,45 @@ export function houseGeo(opts = {}) {
   const doorX = -w * 0.18;
   P.push(bx(0.75, 1.05, 0.1, C.woodD, { pos: [doorX, 0.3 + 0.52, d / 2 + 0.03] }));
   P.push(bx(0.6, 0.5, 0.1, [96, 120, 168], { pos: [w * 0.22, 0.3 + wallH * 0.58, d / 2 + 0.03] }));
+  let top = y0 + roofH;
+  if (kind === 'wing') {
+    // lower cross wing at the back left with its own gable
+    const ww = d * 0.75;
+    const wd = w * 0.45;
+    const wh = wallH * 0.85;
+    const wr = roofH * 0.7;
+    const wx = -w / 2 + wd / 2 - 0.1;
+    const wz = -d / 2 - ww / 2 + 0.3;
+    const wing = [bx(wd, wh, ww, wall, { pos: [0, 0.3 + wh / 2, 0] }), bx(wd + 0.3, 0.36, ww + 0.3, C.stone, { pos: [0, 0.18, 0] })];
+    wing.push(place(prism(ww - 0.05, wd - 0.05, wr - 0.05, wall), 0, 0.3 + wh, 0, Math.PI / 2));
+    for (const r of roofParts({ w: ww, d: wd, roofH: wr, yRidge: 0.3 + wh + wr, color: roof, rnd })) wing.push(place(r, 0, 0, 0, Math.PI / 2));
+    for (const g of wing) P.push(place(g, wx, 0, wz));
+  } else if (kind === 'tower') {
+    // round stone stair tower on the front right corner with a conical blue roof
+    const tr = Math.min(w, d) * 0.24;
+    const th = y0 + roofH * 0.55;
+    const tx = w / 2 - tr * 0.3;
+    const tz = d / 2 - tr * 0.3;
+    P.push(cy(tr, tr * 1.08, th, C.stone, { pos: [tx, th / 2, tz], seg: 10 }));
+    for (const y of [th * 0.35, th * 0.7]) P.push(cy(tr * 1.03, tr * 1.03, 0.08, C.stoneD, { pos: [tx, y, tz], seg: 10 }));
+    P.push(cy(tr * 1.18, tr * 1.18, 0.22, C.stoneL, { pos: [tx, th + 0.1, tz], seg: 10 }));
+    P.push(cy(0.02, tr * 1.3, roofH * 1.1, C.blueD, { pos: [tx, th + 0.2 + roofH * 0.55, tz], seg: 10 }));
+    P.push(bx(0.3, 0.42, 0.08, [96, 120, 168], { pos: [tx, th * 0.6, tz + tr + 0.03] }));
+    top = Math.max(top, th + 0.2 + roofH * 1.1);
+  } else if (kind === 'stall') {
+    // market lean-to on the front: striped awning on two posts, a counter and crates
+    const aw = w * 0.55;
+    const ax = w * 0.18;
+    const az = d / 2 + 0.75;
+    for (const sx of [-1, 1]) P.push(bx(0.14, 1.5, 0.14, C.wood, { pos: [ax + (sx * aw) / 2, 0.3 + 0.75, az + 0.55] }));
+    const stripes = 6;
+    for (let i = 0; i < stripes; i++) {
+      P.push(bx(aw / stripes, 0.08, 1.5, i % 2 ? C.white : C.blue, { pos: [ax - aw / 2 + (aw / stripes) * (i + 0.5), 0.3 + 1.6, az], rot: [0.32, 0, 0] }));
+    }
+    P.push(bx(aw * 0.9, 0.5, 0.5, C.woodL, { pos: [ax, 0.3 + 0.25, az + 0.3] }));
+    P.push(bx(0.5, 0.45, 0.5, C.wood, { pos: [ax - aw / 2 - 0.4, 0.22, az + 0.4], rot: [0, 0.4, 0] }));
+    P.push(bx(0.4, 0.35, 0.4, C.woodL, { pos: [ax - aw / 2 - 0.3, 0.62, az + 0.35], rot: [0, -0.2, 0] }));
+  }
   if (emblem) {
     const ez = d * 0.3;
     const ey = y0 + roofH * 0.62;
@@ -186,9 +239,11 @@ export function houseGeo(opts = {}) {
   }
   const geo = merge(P);
   geo.userData.door = [doorX, d / 2];
-  geo.userData.top = y0 + roofH;
+  geo.userData.top = top;
   return geo;
 }
+
+const HOUSE_KINDS = ['plain', 'tall', 'wing', 'tower', 'stall'];
 
 /** Stand-in town hall (used only when models/buildings.js has no makeTownHall). */
 export function hallGeo() {
@@ -360,7 +415,7 @@ export function wallTowerGeo(w = 2.4, h = 3.5) {
   P.push(bx(w, h, w, C.wall, { pos: [0, h / 2, 0] }));
   for (const y of [0.7, 1.4, 2.1]) P.push(bx(w + 0.03, 0.07, w + 0.03, shade(C.wall, 0.8), { pos: [0, y, 0] }));
   P.push(bx(w + 0.4, 0.55, w + 0.4, shade(C.wall, 1.04), { pos: [0, h - 0.1, 0] }));
-  P.push(bx(w - 0.5, 0.06, w - 0.5, [150, 112, 96], { pos: [0, h + 0.2, 0] }));
+  P.push(bx(w - 0.5, 0.06, w - 0.5, shade(C.wall, 0.72), { pos: [0, h + 0.2, 0] }));
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) P.push(bx(0.7, 0.55, 0.7, C.wall, { pos: [sx * (w / 2 - 0.14), h + 0.44, sz * (w / 2 - 0.14)] }));
   }

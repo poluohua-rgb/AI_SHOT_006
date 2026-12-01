@@ -98,7 +98,13 @@ vec3 cityGround(vec2 p) {
     road = max(road, (1.0 - smoothstep(w * 0.85 - 0.3, w * 0.85, ds2)) * step(0.001, t0));
   }
   road *= 0.92 + 0.08 * vnoise(p * 2.0);
-  sand = mix(sand, uRoad, road * 0.8);
+  // cobbles: offset rows of rounded stones with darker joints
+  vec2 cp = p * 2.4;
+  cp.x += 0.5 * mod(floor(cp.y), 2.0);
+  vec2 cf = fract(cp) - 0.5;
+  float joint = smoothstep(0.3, 0.47, max(abs(cf.x), abs(cf.y)));
+  vec3 cobble = uRoad * (0.9 + 0.18 * h21(floor(cp))) * (1.0 - 0.25 * joint);
+  sand = mix(sand, cobble, road * 0.85);
 
   float bd = length(p - uBlob.xy) + wob * 0.6;
   sand = mix(sand, uBlobCol, (1.0 - smoothstep(uBlob.z * 0.55, uBlob.z, bd)) * uBlob.w);
