@@ -193,3 +193,38 @@ export function brokenPostGeometry() {
 export function postMaterial(band = 'blue') {
   return new THREE.MeshLambertMaterial({ map: postAtlas(band) });
 }
+
+let shadeMat = null;
+/**
+ * Deep-blue patch on the water around each submerged post foot, sharing the posts' instance
+ * matrices. Sits between the water (y 0) and the sand (y 0.02), so it only shows over water.
+ */
+export function addContactShade(posts) {
+  if (!shadeMat) {
+    const S = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    gr.addColorStop(0, 'rgba(20,80,190,0.8)');
+    gr.addColorStop(0.35, 'rgba(25,95,200,0.55)');
+    gr.addColorStop(1, 'rgba(40,120,210,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, S, S);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    shadeMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  }
+  const geo = new THREE.PlaneGeometry(1.7, 1.7);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, 0.012, 0);
+  const m = new THREE.InstancedMesh(geo, shadeMat, posts.instanceMatrix.count);
+  m.instanceMatrix = posts.instanceMatrix;
+  m.frustumCulled = false;
+  m.renderOrder = 0;
+  m.userData.noOutline = true;
+  m.onBeforeRender = () => {
+    m.count = posts.count;
+  };
+  return m;
+}

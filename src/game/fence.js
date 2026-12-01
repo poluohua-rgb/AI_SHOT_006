@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { POSTS, HUB_SLOTS, hubsAt } from './layout.js';
 import { clamp, easeOutBack } from '../core/util.js';
-import { postGeometry, brokenPostGeometry, postMaterial } from '../models/post.js';
+import { postGeometry, brokenPostGeometry, postMaterial, addContactShade } from '../models/post.js';
 import { makeHull } from '../core/outline.js';
 
 const MAX = 1100;
@@ -22,6 +22,7 @@ export function createFence() {
     m.setColorAt(0, new THREE.Color(1, 1, 1));
     makeHull(m, { color: 0x3a1c12, scale: 1.2 });
     group.add(m);
+    group.add(addContactShade(m));
   }
 
   // Soft glow used while a new log bundle is being conjured out of planks.

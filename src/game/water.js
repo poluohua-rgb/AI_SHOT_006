@@ -27,21 +27,27 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
   return v;
 }
+float caustic(vec2 p, float t) {
+  // soft cellular web: bright ridges where two warped noise fields cross mid-level
+  vec2 w = p + 0.6 * vec2(noise(p * 0.5 + t * 0.15), noise(p * 0.5 - 3.7 - t * 0.12));
+  float a = abs(noise(w * 0.9 + vec2(t * 0.08, 0.0)) - 0.5);
+  float b = abs(noise(w * 1.3 + 9.1 - vec2(0.0, t * 0.1)) - 0.5);
+  return smoothstep(0.22, 0.0, a) * 0.6 + smoothstep(0.18, 0.0, b) * 0.4;
+}
 void main() {
   vec2 p = vPos;
-  float big = fbm(p * 0.07 + vec2(3.1, 9.2));
-  vec3 col = mix(uShallow, uDeep, smoothstep(0.3, 0.72, big));
-  // soft darker swells, stretched along x like the wind streaks in the shot
-  vec2 q = vec2(p.x * 0.16 + uTime * 0.02, p.y * 0.42 - uTime * 0.035);
+  float big = fbm(p * 0.06 + vec2(3.1, 9.2));
+  vec3 col = mix(uShallow, uDeep, smoothstep(0.32, 0.7, big));
+  // broad soft swells
+  vec2 q = vec2(p.x * 0.12 + uTime * 0.02, p.y * 0.3 - uTime * 0.03);
   float swell = fbm(q + vec2(big * 1.5, 0.0));
-  col *= 1.0 - 0.1 * smoothstep(0.4, 0.75, swell);
-  // thin bright ripple lines
-  vec2 r = vec2(p.x * 0.5 + uTime * 0.05, p.y * 1.5 - uTime * 0.09);
-  float n = fbm(r + 2.0 * vec2(fbm(r * 0.5 + 4.0), fbm(r * 0.5 - 7.0)));
-  float line = smoothstep(0.035, 0.0, abs(n - 0.5)) * smoothstep(0.35, 0.6, fbm(p * 0.2 - 3.0));
-  col = mix(col, uLight, line * 0.22);
-  float glint = smoothstep(0.62, 0.8, fbm(vec2(p.x * 0.35 - uTime * 0.03, p.y * 0.9 + 5.0)));
-  col = mix(col, uLight, glint * 0.1);
+  col = mix(col * 0.97, uLight, 0.16 * smoothstep(0.45, 0.85, swell));
+  // caustic web, strongest in the shallower patches
+  float c = caustic(p * 0.42, uTime);
+  float shallow = 1.0 - smoothstep(0.35, 0.75, big);
+  col = mix(col, uLight, c * (0.1 + 0.1 * shallow));
+  float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
+  col = mix(col, uLight, glint * 0.08);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -52,9 +58,9 @@ export function createWater() {
     fragmentShader: frag,
     uniforms: {
       uTime: { value: 0 },
-      uShallow: { value: new THREE.Color(0x35b3e3) },
-      uDeep: { value: new THREE.Color(0x4f9fe0) },
-      uLight: { value: new THREE.Color(0x9fdcf7) },
+      uShallow: { value: new THREE.Color(0x4fb5e5) },
+      uDeep: { value: new THREE.Color(0x52a2de) },
+      uLight: { value: new THREE.Color(0x96def6) },
     },
   });
   const group = new THREE.Group();
