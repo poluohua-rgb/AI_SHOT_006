@@ -490,8 +490,8 @@ export function createCity() {
       }
     }
   };
-  sparkle(annexWall, 1394.6, 1396.5);
-  sparkle(mainWall, 1395.8, 1399.5);
+  sparkle(annexWall, 1395.6, 1397.5);
+  sparkle(mainWall, 1396.8, 1400.5);
 
   function updateWall(wall, f, fStart, spread) {
     wall.segs.forEach((s, i) => {
@@ -569,7 +569,39 @@ export function createCity() {
   hazeBlob(60, 30, 150, 0.35, 3, 40);
   hazeBlob(900, 700, 120, 0.22, 3, 60);
 
-  const state = { f: 1383, night: 0, hazeK: 0 };
+  const state = { f: 1383, night: 0, hazeK: 0, blur: 0 };
+
+  // Radial smear used while the camera yanks out. Composited in render() so a screenshot includes it.
+  const blurTarget = new THREE.WebGLRenderTarget(1280, 720);
+  const blurScene = new THREE.Scene();
+  const blurCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const blurMat = new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: blurTarget.texture }, uAmount: { value: 0 } },
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      uniform sampler2D tDiffuse;
+      uniform float uAmount;
+      varying vec2 vUv;
+      void main() {
+        vec2 c = vec2(0.5);
+        vec2 d = vUv - c;
+        vec4 col = vec4(0.0);
+        float w = 0.0;
+        for (int i = 0; i < 7; i++) {
+          float k = float(i) / 6.0;
+          float wt = 1.0 - k * 0.65;
+          col += texture2D(tDiffuse, c + d * (1.0 - uAmount * k)) * wt;
+          w += wt;
+        }
+        gl_FragColor = col / w;
+        #include <colorspace_fragment>
+      }`,
+  });
+  blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
   const _right = new THREE.Vector3();
   const _up = new THREE.Vector3();
   const _fwd = new THREE.Vector3();
@@ -577,16 +609,24 @@ export function createCity() {
   function update(t) {
     const f = clamp(t * FPS, 1383, 1443.99);
     state.f = f;
+    // Night falls in steps. The reference's frame-to-frame energy spikes at 1415, 1418, 1421 and 1424.
     const night = kf(f, [
-      [1407, 0],
-      [1410, 0.07, 'linear'],
-      [1416, 0.42, 'linear'],
-      [1420, 0.68, 'linear'],
-      [1425, 0.9, 'linear'],
-      [1432, 0.975, 'linear'],
+      [1407, 0, 'linear'],
+      [1414, 0.04, 'linear'],
+      [1415, 0.26, 'linear'],
+      [1417, 0.3, 'linear'],
+      [1418, 0.5, 'linear'],
+      [1420, 0.54, 'linear'],
+      [1421, 0.72, 'linear'],
+      [1423, 0.76, 'linear'],
+      [1424, 0.9, 'linear'],
+      [1432, 0.97, 'linear'],
       [1443, 1, 'linear'],
     ]);
     state.night = night;
+    const z0 = trackAt(f)[3];
+    const z1 = trackAt(Math.min(f + 1, 1443))[3];
+    state.blur = Math.min(0.02, Math.abs(Math.log(z1 / z0)) * 0.22);
 
     // camera
     const [, sx, sy, zoom] = trackAt(f);
@@ -670,7 +710,7 @@ export function createCity() {
     scene.background.copy(gu.uWater.value).multiply(lup);
     gu.uTime.value = (f - 1383) / FPS;
     gu.uStreak.value = lerp(0.4, 0.25, farK);
-    const wallUp = seg(f, 1395.8, 1397.2);
+    const wallUp = seg(f, 1396.8, 1398.2);
     gu.uSoft.value = kf(f, [
       [1383.4, 0.0, 'linear'],
       [1384, 0.5, 'linear'],
@@ -755,10 +795,10 @@ export function createCity() {
     smithy.scale.set(1, Math.max(0.01, smooth(seg(f, 1398.5, 1400))), 1);
     farm.visible = f >= 1396.5;
 
-    updateWall(annexWall, f, 1394.4, 0.8);
-    updateWall(mainWall, f, 1395.4, 1.3);
-    annexWallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1395.3, 1396.8))));
-    wallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1397.0, 1398.6))));
+    updateWall(annexWall, f, 1395.4, 0.8);
+    updateWall(mainWall, f, 1396.4, 1.3);
+    annexWallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1396.3, 1397.8))));
+    wallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1398.0, 1399.6))));
 
     puffs.forEach((p, i) => {
       const k = (f - p.f0) / p.dur;
@@ -806,7 +846,16 @@ export function createCity() {
   }
 
   function render(renderer) {
+    if (state.blur < 0.012) {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      return;
+    }
+    renderer.setRenderTarget(blurTarget);
     renderer.render(scene, camera);
+    blurMat.uniforms.uAmount.value = state.blur;
+    renderer.setRenderTarget(null);
+    renderer.render(blurScene, blurCam);
   }
 
   function drawOverlay(ctx, t) {

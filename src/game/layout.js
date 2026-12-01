@@ -237,7 +237,7 @@ function buildPosts() {
     // bitten posts on the top-left arc
     if (p.z < -9 && deg > 216) {
       if (p.x > -6.6 && p.x <= -4.25) Object.assign(o, { broken: p.x < -5.5 ? 322 : 335, hl: p.x < -5.5 ? [313, 337] : [328, 337] });
-      else if (p.x > -4.25 && p.x <= -2.4) Object.assign(o, { broken: 362, hl: [351, 404] });
+      else if (p.x > -4.25 && p.x <= -2.4) Object.assign(o, { broken: 362, hl: [351, 366] });
       else if (p.x > -2.4 && p.x <= -1.15) Object.assign(o, { broken: 402, hl: [391, 404] });
     }
     add(p, o);

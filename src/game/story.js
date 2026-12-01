@@ -272,9 +272,10 @@ const CROC_TAIL = [
   [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.4], [49, 1.0], [53, 0.9], [62, 0.1], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
   [226, -0.3], [229, 1.0], [236, 0.9], [286, 0.85], [293, 0.0], [300, -0.5], [312, 0], [430, 0],
 ];
-const CROC_FLASH = [[373, 380], [393, 399], [409, 415]];
+const CROC_FLASH = [[374, 381], [386, 393], [394, 401], [409, 416]];
 const CROC_GONE = 428;
-const crocHits = [372, 384, 392, 400, 408];
+// Bolt frames are one ahead of the brightness spike measured in the reference (375, 387, 395, 410).
+const crocHits = [374, 386, 394, 409];
 
 // ------------------------------------------------------------------------------------------ story
 export function createStory({ scene, camera, fence }) {
@@ -296,7 +297,11 @@ export function createStory({ scene, camera, fence }) {
   ];
   decor.forEach(([kind, v, x, z], i) => {
     const o = kind === 'cactus' ? P.makeCactus(v) : P.makeRock(v);
-    add(o, x, z, hash(i, 3) * 6.28, S * (kind === 'cactus' ? 1.0 : 1.1));
+    // The two plants beside the opening fence read about 50 px too high. Sink them into the
+    // water and bring them toward the camera; the fence itself already matches.
+    const opening = kind === 'cactus' && x < -8 && z > -15 && z < -11;
+    add(o, opening ? x + 0.08 : x, opening ? z + 0.85 : z, hash(i, 3) * 6.28, S * (kind === 'cactus' ? 1.0 : 1.1));
+    if (kind === 'cactus') o.position.y = opening ? -0.5 : -0.18;
   });
 
   const innerTree = add(P.makeDeadTree(0), ...POS.innerTree, 0.3);
@@ -425,18 +430,26 @@ export function createStory({ scene, camera, fence }) {
     coinStacks.visible = f >= 986;
     coinStacks.userData.setCount(lin1(f, [[986, 0], [992, 2], [1002, 5], [1012, 8], [1098, 26], [1121, 34], [1151, 30], [1196, 34], [1340, 60], [1346, 118], [1400, 120]]));
 
-    barracks.visible = f >= 1184;
+    barracks.visible = f >= 1187;
     if (barracks.visible) {
-      const k = easeOutBack(seg(f, 1184, 1192), 2.0);
+      const k = easeOutBack(seg(f, 1187, 1195), 2.0);
       barracks.scale.set(BS * (0.75 + 0.25 * k), BS * k, BS * (0.75 + 0.25 * k));
     }
 
-    hall1.visible = f >= 1340 && f < 1352;
+    hall1.visible = f >= 1338 && f < 1352;
+    if (hall1.visible) {
+      const k = easeOutBack(seg(f, 1338, 1341), 1.5);
+      hall1.scale.set(S * 0.9, S * 0.74 * k, S * 0.9);
+    }
     hall2.visible = f >= 1352;
     if (hall2.visible) {
-      const k = lin1(f, [[1352, 0.22], [1356, 0.45], [1360, 0.72], [1364, 0.9], [1368, 1.04], [1372, 1]]);
+      const k = lin1(f, [[1352, 0.4], [1354, 0.9], [1356, 1.02], [1364, 1.04], [1372, 1]]);
       hall2.scale.set(S, S * 0.92 * k, S);
     }
+    // White construction read: the reference building is an untextured white shell, then colour returns.
+    const hallFlash = f >= 1352 && f < 1368 ? (f < 1362 ? 1 : 1 - (f - 1362) / 6) : 0;
+    paintWhite(hall1, f >= 1348 && f < 1352 ? 1 : 0);
+    paintWhite(hall2, hallFlash);
 
     setCampTeam(0, campB1, f >= 1297 ? 'blue' : 'red');
     setCampTeam(1, campB2, f >= 1297 ? 'blue' : 'red');
@@ -691,6 +704,21 @@ export function createStory({ scene, camera, fence }) {
     for (let i = pi; i < plankPool.length; i++) plankPool[i].visible = false;
   }
 
+  const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.65 });
+  function paintWhite(root, amount) {
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData._baseMat) o.userData._baseMat = o.material;
+      if (amount <= 0.02) {
+        if (o.material !== o.userData._baseMat) o.material = o.userData._baseMat;
+        return;
+      }
+      if (!o.userData._whiteMat) o.userData._whiteMat = whiteMat.clone();
+      o.userData._whiteMat.emissiveIntensity = 0.05 + 0.12 * amount;
+      o.material = o.userData._whiteMat;
+    });
+  }
+
   function update(f, t) {
     updateProps(f);
     updateKing(f, t);
@@ -733,6 +761,47 @@ export function createStory({ scene, camera, fence }) {
     const kp = ovKing;
     const kingHead = project(kp[0], 3.15, kp[1]);
 
+    // -- foam rings and splashes on the water
+    const foamRing = (x, z, worldR, alpha) => {
+      if (alpha <= 0) return;
+      const p = project(x, 0.05, z);
+      const q = project(x + worldR, 0.05, z);
+      const rx = Math.abs(q.x - p.x);
+      FX.drawFoam(ctx, p.x, p.y, rx, rx * 0.42, alpha, Math.max(2, rx * 0.16));
+    };
+    const wake = (x, z, phase) => {
+      const u = (phase % 18) / 18;
+      foamRing(x, z, 0.35 + u * 0.55, 0.7 * (1 - u));
+    };
+    if (inWater(f)) {
+      const k = kingPos(f);
+      wake(k[0], k[1], f);
+      wake(k[0] + 0.15, k[1] - 0.1, f + 9);
+    }
+    if (f >= 126 && f < 181) {
+      const p = lin(f, VILLAGER_SWIM);
+      wake(p[0], p[1], f + 4);
+    }
+    if (f < 303 && f >= 180) {
+      const p = helperPos(Math.min(f, 365));
+      wake(p[0], p[1], f + 6);
+    }
+    if (f >= 486 && f < 688) {
+      wake(9.6, -9.3, f + 2);
+      wake(11.5, -8.0, f + 11);
+    }
+    if (f >= 426 && f < 446) {
+      const p = project(-4.2, 0.3, -17.8);
+      FX.drawSplash(ctx, p.x, p.y, seg(f, 426, 446), clamp((446 - f) / 12) * 0.95, 5);
+    }
+    // -- flying coins carry a gold glow
+    for (const c of coinPool) {
+      if (!c.visible) continue;
+      const p = project(c.position.x, c.position.y, c.position.z);
+      const q = project(c.position.x + 0.4, c.position.y, c.position.z);
+      FX.drawCoinGlow(ctx, p.x, p.y, Math.max(6, Math.abs(q.x - p.x)));
+    }
+
     // -- danger vignette during the raid
     FX.drawVignette(ctx, clamp((f - 1015) / 6) * clamp((1100 - f) / 5));
 
@@ -751,7 +820,15 @@ export function createStory({ scene, camera, fence }) {
       if (f >= f0 && f < f0 + 9) {
         const p = project(wx, 1.0, wz);
         const u = (f - f0) / 9;
-        FX.drawImpact(ctx, p.x, p.y, 62 * zk * (0.5 + easeOut(u) * 0.6), clamp((1 - u) * 2.2), f * 0.4);
+        const big = f0 === 47;
+        FX.drawImpact(ctx, p.x, p.y, (big ? 118 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4);
+        if (big) {
+          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.5), 2);
+          for (let i = 0; i < 7; i++) {
+            const a = i * 0.9 + 0.4;
+            FX.drawPlank(ctx, p.x + Math.cos(a) * (16 + u * 90), p.y + Math.sin(a) * (8 + u * 40) - Math.sin(u * Math.PI) * 36, 26 + i * 3, a + u * 5, clamp((1 - u) * 2));
+          }
+        }
         for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + 0.3;
           FX.drawSpark(ctx, p.x + Math.cos(a) * (40 + u * 60), p.y + Math.sin(a) * (30 + u * 45), 9, 1 - u, a);
@@ -825,8 +902,8 @@ export function createStory({ scene, camera, fence }) {
     if (f >= 374 && f < 418) {
       const s = crocState(f);
       const p = project(s.x, 3.4, s.z + 1.2);
-      const hp = lin1(f, [[374, 1], [376, 0.78], [393, 0.78], [396, 0.5], [409, 0.5], [412, 0.12], [418, 0.05]]);
-      const lag = lin1(f, [[374, 1], [384, 0.8], [393, 0.8], [404, 0.52], [409, 0.52], [418, 0.14]]);
+      const hp = lin1(f, [[374, 1], [376, 0.74], [386, 0.74], [388, 0.5], [394, 0.5], [396, 0.26], [409, 0.26], [411, 0.06], [418, 0.02]]);
+      const lag = lin1(f, [[374, 1], [384, 0.78], [386, 0.78], [396, 0.52], [404, 0.3], [409, 0.3], [418, 0.1]]);
       FX.drawHealthBar(ctx, p.x, p.y, hp, lag);
     }
     for (const hit of crocHits) {
@@ -908,12 +985,12 @@ export function createStory({ scene, camera, fence }) {
         FX.drawBubble(ctx, pb.x, pb.y, 'scared', 34 * bubbleScale(f, 1062, 1074), 1, t);
       }
     }
-    // -- barracks pops up, soldiers appear
-    if (f >= 1183 && f < 1194) {
+    // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
+    if (f >= 1186 && f < 1197) {
       const p = project(POS.barracks[0], 1.8, POS.barracks[1]);
-      FX.drawGlow(ctx, p.x, p.y, 210, clamp(1 - (f - 1183) / 9) * 0.9);
+      FX.drawGlow(ctx, p.x, p.y, 210, clamp(1 - (f - 1186) / 9) * 0.9);
     }
-    puffs(ctx, f, 1185, POS.barracks[0], 0.3, POS.barracks[1], 12, 4.2, 22, 18, 5);
+    puffs(ctx, f, 1188, POS.barracks[0], 0.3, POS.barracks[1], 12, 4.2, 22, 18, 5);
     for (let i = 0; i < BLUE_N; i++) {
       const sp = BLUE_SPAWN(i);
       puffs(ctx, f, sp, 6.9, 0.4, -3.6, 3, 0.9, 12, 8, 20 + i);
@@ -932,12 +1009,13 @@ export function createStory({ scene, camera, fence }) {
         FX.drawBeams(ctx, p.x, p.y + h * 0.16, w, h, clamp(Math.min(u * 6, (1 - u) * 3)), t);
       }
     }
-    // -- town hall upgrade
+    // -- town hall upgrade: the building itself goes white while it is under construction
     if (f >= 1351 && f < 1372) {
       const p = project(POS.townHall[0], 2.0, POS.townHall[1]);
-      FX.drawGlow(ctx, p.x, p.y, 170, clamp(1 - Math.abs(f - 1355) / 5) * 0.75);
-      puffs(ctx, f, 1351, POS.townHall[0], 0.4, POS.townHall[1], 12, 4.0, 20, 12, 41);
-      puffs(ctx, f, 1358, POS.townHall[0], 0.4, POS.townHall[1], 12, 4.4, 18, 12, 42);
+      const flash = f < 1362 ? 1 : clamp(1 - (f - 1362) / 6);
+      FX.drawGlow(ctx, p.x, p.y, 80, flash * 0.28, '255,255,255');
+      puffs(ctx, f, 1351, POS.townHall[0], 0.6, POS.townHall[1], 8, 3.2, 16, 12, 41);
+      puffs(ctx, f, 1358, POS.townHall[0], 0.8, POS.townHall[1], 6, 3.4, 14, 10, 42);
     }
     void tmp;
     void W;

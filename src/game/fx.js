@@ -557,12 +557,25 @@ export function drawBeams(ctx, x, y, w, h, alpha, time) {
   ctx.lineTo(x, y - h * 0.36);
   ctx.closePath();
   ctx.fill();
+  // solid column of light up the middle of the capture volume
+  const core = ctx.createLinearGradient(0, y - h, 0, y);
+  core.addColorStop(0, 'rgba(255,255,255,0)');
+  core.addColorStop(0.45, 'rgba(255,255,255,0.72)');
+  core.addColorStop(1, 'rgba(230,242,255,0.22)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.08, y);
+  ctx.lineTo(x + w * 0.08, y);
+  ctx.lineTo(x + w * 0.18, y - h);
+  ctx.lineTo(x - w * 0.18, y - h);
+  ctx.closePath();
+  ctx.fill();
   ctx.lineCap = 'round';
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 24; i++) {
     const r1 = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
     const r2 = Math.abs(Math.sin(i * 78.233 + 1.7) * 12345.678) % 1;
     const ph = (time * (1.1 + r2) + r1) % 1;
-    const sx = x - w / 2 + w * ((i + 0.5) / 16);
+    const sx = x - w / 2 + w * ((i + 0.5) / 24);
     const base = y - h * 0.18 * (1 - Math.abs((i + 0.5) / 8 - 1)) - h * 0.02;
     const y0 = base - h * 0.75 * ph;
     const len = h * (0.16 + 0.22 * r2);
@@ -577,6 +590,82 @@ export function drawBeams(ctx, x, y, w, h, alpha, time) {
     ctx.lineTo(sx, y0 - len);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/** White foam ellipse on the water, rx/ry in pixels. */
+export function drawFoam(ctx, x, y, rx, ry, alpha = 1, width = 3) {
+  if (alpha <= 0 || rx < 2 || ry < 1) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(186,228,255,0.8)';
+  ctx.lineWidth = Math.max(1.5, width * 0.55);
+  ctx.beginPath();
+  ctx.ellipse(0, ry * 0.15, rx * 0.72, ry * 0.62, 0, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Water splash: an expanding foam ring plus white and pale-blue droplets.
+ * progress 0 = impact, 1 = spent.
+ */
+export function drawSplash(ctx, x, y, progress, alpha = 1, seed = 1) {
+  if (alpha <= 0) return;
+  const p = clamp(progress);
+  const ring = 36 + p * 150;
+  drawFoam(ctx, x, y + 6, ring, ring * 0.38, alpha * (1 - p * 0.45), 4 + (1 - p) * 3);
+  if (p < 0.65) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha *= alpha * (1 - p / 0.65);
+    ctx.rotate(seed);
+    star(ctx, 12, 34 + (1 - p) * 28, 12, 0.2, 0.35);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.strokeStyle = '#9fd8ff';
+    ctx.lineWidth = 3;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU + seed * 0.17;
+    const climb = Math.sin(Math.min(1, p * 1.35) * Math.PI);
+    const reach = (0.35 + ((i * 7) % 10) / 14) * (22 + p * 86);
+    const px = x + Math.cos(a) * reach;
+    const py = y + Math.sin(a) * reach * 0.32 - climb * (18 + (i % 5) * 9);
+    const rad = (1 - p) * (3.2 + (i % 4));
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(180,225,255,0.95)' : '#ffffff';
+    circle(ctx, px, py, Math.max(0.6, rad));
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Soft gold disc and a bright rim, drawn under a flying coin. */
+export function drawCoinGlow(ctx, x, y, r) {
+  if (r < 2) return;
+  drawGlow(ctx, x, y, r * 2.6, 0.72, '255,206,64');
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,244,190,0.95)';
+  ctx.lineWidth = Math.max(1.5, r * 0.22);
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.05, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,176,40,0.85)';
+  ctx.lineWidth = Math.max(1, r * 0.12);
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.35, 0, TAU);
+  ctx.stroke();
   ctx.restore();
 }
 
