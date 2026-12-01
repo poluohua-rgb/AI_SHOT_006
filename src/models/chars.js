@@ -925,10 +925,11 @@ export function makeSoldier(team = 'red') {
   const lance = group(body, -0.4, 0.14, 0.1);
   j.lance = lance;
   if (team === 'blue') {
-    // long pale spear with a silver head
-    lance.add(cyl(0.045, 0.045, 1.0, '#e2ecf8', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
-    for (const z of [-0.2, 0.3]) lance.add(cyl(0.055, 0.055, 0.06, main, { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, z], cast: false }));
-    lance.add(mesh(cached('spearhead', () => new THREE.ConeGeometry(0.1, 0.5, 8).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.86] }));
+    // short broad silver sword held low (ref f=1222): pale-blue guard, short grip, pointed tip
+    lance.add(box(0.17, 0.05, 0.56, '#e4eaf2', { pos: [0, 0, 0.42] }));
+    lance.add(mesh(cached('swordtip', () => new THREE.ConeGeometry(0.12, 0.2, 4).rotateX(HALF_PI).rotateZ(Math.PI / 4).scale(1, 0.3, 1)), '#e4eaf2', { pos: [0, 0, 0.8] }));
+    lance.add(box(0.36, 0.08, 0.08, '#8cc6f2', { pos: [0, 0, 0.12], cast: false }));
+    lance.add(cyl(0.045, 0.045, 0.18, '#3a5a9a', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.0], cast: false }));
   } else {
     lance.add(mesh(cached('lance', () => new THREE.ConeGeometry(0.14, 0.84, 10).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.58] }));
     lance.add(cyl(0.19, 0.19, 0.1, main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
