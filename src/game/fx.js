@@ -649,6 +649,32 @@ export function drawVignette(ctx, alpha) {
   ctx.restore();
 }
 
+/** A ring of thin cyan pillars and a purple ground line. (x, y) is the ground centre. */
+export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = 'rgba(184,168,255,0.95)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 4, w * 0.5, Math.max(10, h * 0.07), 0, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.2;
+    const px = x + Math.cos(a) * w * 0.46;
+    const py = y + Math.sin(a) * h * 0.06;
+    const ww = 4 + (i % 3);
+    const g = ctx.createLinearGradient(px, py - h, px, py);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.25, 'rgba(245,250,255,0.95)');
+    g.addColorStop(0.7, 'rgba(150,210,255,0.55)');
+    g.addColorStop(1, 'rgba(180,160,255,0.05)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - ww / 2, py - h * 0.9, ww, h * 0.9);
+  }
+  ctx.restore();
+}
+
 /** Capture effect: a translucent box of light with streaks rising out of the ground. (x, y) = bottom centre. */
 export function drawBeams(ctx, x, y, w, h, alpha, time) {
   if (alpha <= 0) return;

@@ -1,6 +1,8 @@
 // Sound-effect cue sheet: [clip time (s), effect name, options]. Times were measured from the onsets in the
-// reference soundtrack, so the picture can be aligned to them. Voices are wordless yelps whose pitch
-// contours ([seconds, Hz] pairs) follow the shouts in the reference; no words are imitated.
+// reference soundtrack, so the picture can be aligned to them. Most voices are wordless yelps whose pitch
+// contours ([seconds, Hz] pairs) follow the shouts in the reference. The end-card line is a generated
+// reading of the recognised words (see voices.js); the swimmer shouts stayed wordless because recognition
+// there did not agree with itself.
 import { FX } from './sfx.js';
 
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -183,14 +185,6 @@ export const CUES = [
   [50.13, 'clang', { g: 0.6 }],
   [50.48, 'block', { g: 0.28 }],
   [50.79, 'block', { g: 0.17 }],
-  v(51.3, 0.32, [[0, 290], [0.18, 355], [0.32, 340]], ['e', 'a'], 2.6, { amp: [[0, 0], [0.1, 0.25], [0.18, 1], [0.26, 0.9], [0.32, 0]] }),
-  v(51.66, 0.14, [[0, 320], [0.05, 336], [0.14, 310]], 'e', 2.6),
-  v(51.81, 0.13, [[0, 250], [0.13, 225]], 'a', 1.7, { breath: 0.5 }),
-  v(51.99, 0.18, [[0, 185], [0.1, 200], [0.18, 185]], 'o', 1.3),
-  v(52.38, 0.26, [[0, 226], [0.12, 220], [0.26, 190]], 'a', 0.9, { a: 0.07 }),
-  v(52.72, 0.14, [[0, 372], [0.05, 372], [0.14, 235]], ['i', 'a'], 1.4, { breath: 0.5 }),
-  v(52.95, 0.14, [[0, 330], [0.14, 300]], 'e', 1.3, { breath: 0.5 }),
-  v(53.12, 0.12, [[0, 360], [0.12, 340]], 'a', 3.6),
 ];
 
 const VOICE_GAIN = 0.5;

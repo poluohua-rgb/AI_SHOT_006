@@ -266,6 +266,27 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     param.exponentialRampToValueAtTime(Math.max(1e-5, peak * Math.exp(-curve)), T(t + dur));
     param.linearRampToValueAtTime(0, T(t + dur) + 0.015);
   }
+  /**
+   * Play a generated clip. { gain, rate, pan, bus }. Used for the spoken lines;
+   * the waveform is synthesised offline, not taken from the reference.
+   */
+  function sample(t, buffer, o = {}) {
+    const rate = o.rate || 1;
+    const dur = buffer.duration / rate;
+    if (!live(t, dur)) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = o.gain ?? 1;
+    src.connect(g);
+    output(g, { bus: o.bus || 'vox', pan: o.pan || 0 });
+    src.start(T(t));
+    src.endTime = T(t + dur) + 0.05;
+    src.stop(src.endTime);
+    sources.push(src);
+  }
+
   function output(node, o) {
     let last = node;
     if (o.pan) {
@@ -519,5 +540,5 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
   }
 
-  return { ctx, noise, tone, bell, pluck, reed, voice, growl, pulses, setWindow, dispose, makeup, from, startAt };
+  return { ctx, noise, tone, bell, pluck, reed, voice, growl, pulses, sample, setWindow, dispose, makeup, from, startAt };
 }

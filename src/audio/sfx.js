@@ -146,7 +146,7 @@ export const FX = {
 
   /** Steady coin-collect whirr: a held tone with glitter on top. */
   collect(k, t, { g = 1, dur = 0.6, f = 622 } = {}) {
-    k.tone(t, { f, dur, gain: 0.07 * g, type: 'triangle', a: 0.03, hold: dur * 0.75 });
+    k.tone(t, { f, dur, gain: 0.02 * g, type: 'triangle', a: 0.03, hold: dur * 0.75 });
     k.noise(t + dur * 0.3, { dur: dur * 0.7, gain: 0.25 * g, f: 9500, q: 3, a: 0.03, hold: dur * 0.5 });
   },
 

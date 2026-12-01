@@ -166,9 +166,9 @@ export const F = {
   ringClosed: 297,
   sandA: 301,
   gapB: 586,
-  sandB: 681,
+  sandB: 686,
   gapC: 878,
-  sandC: 960,
+  sandC: 962,
   corridorOpen: 1032,
   sandD: 1034,
 };

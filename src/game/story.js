@@ -427,8 +427,8 @@ export function createStory({ scene, camera, fence }) {
   const BURST_N = 36;
   const BURST = Array.from({ length: BURST_N }, (_, i) => {
     const a = (i / BURST_N) * Math.PI * 2 * 2.6 + hash(i, 61) * 0.9;
-    const r = 0.25 + Math.sqrt((i + 0.5) / BURST_N) * 1.7;
-    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.55, h: 1.6 + hash(i, 63) * 2.4, land: 438 + hash(i, 64) * 8, go: 456 + i * 0.28, spin: hash(i, 65) * 6 };
+    const r = 0.55 + Math.sqrt((i + 0.5) / BURST_N) * 3.5;
+    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.85, h: 1.8 + hash(i, 63) * 2.8, land: 428 + hash(i, 64) * 7, go: 452 + i * 0.22, spin: hash(i, 65) * 6 };
   });
 
   // ------------------------------------------------------------------------------------ update
@@ -441,14 +441,15 @@ export function createStory({ scene, camera, fence }) {
     else innerTree.rotation.z = 0;
 
     // tower pad -> tower
-    towerPad.visible = f >= 303 && f < 346;
+    towerPad.visible = f >= 303 && f < 342;
     if (towerPad.visible) {
       towerPad.userData.set({ cost: Math.round(lin1(f, [[324, 20], [330, 14], [338, 0]])), progress: lin1(f, [[324, 0], [339, 1]]) });
       towerPad.scale.setScalar(0.95 * easeOutBack(seg(f, 303, 308)));
     }
-    tower.visible = f >= 345;
+    // Complete, with the archer, by f=346. Growing through f=352 left a stump at the reveal.
+    tower.visible = f >= 341;
     if (tower.visible) {
-      const k = easeOutBack(seg(f, 345, 352), 2.2);
+      const k = easeOutBack(seg(f, 341, 346), 1.6);
       tower.scale.set(TS * (0.7 + 0.3 * k), TS * k, TS * (0.7 + 0.3 * k));
     }
 
@@ -511,7 +512,8 @@ export function createStory({ scene, camera, fence }) {
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     // Hidden only for the opening frames. From f=64 he is chest-up in the circle; a flat swim sits under the water.
-    king.visible = f >= 64;
+    // Off the corridor after the whip home. He was still standing in the top-right at f=1350.
+    king.visible = f >= 64 && f < 1348;
     const circle = f < 88;
     place(king, p[0], p[1], yaw, circle ? 0.9 : 0);
     if (kingPushing(f)) king.userData.pose('push', t);
@@ -531,14 +533,14 @@ export function createStory({ scene, camera, fence }) {
     if (f < 47) {
       place(villager0, hub[0] - 1.15, hub[1] + 0.8, yawTo(1, -0.3));
       villager0.userData.pose('cling', t);
-    } else if (f < 118) {
-      const up = easeOut(seg(f, 47, 56));
-      // Chest-up in the near water. A swim pose lays him flat and the logs hide everything but his hair.
-      // Behind the bundle (up-screen), not in the near water.
-      place(villager0, lerp(hub[0] - 1.15, hub[0] - 2.35, up), lerp(hub[1] + 0.8, hub[1] - 0.45, up), yawTo(0.35, -1), 0.55);
+    } else if (f < 108) {
+      const up = easeOut(seg(f, 47, 54));
+      // Chest-up on the far side of the bundle, facing the camera. The previous spot
+      // (hub x-2.35, facing -Z) read about 200 px left and 100 px low, back to camera.
+      place(villager0, lerp(hub[0] - 1.15, hub[0] + 0.45, up), lerp(hub[1] + 0.8, hub[1] - 2.05, up), yawTo(0.05, 1), 0.78);
       villager0.userData.pose('tread', t);
     } else if (f < 126) {
-      const u = seg(f, 118, 126);
+      const u = seg(f, 108, 126);
       place(villager0, lerp(hub[0], -7.5, u), lerp(hub[1] + 0.1, -8.0, u), yawTo(-1, 0.3), 1.56 * (1 - u) + Math.sin(u * Math.PI) * 1.2);
       villager0.userData.pose('panic', t);
     } else {
@@ -549,7 +551,7 @@ export function createStory({ scene, camera, fence }) {
       villager0.userData.pose(f < 146 ? 'swim' : 'tread', t);
     }
     if (!helper.visible) return;
-    if (f < 366) {
+    if (f < 340) {
       const p = helperPos(f);
       let yaw = headingOf(helperPos, (ff) => (ff < 297 ? hub1At(Math.min(ff, 296)).pos : ff < 346 ? POS.towerPad : POS.tower), f, 3);
       if (f >= 318 && f < 362) yaw = yawTo(-1.4 - p[0], -11.4 - p[1]);
@@ -562,8 +564,8 @@ export function createStory({ scene, camera, fence }) {
     } else {
       const deck = tower.userData.archerPos;
       const top = [POS.tower[0] + deck.x * TS, deck.y * TS, POS.tower[1] + deck.z * TS];
-      const u = smooth(seg(f, 366, 374));
-      const from = helperPos(366);
+      const u = smooth(seg(f, 340, 346));
+      const from = helperPos(340);
       // After the crocodile sinks he watches the swimmers (screen right), not the empty water up-left.
       const target = f < 432 ? [croc.position.x, croc.position.z + 1.2] : f < 1000 ? [12.2, -8.4] : [18, -12];
       place(helper, lerp(from[0], top[0], u), lerp(from[1], top[2], u), yawTo(target[0] - top[0], target[1] - top[2]), top[1] * u + Math.sin(u * Math.PI) * 1.2);
@@ -713,7 +715,7 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // croc burst
-    if (f >= 424 && f < 476) {
+    if (f >= 418 && f < 476) {
       BURST.forEach((c, i) => {
         const o = coinPool[ci++];
         if (!o) return;
@@ -722,7 +724,7 @@ export function createStory({ scene, camera, fence }) {
         let y;
         let z;
         if (f < c.land) {
-          const u = seg(f, 424, c.land);
+          const u = seg(f, 418, c.land);
           x = lerp(-4.2, c.x, u);
           z = lerp(-17.8, c.z, u);
           y = 0.8 + c.h * 7 * u * (1 - u);
@@ -876,19 +878,20 @@ export function createStory({ scene, camera, fence }) {
       const p = project(hubP[0] - 1.9, 1.6, hubP[1] + 0.6);
       FX.drawNotes(ctx, p.x, p.y, t, clamp((26 - f) / 5));
     }
-    if (f >= 29 && f < 39) {
+    if (f >= 28 && f < 39) {
       const p = project(hubP[0] - 0.2, 2.4, hubP[1] - 0.3);
-      FX.drawRays(ctx, p.x, p.y, 1.25 * zk * easeOutBack(seg(f, 29, 33)), clamp((40 - f) / 3));
+      // Visible on f=29 (the scale used to be 0 on its first frame) and about 1.6× the old area.
+      FX.drawRays(ctx, p.x, p.y, 2.05 * zk * easeOutBack(seg(f, 27, 31)), clamp((40 - f) / 3));
     }
     for (const [f0, wx, wz] of [[48, hub1At(48).pos[0] + 1.6, hub1At(48).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
-      const dur = f0 === 135 ? 4 : f0 === 48 ? 7 : 6;
+      const dur = f0 === 135 ? 3 : f0 === 48 ? 7 : 6;
       if (f >= f0 && f < f0 + dur) {
         const p = project(wx, 1.0, wz);
         const u = (f - f0) / dur;
         const big = f0 !== 228;
         FX.drawImpact(ctx, p.x, p.y, (f0 === 48 ? 118 : big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4, f0 === 48 ? 'violet' : 'orange');
         if (big) {
-          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.5), 2);
+          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.5), f0 === 48 ? 5 : 2);
           for (let i = 0; i < 7; i++) {
             const a = i * 0.9 + 0.4;
             FX.drawPlank(ctx, p.x + Math.cos(a) * (16 + u * 90), p.y + Math.sin(a) * (8 + u * 40) - Math.sin(u * Math.PI) * 36, 26 + i * 3, a + u * 5, clamp((1 - u) * 2));
@@ -936,12 +939,12 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // -- alerts above the king
-    for (const [a, b] of [[73, 86], [478, 489]]) {
+    for (const [a, b] of [[72, 86], [477, 489]]) {
       if (f >= a && f < b) {
         const body = project(kp[0], 1.5, kp[1]);
         const y = a < 120 ? body.y - 52 : kingHead.y - 46;
         const x = a < 120 ? body.x : kingHead.x - 4;
-        FX.drawAlert(ctx, x, y, 1.9 * easeOutBack(seg(f, a, a + 6)), clamp((b - f) / 2));
+        FX.drawAlert(ctx, x, y, 1.9 * easeOutBack(seg(f, a, a + 5)), clamp((b - f) / 2));
       }
     }
     if (f >= 227 && f < 239) {
@@ -964,18 +967,18 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- king's mood bubbles
     const moods = [
-      [244, 293, 'strain', 38], [303, 325, 'happy', 38], [415, 438, 'laugh', 40], [976, 1004, 'relief', 47], [1004, 1017, 'scared', 47],
+      [244, 293, 'strain', 38], [303, 325, 'happy', 42], [412, 432, 'happy', 40], [432, 442, 'laugh', 42], [976, 1004, 'relief', 47], [1004, 1017, 'scared', 47],
       [1062, 1088, 'scream', 47], [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
       if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
     }
     // -- tower pops up
-    if (f >= 345 && f < 352) {
-      const p = project(POS.tower[0], 1.2, POS.tower[1]);
-      FX.drawGlow(ctx, p.x, p.y, 46, clamp(1 - (f - 345) / 6) * 0.35);
+    if (f >= 341 && f < 350) {
+      const p = project(POS.tower[0], 1.6, POS.tower[1]);
+      FX.drawGlow(ctx, p.x, p.y, 78, clamp(1 - (f - 341) / 8) * 0.7);
     }
-    puffs(ctx, f, 345, POS.tower[0], 0.3, POS.tower[1], 5, 2.1, 32, 10, 3);
+    puffs(ctx, f, 341, POS.tower[0], 0.3, POS.tower[1], 5, 2.1, 32, 10, 3);
     // -- crocodile: health bar, bolts, splashes
     if (f >= 300 && f < 308) puffs(ctx, f, 300, -6.8, 0.2, -15.6, 9, 2.6, 16, 9, 71);
     if (f >= 136 && f < 146) puffs(ctx, f, 136, -4.2, 0.2, -11.6, 8, 2.0, 15, 10, 72);
@@ -1016,11 +1019,11 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // croc bursts into coins
-    if (f >= 426 && f < 440) {
+    if (f >= 420 && f < 440) {
       const p = project(-4.2, 0.8, -17.8);
-      const u = seg(f, 426, 440);
+      const u = seg(f, 420, 438);
       FX.drawGlow(ctx, p.x, p.y, 120 * (0.5 + u), (1 - u) * 0.85);
-      puffs(ctx, f, 426, -4.2, 0.2, -17.8, 10, 3.2, 22, 14, 9);
+      puffs(ctx, f, 420, -4.2, 0.2, -17.8, 10, 3.2, 22, 14, 9);
     }
     // -- help shouts
     if (f >= 486 && f < 688) {
@@ -1041,10 +1044,10 @@ export function createStory({ scene, camera, fence }) {
       const p = project(wx, wy + u * 1.4, wz);
       FX.drawFloater(ctx, p.x, p.y, text, clamp((1 - u) * 3));
     };
-    floater(554, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
+    floater(553, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
     floater(567, POS.innerTree[0] - 0.1, 3.4, POS.innerTree[1], '+200');
     for (let k = 0; k < 20; k++) {
-      const f1 = 786 + k * 15;
+      const f1 = 785 + k * 15;
       const f2 = 818 + k * 15 + 7;
       if (f1 < 1056) floater(f1, POS.trees[0][0] + 0.3, 3.6, POS.trees[0][1], '+100');
       if (f2 < 1056) floater(f2, POS.trees[1][0] + 0.3, 3.9, POS.trees[1][1], '+100');
@@ -1092,11 +1095,11 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h] of [[1296, POS.campBarracks2, 120, 160], [1300, POS.campBarracks1, 120, 160], [1328, POS.campHall, 130, 190]]) {
-      if (f >= f0 && f < f0 + 22) {
+    for (const [f0, pos, w, h, n] of [[1296, POS.campBarracks2, 150, 210, 10], [1300, POS.campBarracks1, 150, 210, 10], [1328, POS.campHall, 220, 250, 14]]) {
+      if (f >= f0 && f < f0 + 26) {
         const p = project(pos[0], 0, pos[1]);
-        const u = seg(f, f0, f0 + 22);
-        FX.drawBeams(ctx, p.x, p.y + h * 0.16, w, h, clamp(Math.min(u * 14, (1 - u) * 2.4)), t);
+        const u = seg(f, f0, f0 + 26);
+        FX.drawPillars(ctx, p.x, p.y, w, h, n, clamp(Math.min(u * 8, (1 - u) * 3)));
       }
     }
     // -- town hall upgrade: the building itself goes white while it is under construction
@@ -1104,8 +1107,8 @@ export function createStory({ scene, camera, fence }) {
       const p = project(POS.townHall[0], 2.0, POS.townHall[1]);
       const flash = f < 1362 ? 1 : clamp(1 - (f - 1362) / 6);
       FX.drawGlow(ctx, p.x, p.y, 36, flash * 0.12, '255,255,255');
-      puffs(ctx, f, 1352, POS.townHall[0], 0.6, POS.townHall[1], 5, 2.4, 28, 8, 41);
-      puffs(ctx, f, 1358, POS.townHall[0], 0.8, POS.townHall[1], 5, 2.6, 26, 8, 42);
+      puffs(ctx, f, 1352, POS.townHall[0], 0.15, POS.townHall[1], 8, 3.6, 40, 14, 41);
+      puffs(ctx, f, 1358, POS.townHall[0], 0.2, POS.townHall[1], 8, 3.8, 38, 14, 42);
     }
     void tmp;
     void W;

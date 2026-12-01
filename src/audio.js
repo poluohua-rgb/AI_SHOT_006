@@ -1,8 +1,10 @@
-// Soundtrack: fully synthesised with the Web Audio API (no samples). `schedule` builds the whole 53.5 s score
-// (music + effects) on any BaseAudioContext; the live player and the offline WAV render both use it.
+// Soundtrack built with the Web Audio API. Music and effects are synthesised; the end-card
+// announcement is a generated voice clip (src/audio/voices). `schedule` builds the score on any
+// BaseAudioContext; the live player and the offline WAV render both use it.
 import { createKit, SAMPLE_RATE } from './audio/synth.js';
 import { scheduleMusic } from './audio/music.js';
 import { scheduleCues } from './audio/cues.js';
+import { loadSpoken, scheduleSpoken } from './audio/voices.js';
 
 
 /**
@@ -15,7 +17,7 @@ import { scheduleCues } from './audio/cues.js';
  * Start times are sample-accurate and independent of when `extend` is called.
  * `parts` can leave out the music or the effects, or bypass the master soft clipper (`flat`), to check the mix.
  */
-export function schedule(ctx, destination, fromTime = 0, startAt = 0, parts = { music: true, sfx: true }) {
+export function schedule(ctx, destination, fromTime = 0, startAt = 0, parts = { music: true, sfx: true }, spoken = null) {
   const kit = createKit(ctx, destination, fromTime, startAt, !parts.flat);
   let done = -Infinity;
   return {
@@ -23,7 +25,10 @@ export function schedule(ctx, destination, fromTime = 0, startAt = 0, parts = { 
       if (until <= done) return;
       kit.setWindow(done, until);
       if (parts.music) scheduleMusic(kit);
-      if (parts.sfx) scheduleCues(kit);
+      if (parts.sfx) {
+        scheduleCues(kit);
+        scheduleSpoken(kit, spoken);
+      }
       done = until;
     },
     /** Clip time that is sounding at the context's current time. */
@@ -108,12 +113,13 @@ export function createAudio() {
       const asked = performance.now();
       // While scrubbing, start() arrives in bursts: only the last request is built, and the time that has
       // passed since it was made is added to the clip position.
-      pending = setTimeout(() => {
+      pending = setTimeout(async () => {
         pending = 0;
         const lead = 0.06;
         const elapsed = (performance.now() - asked) / 1000;
         const latency = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
-        const s = schedule(ctx, out, t + elapsed + lead + latency, ctx.currentTime + lead);
+        const spoken = await loadSpoken(ctx).catch(() => null);
+        const s = schedule(ctx, out, t + elapsed + lead + latency, ctx.currentTime + lead, { music: true, sfx: true }, spoken);
         session = s;
         s.extend(s.position() + LOOKAHEAD);
         pump = setInterval(() => s.extend(s.position() + LOOKAHEAD), 400);
@@ -131,7 +137,8 @@ export function createAudio() {
     async renderWav(duration, parts) {
       const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       const off = new OAC(2, Math.ceil(duration * SAMPLE_RATE), SAMPLE_RATE);
-      const s = schedule(off, off.destination, 0, 0, parts);
+      const spoken = parts && parts.sfx === false ? null : await loadSpoken(off);
+      const s = schedule(off, off.destination, 0, 0, parts, spoken);
       s.extend(OFFLINE_STEP + 0.5);
       for (let at = OFFLINE_STEP; at < duration; at += OFFLINE_STEP) {
         off.suspend(at).then(() => {

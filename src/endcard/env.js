@@ -692,8 +692,8 @@ function buildTrees() {
     return m;
   };
   // the two big pines framing the shot (tip pixel in the final pose, measured depth)
-  const tl = add(fromScreen(17, 339, 25.6), 6.2, { r: 1.5, tiers: 6, lit: '#4c8546', mid: '#36613b', shade: '#294b33' }, nearMat, true);
-  const tr = add(fromScreen(1191, 332, 26.2), 5.7, { r: 1.4, tiers: 6, lit: '#4e8846', mid: '#37613b', shade: '#2a4b34' }, nearMat, true);
+  const tl = add(fromScreen(12, 300, 25.6), 6.2, { r: 1.5, tiers: 6, lit: '#4c8546', mid: '#36613b', shade: '#294b33' }, nearMat, true);
+  const tr = add(fromScreen(1274, 320, 26.2), 5.7, { r: 1.4, tiers: 6, lit: '#4e8846', mid: '#37613b', shade: '#2a4b34' }, nearMat, true);
   sway.push([tl, 0.0], [tr, 1.7]);
   // distant small pines: [u, v of the tip in the final pose, depth, height, haze]
   const far = [
