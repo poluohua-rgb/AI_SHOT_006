@@ -9,7 +9,7 @@ import { addOutlines } from '../core/outline.js';
 
 const DEG = Math.PI / 180;
 
-export const TEAM_COLORS = { blue: 0x188aec, red: 0xc72b3e };
+export const TEAM_COLORS = { blue: 0x4480ea, red: 0xc72b3e };
 
 /** Yaw baked into each building (radians about +Y; positive turns the local +Z "front" toward screen right). */
 export const TOWER_YAW = 24 * DEG;
@@ -54,7 +54,7 @@ function finish(pos, col) {
   return g;
 }
 
-const TILE_DARK = [0.62, 0.8, 0.9];
+const TILE_DARK = [0.45, 0.62, 0.82];
 const TILE_LIGHT = [1.45, 1.42, 1.12];
 
 /**
@@ -97,7 +97,7 @@ function tileSlopeGeo({ rows, rowWidth, length, tile = 0.62, seed = 1, thick = 0
       // shaded under the row above, brightest along the rounded lower lip
       const shade = (q) => {
         const f = (q[2] - z0) / (z1 - z0);
-        const k = 0.72 + 0.45 * Math.min(1, f * 1.4) - 0.12 * Math.max(0, f - 0.85) / 0.15;
+        const k = 0.56 + 0.62 * Math.min(1, f * 1.4) - 0.14 * Math.max(0, f - 0.85) / 0.15;
         col.push(c[0] * k, c[1] * k, c[2] * k);
       };
       for (let k = 1; k < P.length - 1; k++) {
@@ -799,7 +799,7 @@ function townHallStage2(teamMat) {
   const eaveY = topY - 0.12;
   const ridgeY = eaveY + roofH;
   const roofLen = hw * 2 + 0.56;
-  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.68, rows: 4 });
+  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.5, rows: 6 });
   for (const sz of [-1, 1]) {
     const gz = gableGeo(hw * 2, roofH * (hw / half) - 0.1, 0.16);
     gz.translate(0, topY - 0.05, sz * (hw - 0.02));
