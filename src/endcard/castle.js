@@ -564,7 +564,7 @@ export function buildCastle() {
       piece(g, [[land - 4, [8, side * 2.2, 0]], [land - 3, [5.5, side * 1.7, 0]], [land - 2, [3.4, side * 1.0, 0]], [land - 1, [1.5, side * 0.4, 0]], [land, 0]]);
     }
     const tip = new THREE.Group();
-    const sp = shadowed(new THREE.Mesh(new THREE.ConeGeometry(0.085, spike, 6), new THREE.MeshLambertMaterial({ color: '#f2b84a', flatShading: true })));
+    const sp = shadowed(new THREE.Mesh(new THREE.ConeGeometry(0.15, spike, 6), new THREE.MeshLambertMaterial({ color: '#f2b84a', flatShading: true })));
     sp.position.y = spike / 2;
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.08, 6), M.goldDark);
     tip.add(sp, collar);
