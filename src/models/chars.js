@@ -545,7 +545,7 @@ export function makeHelper() {
     shoes: '#352024',
     hand: '#5a3a33',
     hair: 'hood',
-    hairColor: '#2f86ee',
+    hairColor: '#1f5ddc',
     cape: '#1b62d8',
     pads: '#c4c0c4',
     nose: false,

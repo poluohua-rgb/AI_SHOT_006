@@ -9,7 +9,7 @@ import { addOutlines } from '../core/outline.js';
 
 const DEG = Math.PI / 180;
 
-export const TEAM_COLORS = { blue: 0x188aec, red: 0xd5303f };
+export const TEAM_COLORS = { blue: 0x188aec, red: 0xc72b3e };
 
 /** Yaw baked into each building (radians about +Y; positive turns the local +Z "front" toward screen right). */
 export const TOWER_YAW = 24 * DEG;
@@ -136,7 +136,7 @@ function plankSlopeGeo({ width, length, planks, seed = 1, thick = 0.09, drop = 0
     const z0 = -0.02;
     const z1 = length + drop + (h - 0.5) * 0.22;
     const y1 = 0.02 + thick + (hash(i, seed + 3) - 0.5) * 0.05;
-    const c = lerp(0.84, 1.12, hash(i, seed + 5));
+    const c = lerp(0.74, 1.1, hash(i, seed + 5));
     const quad = (a, b, cc, d, s) => {
       pushTri(pos, a, b, cc);
       pushTri(pos, a, cc, d);
@@ -443,15 +443,15 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
 
   const w = tiles ? 2.2 : 3.4; // main body across (X)
   const d = tiles ? 5.0 : 4.6; // along the main ridge (Z)
-  const wallH = 1.3;
-  const ridgeY = tiles ? 2.5 : 3.0;
-  const eaveY = tiles ? 0.82 : 0.95;
+  const wallH = tiles ? 1.3 : 1.8;
+  const ridgeY = tiles ? 2.5 : 3.5;
+  const eaveY = tiles ? 0.82 : 1.42;
   const half = tiles ? 1.55 : 2.0;
   const len = d + 0.6;
   timberWalls(b, { w, d, h: wallH, wall: wallColor });
   for (const sz of [-1, 1]) {
-    const gz = gableGeo(w, ridgeY - 0.12 - 1.2, 0.2);
-    gz.translate(0, 1.2, sz * (d / 2 - 0.1));
+    const gz = gableGeo(w, ridgeY - 0.12 - (wallH - 0.1), 0.2);
+    gz.translate(0, wallH - 0.1, sz * (d / 2 - 0.1));
     b.add(gz, wallColor);
   }
   gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 0.8, rows: 5, planks: 5 });
