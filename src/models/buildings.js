@@ -186,12 +186,12 @@ function gableGeo(w, h, t) {
 }
 
 /** Gable roof with the ridge along local X or Z. Adds both slopes to the batch under the team material. */
-function gableRoof(b, teamMat, { axis = 'z', ridgeY, eaveY, half, length, center = [0, 0], style = 'tiles', seed = 1, tile = 0.62, rows, planks }) {
+function gableRoof(b, teamMat, { axis = 'z', ridgeY, eaveY, half, length, center = [0, 0], style = 'tiles', seed = 1, tile = 0.62, rows, planks, lift }) {
   const slopeLen = Math.hypot(half, ridgeY - eaveY);
   for (const s of [-1, 1]) {
     const geo =
       style === 'tiles'
-        ? tileSlopeGeo({ rows: rows || Math.max(2, Math.round(slopeLen / 0.56)), rowWidth: length, length: slopeLen, tile, seed: seed + (s > 0 ? 17 : 0) })
+        ? tileSlopeGeo({ rows: rows || Math.max(2, Math.round(slopeLen / 0.56)), rowWidth: length, length: slopeLen, tile, seed: seed + (s > 0 ? 17 : 0), ...(lift ? { lift } : {}) })
         : plankSlopeGeo({ width: length, length: slopeLen, planks: planks || Math.round(length / 0.5), seed: seed + (s > 0 ? 17 : 0) });
     const top = axis === 'z' ? V(center[0], ridgeY, center[1]) : V(center[0], ridgeY, center[1]);
     const down = axis === 'z' ? V(s * half, eaveY - ridgeY, 0) : V(0, eaveY - ridgeY, s * half);
@@ -454,7 +454,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     gz.translate(0, wallH - 0.1, sz * (d / 2 - 0.1));
     b.add(gz, wallColor);
   }
-  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 0.8, rows: 5, planks: 5 });
+  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 1.1, rows: 6, planks: 5, lift: 0.16 });
   b.rbox(0.5, 0.17, len + 0.3, tiles ? BEAM : 0xa98474, { pos: [0, ridgeY + 0.07, 0], r: 0.04 });
   addWindow(b, tiles ? 0 : -0.75, 0.78, d / 2 + 0.03, 0.5, 0.4, 0);
   addWindow(b, -w / 2 - 0.03, 0.8, 1.1, 0.56, 0.4, -Math.PI / 2);
@@ -476,7 +476,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     gx.rotateY(Math.PI / 2);
     gx.translate(wx1 - 0.1, 1.2, wingRidgeZ);
     b.add(gx, wallColor);
-    gableRoof(b, teamMat, { axis: 'x', ridgeY, eaveY, half: wingHalf, length: wx1 + 0.3, center: [(wx1 + 0.3) / 2, wingRidgeZ], style, seed: 7, tile: 0.7, rows: 4 });
+    gableRoof(b, teamMat, { axis: 'x', ridgeY, eaveY, half: wingHalf, length: wx1 + 0.3, center: [(wx1 + 0.3) / 2, wingRidgeZ], style, seed: 7, tile: 1.0, rows: 5, lift: 0.16 });
     b.rbox(wx1 + 0.6, 0.17, 0.42, BEAM, { pos: [(wx1 + 0.6) / 2 + 0.1, ridgeY + 0.07, wingRidgeZ], r: 0.04 });
     addWindow(b, 1.75, 0.8, wz1 + 0.03, 0.5, 0.4, 0);
     addWindow(b, wx1 + 0.03, 0.8, wingRidgeZ, 0.56, 0.4, Math.PI / 2);
