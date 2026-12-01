@@ -2,10 +2,13 @@ import * as THREE from 'three';
 
 const vert = /* glsl */ `
 varying vec2 vPos;
+varying float vDepth;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vPos = w.xz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vec4 v = viewMatrix * w;
+  vDepth = -v.z;
+  gl_Position = projectionMatrix * v;
 }`;
 
 const frag = /* glsl */ `
@@ -17,6 +20,11 @@ uniform vec3 uDeep;
 uniform vec3 uLight;
 uniform vec3 uSeabed;
 uniform vec3 uTint;
+varying float vDepth;
+uniform float uDist;
+uniform float uGradK;
+uniform vec3 uNear;
+uniform vec3 uFar;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -54,6 +62,10 @@ void main() {
   float big = fbm(p * 0.06 + vec2(3.1, 9.2));
   vec3 col = mix(uShallow, uDeep, smoothstep(0.32, 0.7, big));
   col *= uTint;
+  // near water greyer, far water more cyan (depth over the look-at distance)
+  float rr = vDepth / uDist;
+  vec3 grad = mix(vec3(1.0), uNear, 1.0 - smoothstep(0.85, 1.0, rr)) * mix(vec3(1.0), uFar, smoothstep(1.0, 1.18, rr));
+  col *= mix(vec3(1.0), grad, uGradK);
   // broad soft swells
   vec2 q = vec2(p.x * 0.12 + uTime * 0.02, p.y * 0.3 - uTime * 0.03);
   float swell = fbm(q + vec2(big * 1.5, 0.0));
@@ -93,6 +105,10 @@ export function createWater() {
       uLight: { value: new THREE.Color(0x96def6) },
       uSeabed: { value: new THREE.Color(0xb8986e) },
       uTint: { value: new THREE.Vector3(1, 1, 1) },
+      uDist: { value: 30 },
+      uGradK: { value: 0 },
+      uNear: { value: new THREE.Vector3(1.21, 0.94, 0.89) },
+      uFar: { value: new THREE.Vector3(0.92, 1.13, 1.06) },
     },
   });
   const group = new THREE.Group();
@@ -113,14 +129,16 @@ export function createWater() {
 
   return {
     group,
-    update(t) {
+    update(t, dist) {
       material.uniforms.uTime.value = t;
+      if (dist) material.uniforms.uDist.value = dist;
       const f = t * 30;
       const ramp = (a, b) => Math.min(1, Math.max(0, (f - a) / (b - a)));
       // linear-space tint per stretch of the clip: brighter and warmer at the opening, sandier and less green from the second lobe on
       const tint = material.uniforms.uTint.value;
       if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
       else tint.set(1, 1, 1).lerp(LATE, ramp(470, 540));
+      material.uniforms.uGradK.value = ramp(90, 100) * (1 - ramp(620, 640));
     },
   };
 }

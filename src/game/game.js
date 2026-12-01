@@ -24,8 +24,9 @@ export function createGame() {
     const cam = sampleCamera(t);
     applyCamera(camera, cam);
     lights.setShadowTarget(cam.x, cam.z - 3, 30);
-    water.update(t);
-    sand.update(f, camera.position.distanceTo(new THREE.Vector3(cam.x, 0, cam.z)));
+    const dist = camera.position.distanceTo(new THREE.Vector3(cam.x, 0, cam.z));
+    water.update(t, dist);
+    sand.update(f, dist);
     fence.update(f);
     story.update(f, t, cam);
   }
