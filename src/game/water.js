@@ -121,6 +121,7 @@ const FAR = new THREE.Vector3(0.92, 1.13, 1.06);
 const RING = new THREE.Vector3(1.16, 0.93, 0.91);
 const NEAR_LOBE = new THREE.Vector3(0.92, 0.86, 0.96);
 const OPEN_NEAR = new THREE.Vector3(0.86, 1.0, 0.97);
+const EARLY_NEAR = new THREE.Vector3(0.98, 0.95, 0.9);
 const OPEN_FAR = new THREE.Vector3(1.35, 1.25, 1.08);
 
 export function createWater() {
@@ -182,7 +183,8 @@ export function createWater() {
         u.uGlare.value = 1 - ramp(64, 70);
       } else {
         u.uGlare.value = 0;
-        u.uNear.value.copy(NEAR).lerp(NEAR_LOBE, ramp(630, 645) * (1 - ramp(1300, 1340)));
+        // the near water up to the first lobe is a deeper cyan in the ref (bottom third ~10 less red)
+        u.uNear.value.copy(NEAR).lerp(EARLY_NEAR, ramp(86, 100) * (1 - ramp(262, 275))).lerp(NEAR_LOBE, ramp(630, 645) * (1 - ramp(1300, 1340)));
         u.uFar.value.copy(FAR);
         u.uGradK.value = ramp(70, 72) * (1 - ramp(88, 94)) + ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
       }
