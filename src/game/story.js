@@ -128,7 +128,7 @@ const KING_KEYS = [
   [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
   [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
   [1204, 11.5, -5.2], [1212, 12.8, -5.6], [1220, 12.7, -6.3], [1228, 12.8, -7.0], [1240, 13.3, -9.0], [1262, 14.3, -12.0],
-  [1341, 14.9, -11.7], [1352, 15.1, -12.5], [1360, 18.4, -14.3], [1370, 23.0, -17.6], [1400, 23.0, -17.6],
+  [1341, 15.2, -12.6], [1350, 16.4, -13.2], [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
 ];
 function kingPos(f) {
   if (f >= 222 && f < 297) return hub1Push(f);
@@ -517,9 +517,8 @@ export function createStory({ scene, camera, fence }) {
     if (f >= 312 && f < 352) yaw = yawTo(POS.towerPad[0] - 1.6 - p[0], POS.towerPad[1] - 3.4 - p[1]);
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
-    // Hidden only for the opening frames. From f=64 he is chest-up in the circle; a flat swim sits under the water.
-    // Off the corridor after the whip home. He was still standing in the top-right at f=1350.
-    king.visible = f >= 64 && f < 1348;
+    // Hidden only for the opening frames. At f=1350 he is riding off the right edge of the corridor.
+    king.visible = f >= 64;
     const circle = f < 88;
     place(king, p[0], p[1], yaw, circle ? 0.9 : 0);
     if (kingPushing(f)) king.userData.pose('push', t);
@@ -735,7 +734,8 @@ export function createStory({ scene, camera, fence }) {
           const e = 1 - Math.pow(1 - u, 10);
           x = lerp(-4.2, c.x, e);
           z = lerp(-17.8, c.z, e);
-          y = 0.35 + c.h * 3.1 * Math.sin(Math.min(1, u * 1.15) * Math.PI);
+          const rise = Math.sin(Math.min(1, u * 1.7) * Math.PI * 0.5);
+          y = 0.4 + c.h * 3.3 * rise * (1 - u * 0.35);
           o.rotation.set(0.85, c.spin + f * 0.08, Math.sin(c.spin) * 0.15);
         } else if (f < c.go) {
           x = c.x;
@@ -888,7 +888,7 @@ export function createStory({ scene, camera, fence }) {
     }
     if (f >= 29 && f < 36) {
       // Reference wedge sits on the crocodile, about 156×114, and is gone by f=37.
-      const p = project(hubP[0] + 1.65, 1.7, hubP[1] + 0.35);
+      const p = project(hubP[0] + 1.65, 1.42, hubP[1] + 0.35);
       FX.drawRays(ctx, p.x, p.y, 1.9 * zk * easeOutBack(seg(f, 28, 32)), clamp((36 - f) / 2));
     }
     for (const [f0, wx, wz] of [[48, hub1At(48).pos[0] + 1.6, hub1At(48).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
@@ -1091,8 +1091,8 @@ export function createStory({ scene, camera, fence }) {
       const p = project(wx, wy + u * 1.4, wz);
       FX.drawFloater(ctx, p.x, p.y, text, clamp((1 - u) * 3));
     };
-    floater(546, POS.innerTree[0] + 0.1, 1.15, POS.innerTree[1] - 0.15, '+100');
-    floater(547, POS.innerTree[0] + 0.35, 2.15, POS.innerTree[1] + 0.1, '+100');
+    floater(546, POS.innerTree[0] - 0.45, 1.05, POS.innerTree[1] - 0.15, '+100');
+    floater(547, POS.innerTree[0] - 0.15, 2.05, POS.innerTree[1] + 0.1, '+100');
     for (let k = 0; k < 20; k++) {
       const f1 = 790 + k * 15;
       const f2 = 820 + k * 15;
@@ -1145,7 +1145,7 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 110, 100, 12, 4.4], [1296, POS.campBarracks2, 110, 100, 12, 4.4], [1326, POS.campHall, 170, 95, 18, 3.2]]) {
+    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 110, 100, 12, 4.4], [1296, POS.campBarracks2, 110, 100, 12, 4.4], [1326, POS.campHall, 160, 88, 18, 5.2]]) {
       if (f >= f0 && f < f0 + 22) {
         const p = project(pos[0], 0.02, pos[1] + dz);
         const u = seg(f, f0 - 1, f0 + 4);

@@ -650,6 +650,19 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   }
   hand(left, '#ffe0d0', '#f5b898', '#d4896e');
   hand(right, '#fff0e6', '#f8d2be', '#e0a88e');
+  ctx.fillStyle = '#f6cbb8';
+  ctx.strokeStyle = '#2a1810';
+  ctx.lineWidth = 1.4;
+  for (const [fx, fy, rot] of [[-8, -6, -0.4], [0, -4, -0.1], [8, -2, 0.2], [14, 2, 0.45]]) {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8, 3.2, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.strokeStyle = 'rgba(42,24,16,0.55)';
   ctx.lineWidth = 1.4;
   for (const dx of [-10, -2, 6]) {
