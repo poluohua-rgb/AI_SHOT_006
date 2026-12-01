@@ -150,7 +150,7 @@ const kingFace = (f) => {
 };
 const kingPushing = (f) => (f >= 222 && f < 297) || (f >= 618 && f < 683) || (f >= 909 && f < 963);
 const CARRY_KEYS = [
-  [0, 0], [557, 0], [574, 12], [596, 12], [611, 0], [819, 0], [850, 22], [874, 22], [902, 0], [1400, 0],
+  [0, 0], [557, 0], [574, 4], [596, 4], [611, 0], [819, 0], [850, 8], [874, 8], [902, 0], [1400, 0],
 ];
 
 // --- the first villager / helper
@@ -179,8 +179,8 @@ const RED_ROUTE = [
   [1008, 27.5, -17.6], [1014, 25.0, -16.6], [1022, 21.6, -15.3], [1030, 19.2, -13.8], [1040, 17.0, -12.3],
   [1050, 14.7, -11.0], [1060, 12.9, -10.6], [1068, 11.4, -10.3],
 ];
-const RED_FIGHT = [[9.0, -6.3], [10.6, -9.4], [9.3, -5.3], [10.6, -10.4], [8.9, -7.3], [11.4, -8.9], [10.1, -6.6], [12.2, -9.7]];
-const RED_LOITER = [[8.0, -9.9], [8.6, -9.3], [13.3, -9.5], [13.9, -8.9], [8.3, -10.6], [13.2, -10.3], [14.3, -9.9], [9.0, -10.2]];
+const RED_FIGHT = [[9.0, -6.3], [10.6, -9.4], [9.3, -5.3], [10.6, -10.4], [16.4, -13.2], [18.2, -14.6], [10.1, -6.6], [20.4, -16.4]];
+const RED_LOITER = [[8.0, -9.9], [8.6, -9.3], [17.2, -13.8], [19.4, -15.6], [8.3, -10.6], [21.2, -17.2], [14.3, -9.9], [22.6, -18.4]];
 const RED_HOLD = [[21.3, -15.5], [21.9, -14.6], [21.2, -14.0], [22.5, -15.9], [20.3, -13.3], [22.7, -15.0], [21.9, -13.7], [23.1, -16.3]];
 function redPos(i, f) {
   f += 8;
@@ -188,18 +188,18 @@ function redPos(i, f) {
     // Four spread pairs along the corridor, side by side, not one clump.
     const pair = Math.floor(i / 2);
     const side = i % 2 ? 1 : -1;
-    const p = lin(f - pair * 4.2, RED_ROUTE);
-    const p2 = lin(f - pair * 4.2 + 2, RED_ROUTE);
+    const p = lin(f - pair * 7, RED_ROUTE);
+    const p2 = lin(f - pair * 7 + 2, RED_ROUTE);
     let dx = p2[0] - p[0];
     let dz = p2[1] - p[1];
     const len = Math.hypot(dx, dz) || 1;
     dx /= len;
     dz /= len;
-    return [p[0] - dz * side * 0.9, p[1] + dx * side * 0.9];
+    return [p[0] - dz * side * 1.55, p[1] + dx * side * 1.55];
   }
   const pair = Math.floor(i / 2);
   const side = i % 2 ? 1 : -1;
-  const pf = 1068 + i - pair * 4.2;
+  const pf = 1068 + i - pair * 7;
   const p = lin(pf, RED_ROUTE);
   const p2 = lin(pf + 2, RED_ROUTE);
   let dx = p2[0] - p[0];
@@ -207,7 +207,7 @@ function redPos(i, f) {
   const len = Math.hypot(dx, dz) || 1;
   dx /= len;
   dz /= len;
-  const start = [p[0] - dz * side * 0.9, p[1] + dx * side * 0.9];
+  const start = [p[0] - dz * side * 1.55, p[1] + dx * side * 1.55];
   const keys = [
     [1068 + i, ...start], [1076 + i, ...RED_FIGHT[i]], [1098, ...RED_FIGHT[i]], [1108, ...RED_LOITER[i]],
     [1190 + i * 0.5, ...RED_LOITER[i]], [1228 + i * 0.5, ...RED_HOLD[i]], [1246, ...RED_HOLD[i]],
@@ -220,7 +220,7 @@ const RED_DEATH = [1249, 1250, 1247, 1262, 1246, 1264, 1248, 1266];
 const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 
 // --- the king's soldiers
-const BLUE_SPAWN = (i) => (i < 8 ? 1210 + i * 1.15 : 1226 + (i - 8) * 1.3);
+const BLUE_SPAWN = (i) => (i < 8 ? 1210 : 1226);
 const BLUE_ROUTE = [[1216, 0, 0], [1222, 12.6, -9.6], [1227, 14.8, -11.3], [1233, 17.2, -12.7], [1240, 18.3, -13.3], [1246, 20.0, -14.5], [1252, 21.8, -16.4], [1259, 23.2, -18.2], [1265, 24.6, -19.2]];
 const BLUE_N = 16;
 function blueKeys(i) {
@@ -232,15 +232,19 @@ function blueKeys(i) {
   const door = [6.9, -3.6];
   const sp = BLUE_SPAWN(i);
   const delay = sp - 1210;
-  const slot = (x, z) => [x + (col - 1.5) * 0.85, z + (rank - 0.5) * 1.15 - wave * 2.4];
-  const keys = [[sp, ...door]];
+  // A diagonal 2×4: each rank steps sideways as well as back, so the block reads as a phalanx.
+  const slot = (x, z, spread = 1) => [
+    x + ((col - 1.5) * 1.05 + (rank - 0.5) * 0.7) * spread,
+    z + (rank - 0.5) * 1.25 * spread - wave * 2.8,
+  ];
+  const keys = [[sp, ...slot(door[0], door[1])]];
   for (let k = 1; k < BLUE_ROUTE.length; k++) {
     const [ff, x, z] = BLUE_ROUTE[k];
     keys.push([ff + delay, ...slot(x, z)]);
   }
   // The first wave is on the lower tent by f=1290, the second on the upper tent.
   // Both then close on the keep. The keep roof itself stays red until f=1330.
-  const tight = (x, z) => [x + (col - 1.5) * 0.45, z + (rank - 0.5) * 0.5];
+  const tight = (x, z) => slot(x, z, 0.85);
   const tent = wave === 0 ? [32.4, -16.4] : [26.2, -26.0];
   const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
   const arrived = 1265 + delay;
@@ -540,9 +544,10 @@ export function createStory({ scene, camera, fence }) {
       place(villager0, lerp(hub[0] - 1.15, hub[0] + 0.45, up), lerp(hub[1] + 0.8, hub[1] - 2.05, up), yawTo(0.05, 1), 0.78);
       villager0.userData.pose('tread', t);
     } else if (f < 126) {
-      const u = seg(f, 108, 126);
-      place(villager0, lerp(hub[0], -7.5, u), lerp(hub[1] + 0.1, -8.0, u), yawTo(-1, 0.3), 1.56 * (1 - u) + Math.sin(u * Math.PI) * 1.2);
-      villager0.userData.pose('panic', t);
+      // Off the logs and into the water on the camera side, left of the raft. He was still standing on the pile at f=120.
+      const u = easeOut(seg(f, 108, 116));
+      place(villager0, lerp(hub[0] + 0.45, -8.6, u), lerp(hub[1] - 2.05, -6.2, u), yawTo(0.15, 1), lerp(0.78, 0.08, u));
+      villager0.userData.pose('tread', t);
     } else {
       const pf = (ff) => lin(ff, VILLAGER_SWIM);
       const p = pf(f);
@@ -891,7 +896,11 @@ export function createStory({ scene, camera, fence }) {
         const big = f0 !== 228;
         FX.drawImpact(ctx, p.x, p.y, (f0 === 48 ? 118 : big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4, f0 === 48 ? 'violet' : 'orange');
         if (big) {
-          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.5), f0 === 48 ? 5 : 2);
+          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.7), f0 === 48 ? 5 : 3);
+          if (f0 === 48) {
+            FX.drawSplash(ctx, p.x + 36, p.y + 4, u, clamp((1 - u) * 1.3), 9);
+            FX.drawSplash(ctx, p.x - 28, p.y + 22, Math.min(1, u * 1.2), clamp((1 - u) * 1.15), 3);
+          }
           for (let i = 0; i < 7; i++) {
             const a = i * 0.9 + 0.4;
             FX.drawPlank(ctx, p.x + Math.cos(a) * (16 + u * 90), p.y + Math.sin(a) * (8 + u * 40) - Math.sin(u * Math.PI) * 36, 26 + i * 3, a + u * 5, clamp((1 - u) * 2));
@@ -909,9 +918,9 @@ export function createStory({ scene, camera, fence }) {
         let x = hubP[0] + 0.45;
         let z = hubP[1] - 2.05;
         if (f >= 108) {
-          const u = seg(f, 108, 126);
-          x = lerp(hubP[0], -7.5, u);
-          z = lerp(hubP[1] + 0.1, -8.0, u);
+          const u = easeOut(seg(f, 108, 116));
+          x = lerp(hubP[0] + 0.45, -8.6, u);
+          z = lerp(hubP[1] - 2.05, -6.2, u);
         }
         const p = project(x + 0.15, 2.15, z);
         FX.drawBubble(ctx, p.x, p.y, 'cry', 32 * zk * bubbleScale(f, a, b), 1, t);
@@ -946,6 +955,16 @@ export function createStory({ scene, camera, fence }) {
         }
       }
     }
+    // Wood chips off the posts the crocodile bites, whether or not the red highlight is still on.
+    if (f >= 400 && f < 414) {
+      const u = (f - 400) / 14;
+      const s = crocState(f);
+      const a = project(s.x + 1.4, 0.7, s.z + 1.6);
+      for (let i = 0; i < 8; i++) {
+        const ang = i * 0.78 + 0.4;
+        FX.drawPlank(ctx, a.x + Math.cos(ang) * (12 + u * 78), a.y - Math.sin(u * Math.PI) * (18 + i * 7) + Math.sin(ang) * 10, 12 + (i % 3) * 3, ang + u * 4, clamp((1 - u) * 1.4));
+      }
+    }
     // -- alerts above the king
     for (const [a, b] of [[72, 86], [477, 489]]) {
       if (f >= a && f < b) {
@@ -975,16 +994,18 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- king's mood bubbles
     const moods = [
-      [244, 293, 'strain', 38], [303, 325, 'happy', 42], [412, 432, 'happy', 40], [432, 442, 'laugh', 42], [976, 1004, 'relief', 47], [1004, 1017, 'scared', 47],
+      [244, 293, 'strain', 38], [303, 325, 'happy', 42], [408, 426, 'happy', 40], [426, 444, 'laugh', 42], [976, 1004, 'relief', 47], [1004, 1017, 'scared', 47],
       [1062, 1088, 'scream', 47], [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
       if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
     }
     // -- tower pops up
-    if (f >= 341 && f < 350) {
-      const p = project(POS.tower[0], 1.6, POS.tower[1]);
-      FX.drawGlow(ctx, p.x, p.y, 78, clamp(1 - (f - 341) / 8) * 0.7);
+    if (f >= 340 && f < 356) {
+      const base = project(POS.tower[0], 0.15, POS.tower[1]);
+      const a = clamp(1 - (f - 340) / 15);
+      FX.drawGlow(ctx, base.x, base.y, 120, a * 0.9, '210,245,255');
+      FX.drawGlow(ctx, base.x, base.y - 16, 48, a * 0.95, '255,255,255');
     }
     puffs(ctx, f, 341, POS.tower[0], 0.3, POS.tower[1], 5, 2.1, 32, 10, 3);
     // -- crocodile: health bar, bolts, splashes
@@ -1052,10 +1073,10 @@ export function createStory({ scene, camera, fence }) {
       const p = project(wx, wy + u * 1.4, wz);
       FX.drawFloater(ctx, p.x, p.y, text, clamp((1 - u) * 3));
     };
-    floater(553, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
-    floater(567, POS.innerTree[0] - 0.1, 3.4, POS.innerTree[1], '+200');
+    floater(546, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
+    floater(560, POS.innerTree[0] - 0.1, 3.4, POS.innerTree[1], '+200');
     for (let k = 0; k < 20; k++) {
-      const f1 = 785 + k * 15;
+      const f1 = 776 + k * 15;
       const f2 = 818 + k * 15 + 7;
       if (f1 < 1056) floater(f1, POS.trees[0][0] + 0.3, 3.6, POS.trees[0][1], '+100');
       if (f2 < 1056) floater(f2, POS.trees[1][0] + 0.3, 3.9, POS.trees[1][1], '+100');
@@ -1103,7 +1124,7 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h, n] of [[1296, POS.campBarracks2, 150, 210, 10], [1300, POS.campBarracks1, 150, 210, 10], [1328, POS.campHall, 220, 250, 14]]) {
+    for (const [f0, pos, w, h, n] of [[1296, POS.campBarracks2, 170, 240, 12], [1300, POS.campBarracks1, 170, 240, 12], [1328, POS.campHall, 250, 280, 16]]) {
       if (f >= f0 && f < f0 + 26) {
         const p = project(pos[0], 0, pos[1]);
         const u = seg(f, f0, f0 + 26);

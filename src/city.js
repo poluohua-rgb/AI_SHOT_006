@@ -833,9 +833,9 @@ export function createCity() {
     smithy.scale.set(1, Math.max(0.01, smooth(seg(f, 1398.5, 1400))), 1);
     farm.visible = f >= 1396.5;
 
-    updateWall(annexWall, f, 1395.4, 0.8);
+    updateWall(annexWall, f, 1394.2, 1.5);
     updateWall(mainWall, f, 1396.4, 1.3);
-    annexWallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1396.3, 1397.8))));
+    annexWallMat.emissive.setScalar(0.08 * (1 - smooth(seg(f, 1395.0, 1397.4))));
     wallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1398.0, 1399.6))));
 
     puffs.forEach((p, i) => {

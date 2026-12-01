@@ -184,8 +184,17 @@ function drawFace(ctx, kind, r, time) {
       circle(ctx, s * ex, ey, r * 0.08);
       ctx.fill();
     }
+    ctx.lineWidth = r * 0.08;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * (ex - r * 0.22), ey - r * 0.42);
+      ctx.lineTo(s * ex, ey - r * 0.58);
+      ctx.lineTo(s * (ex + r * 0.22), ey - r * 0.4);
+      ctx.stroke();
+    }
+    ctx.fillStyle = BROWN;
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.42, r * 0.28, r * 0.36, 0, 0, TAU);
+    ctx.ellipse(0, r * 0.38, r * 0.34, r * 0.48, 0, 0, TAU);
     ctx.fill();
   }
   void time;
@@ -625,6 +634,20 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   }
   hand(left, '#ffe0d0', '#f5b898', '#d4896e');
   hand(right, '#fff0e6', '#f8d2be', '#e0a88e');
+  // Four fingers across the grip, so the shape reads as two hands rather than two polygons.
+  ctx.fillStyle = '#f3c2ae';
+  ctx.strokeStyle = '#2a1810';
+  ctx.lineWidth = 1.3;
+  for (const [fx, fy, rot] of [[-6, -2, -0.5], [2, 2, -0.2], [10, 4, 0.15], [16, 1, 0.4], [-18, 6, 0.6], [-8, 10, 0.3], [4, 12, 0.05]]) {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7, 3.2, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.strokeStyle = 'rgba(42,24,16,0.55)';
   ctx.lineWidth = 1.4;
   for (const dx of [-10, -2, 6]) {
@@ -654,23 +677,29 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.strokeStyle = 'rgba(184,168,255,0.95)';
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(168,140,255,0.95)';
+  ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.ellipse(x, y + 4, w * 0.5, Math.max(10, h * 0.07), 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 6, w * 0.52, Math.max(14, h * 0.09), 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(184,168,255,0.55)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 6, w * 0.4, Math.max(10, h * 0.06), 0, 0, Math.PI * 2);
   ctx.stroke();
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + 0.2;
-    const px = x + Math.cos(a) * w * 0.46;
-    const py = y + Math.sin(a) * h * 0.06;
-    const ww = 4 + (i % 3);
+    const a = (i / n) * Math.PI * 2 + 0.15;
+    const px = x + Math.cos(a) * w * 0.48;
+    const py = y + Math.sin(a) * h * 0.07;
+    const ww = 9 + (i % 3) * 3;
     const g = ctx.createLinearGradient(px, py - h, px, py);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.25, 'rgba(245,250,255,0.95)');
-    g.addColorStop(0.7, 'rgba(150,210,255,0.55)');
-    g.addColorStop(1, 'rgba(180,160,255,0.05)');
+    g.addColorStop(0, 'rgba(230,250,255,0)');
+    g.addColorStop(0.12, 'rgba(255,255,255,0.98)');
+    g.addColorStop(0.4, 'rgba(186,236,255,0.9)');
+    g.addColorStop(0.78, 'rgba(140,210,255,0.45)');
+    g.addColorStop(1, 'rgba(184,168,255,0.08)');
     ctx.fillStyle = g;
-    ctx.fillRect(px - ww / 2, py - h * 0.9, ww, h * 0.9);
+    ctx.fillRect(px - ww / 2, py - h * 0.92, ww, h * 0.92);
   }
   ctx.restore();
 }
