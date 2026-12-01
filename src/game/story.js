@@ -905,8 +905,16 @@ export function createStory({ scene, camera, fence }) {
     }
     for (const [a, b] of [[54, 118]]) {
       if (f >= a && f < b) {
-        const p = project(hubP[0] - 2.35, 2.4, hubP[1] - 0.45);
-        FX.drawBubble(ctx, p.x, p.y, 'cry', 44 * zk * bubbleScale(f, a, b), 1, t);
+        // Sit the bubble on the worker, not on the cactus he used to stand behind.
+        let x = hubP[0] + 0.45;
+        let z = hubP[1] - 2.05;
+        if (f >= 108) {
+          const u = seg(f, 108, 126);
+          x = lerp(hubP[0], -7.5, u);
+          z = lerp(hubP[1] + 0.1, -8.0, u);
+        }
+        const p = project(x + 0.15, 2.15, z);
+        FX.drawBubble(ctx, p.x, p.y, 'cry', 32 * zk * bubbleScale(f, a, b), 1, t);
       }
     }
     // -- red outline on posts the crocodile is about to bite
