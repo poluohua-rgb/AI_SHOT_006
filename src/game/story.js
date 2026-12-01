@@ -448,7 +448,7 @@ export function createStory({ scene, camera, fence }) {
     }
     coinPad.visible = f >= 964;
     coinStacks.visible = f >= 986;
-    coinStacks.userData.setCount(lin1(f, [[986, 0], [992, 2], [1002, 5], [1012, 8], [1098, 26], [1121, 34], [1151, 30], [1196, 34], [1340, 60], [1346, 118], [1400, 120]]));
+    coinStacks.userData.setCount(lin1(f, [[986, 0], [992, 2], [1002, 5], [1012, 8], [1098, 38], [1121, 48], [1151, 44], [1196, 48], [1340, 60], [1346, 118], [1400, 120]]));
 
     barracks.visible = f >= 1183;
     if (barracks.visible) {

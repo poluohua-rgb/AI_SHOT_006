@@ -23,7 +23,7 @@ export const BARRICADE_YAW = -60 * DEG;
 
 export const PLANK = { length: 1.08, width: 0.34, height: 0.36 };
 export const CARRY_PLANK = { length: 1.0, width: 0.34, height: 0.22 };
-export const COIN = { radius: 0.4, height: 0.15 };
+export const COIN = { radius: 0.36, height: 0.14 };
 
 // ---------------------------------------------------------------------------------------------
 // Geometry helpers (also used by buildings.js)
@@ -684,35 +684,45 @@ function coinFace() {
     ctx.arc(c, c, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  ctx.fillStyle = '#ee9c40';
+  ctx.fillStyle = '#f0b45a';
   ctx.fillRect(0, 0, size, size);
-  disc(c * 0.99, '#ffca6a');
-  disc(c * 0.76, '#e99a3c');
-  disc(c * 0.72, '#f9b452');
-  // embossed crown-ish mark: darker body with a pale upper edge
-  const mark = (dy, col) => {
+  // raised rim: lit toward the upper left, shaded lower right
+  const rim = ctx.createLinearGradient(0, 0, size, size);
+  rim.addColorStop(0, '#fff0a0');
+  rim.addColorStop(0.5, '#f8d070');
+  rim.addColorStop(1, '#e2a24a');
+  ctx.fillStyle = rim;
+  ctx.beginPath();
+  ctx.arc(c, c, c * 0.99, 0, Math.PI * 2);
+  ctx.fill();
+  disc(c * 0.8, '#e6a84c');
+  disc(c * 0.74, '#f6ca66');
+  // embossed crown: shadow down-right, pale highlight up-left, face in between
+  const mark = (dx, dy, col) => {
     ctx.fillStyle = col;
     ctx.beginPath();
-    const w = c * 0.44;
-    const h = c * 0.34;
-    ctx.moveTo(c - w, c + h + dy);
-    ctx.lineTo(c - w, c - h * 0.5 + dy);
-    ctx.lineTo(c - w * 0.5, c - h * 0.05 + dy);
-    ctx.lineTo(c, c - h + dy);
-    ctx.lineTo(c + w * 0.5, c - h * 0.05 + dy);
-    ctx.lineTo(c + w, c - h * 0.5 + dy);
-    ctx.lineTo(c + w, c + h + dy);
+    const w = c * 0.46;
+    const h = c * 0.36;
+    ctx.moveTo(c - w + dx, c + h + dy);
+    ctx.lineTo(c - w + dx, c - h * 0.55 + dy);
+    ctx.lineTo(c - w * 0.5 + dx, c - h * 0.02 + dy);
+    ctx.lineTo(c + dx, c - h + dy);
+    ctx.lineTo(c + w * 0.5 + dx, c - h * 0.02 + dy);
+    ctx.lineTo(c + w + dx, c - h * 0.55 + dy);
+    ctx.lineTo(c + w + dx, c + h + dy);
     ctx.closePath();
     ctx.fill();
   };
-  mark(3, '#d98632');
-  mark(0, '#ffdc90');
-  mark(1.5, '#f2a84c');
+  mark(3, 4, '#c8873a');
+  mark(-2, -2, '#fff6b8');
+  mark(0, 0, '#fde486');
+  ctx.fillStyle = '#e8b456';
+  ctx.fillRect(c - c * 0.46, c + c * 0.16, c * 0.92, c * 0.05);
   coinFaceTex = tex;
   return tex;
 }
 
-const COIN_RIM = 0xf3a04c;
+const COIN_RIM = 0xffa63c;
 let coinFaceMaterial = null;
 const coinFaceMat = () => {
   if (!coinFaceMaterial) coinFaceMaterial = new THREE.MeshLambertMaterial({ map: coinFace() });
@@ -725,7 +735,7 @@ function coinBodyGeo(bothCaps = false) {
   const side = new THREE.CylinderGeometry(r, r, h, 16, 1, true).toNonIndexed();
   const p = side.attributes.position;
   const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) col.fill(p.getY(i) > 0 ? 1.08 : 0.74, i * 3, i * 3 + 3);
+  for (let i = 0; i < p.count; i++) col.fill(p.getY(i) > 0 ? 1.12 : 0.86, i * 3, i * 3 + 3);
   side.setAttribute('color', new THREE.BufferAttribute(col, 3));
   side.deleteAttribute('uv');
   const caps = [];
@@ -751,7 +761,7 @@ function coinFaceMesh() {
   return o;
 }
 
-/** A single coin lying flat, origin at its centre. Radius 0.4, thickness 0.15, faces on both sides. */
+/** A single coin lying flat, origin at its centre. Radius COIN.radius, thickness COIN.height, faces on both sides. */
 export function makeCoin() {
   const g = new THREE.Group();
   g.name = 'coin';
@@ -767,10 +777,10 @@ export function makeCoin() {
 
 // Four stack positions (a rhombus, as in the reference) in the depot frame before the baked yaw.
 const STACK_POS = [
-  [-0.45, -0.47],
-  [0.47, -0.4],
-  [-0.4, 0.45],
-  [0.45, 0.5],
+  [-0.41, -0.43],
+  [0.43, -0.37],
+  [-0.37, 0.41],
+  [0.41, 0.46],
 ];
 
 function coinSlot(i) {
