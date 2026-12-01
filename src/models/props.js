@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mat, mesh } from '../core/mat.js';
 import { clamp, hash, mulberry32 } from '../core/util.js';
+import { addOutlines } from '../core/outline.js';
 
 const DEG = Math.PI / 180;
 
@@ -819,69 +820,91 @@ export function makeCoinStacks() {
 // 13.–16. Dead tree, cactus, rock, crate
 // ---------------------------------------------------------------------------------------------
 
-const TREE = 0xe2c6bc;
+const TREE = 0xf2c9b4;
+const TREE_DARK = 0xc0917c;
 
-/** Bare, pale, slightly leaning trunk with a few broken branch stubs. variant 0–3: 4.5–6 tall. */
+let footMat = null;
+let footG = null;
+const footGeo = () => footG || (footG = new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2));
+/** Submerged sand mound and shadow seen through the water around a trunk foot (hidden under dry sand). */
+function footMaterial() {
+  if (footMat) return footMat;
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  gr.addColorStop(0, 'rgba(40,85,170,0.75)');
+  gr.addColorStop(0.18, 'rgba(225,135,95,0.75)');
+  gr.addColorStop(0.45, 'rgba(225,140,105,0.35)');
+  gr.addColorStop(1, 'rgba(225,150,120,0)');
+  x.fillStyle = gr;
+  x.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  footMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  return footMat;
+}
+
+/** Bare, leaning trunk with a blunt broken top and a scatter of thin twigs. variant 0–3: 3.2–4.3 tall. */
 export function makeDeadTree(variant = 0) {
   const v = ((variant % 4) + 4) % 4;
   const g = new THREE.Group();
   g.name = 'dead-tree';
-  const H = [5.2, 4.5, 6.0, 5.6][v];
-  const leanX = [0.09, -0.06, 0.04, -0.1][v];
+  const H = [3.75, 3.25, 4.3, 4.0][v];
+  const leanX = [0.07, -0.05, 0.04, -0.08][v];
   const leanZ = [-0.03, 0.02, -0.05, 0.03][v];
-  const r0 = [0.275, 0.25, 0.29, 0.27][v];
-  const at = (u) => [leanX * H * u * (0.6 + 0.4 * u) + Math.sin(u * 4 + v) * 0.05 * u, H * u, leanZ * H * u];
-  const geo = new THREE.CylinderGeometry(0.035, r0, H, 6, 7);
+  const r0 = [0.22, 0.2, 0.23, 0.21][v];
+  const at = (u) => [leanX * H * u * (0.6 + 0.4 * u) + Math.sin(u * 4 + v) * 0.04 * u, H * u, leanZ * H * u];
+  const geo = new THREE.CylinderGeometry(r0 * 0.28, r0, H, 7, 10);
   geo.translate(0, H / 2, 0);
   geo.rotateY(0.3 + v * 0.4);
   const p = geo.attributes.position;
+  const col = new Float32Array(p.count * 3);
+  const light = new THREE.Color(TREE);
+  const dark = new THREE.Color(TREE_DARK);
   for (let i = 0; i < p.count; i++) {
     const u = p.getY(i) / H;
-    const flare = 1 + 0.3 * Math.max(0, 1 - u * 7) + 0.25 * u * (1 - u);
+    const ang = Math.atan2(p.getZ(i), p.getX(i));
+    const flare = 1 + 0.35 * Math.max(0, 1 - u * 8) + 0.06 * Math.sin(ang * 3 + u * 9 + v);
     const [ox, , oz] = at(u);
     p.setXYZ(i, p.getX(i) * flare + ox, p.getY(i), p.getZ(i) * flare + oz);
+    // vertical bark furrows and a few darker rings
+    const k = clamp(0.5 + 0.35 * Math.sin(ang * 7 + v) + 0.4 * (hash(Math.round(u * 10), 61 + v) > 0.75 ? 1 : 0) - 0.3 * u);
+    _c.copy(light).lerp(dark, k * 0.5);
+    col[i * 3] = _c.r;
+    col[i * 3 + 1] = _c.g;
+    col[i * 3 + 2] = _c.b;
   }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const b = new Batch();
   const trunk = geo.toNonIndexed();
   trunk.computeVertexNormals();
-  b.add(trunk, TREE);
-  const stubs = [
-    [0.62, 0.9, 0.75, 0.9],
-    [0.72, 3.6, 0.55, 1.0],
-    [0.8, 2.1, 0.5, 0.8],
-    [0.5, 4.6, 0.38, 1.15],
-    [0.88, 5.4, 0.36, 0.7],
-  ];
-  const n = 3 + (v % 3);
+  const vc = mat(0xffffff, { vertexColors: true });
+  b.add(trunk, vc);
+  const n = 6 + (v % 3);
   for (let i = 0; i < n; i++) {
-    const [u, a0, len, up] = stubs[i];
-    const a = a0 + v * 1.3;
+    const u = 0.32 + 0.62 * ((i + hash(i, 62 + v) * 0.6) / n);
+    const a = i * 2.4 + v * 1.3;
+    const len = (0.28 + hash(i, 63 + v) * 0.32) * (1.1 - u * 0.4);
+    const up = 0.45 + hash(i, 64 + v) * 0.5;
     const [x, y, z] = at(u);
-    const r = r0 * (1 - u) * 0.8;
+    const r = r0 * (1 - u * 0.58);
     const dir = [Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)];
-    const a1 = [x + dir[0] * r * 0.5, y, z + dir[2] * r * 0.5];
-    const b1 = [a1[0] + dir[0] * len, a1[1] + dir[1] * len, a1[2] + dir[2] * len];
-    const cone = new THREE.CylinderGeometry(0.012, 0.05, len, 5, 1);
+    const a1 = [x + dir[0] * r * 0.6, y, z + dir[2] * r * 0.6];
+    const cone = new THREE.CylinderGeometry(0.008, 0.032, len, 4, 1);
     cone.translate(0, len / 2, 0);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...dir));
     cone.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...a1), q, new THREE.Vector3(1, 1, 1)));
     b.add(cone, TREE);
-    if (i === 0) {
-      // a small twig forking off the longest stub
-      const t = new THREE.CylinderGeometry(0.008, 0.028, 0.3, 4, 1);
-      t.translate(0, 0.15, 0);
-      const d2 = new THREE.Vector3(dir[0] * 0.3, 1, dir[2] * 0.3).normalize();
-      t.applyMatrix4(
-        new THREE.Matrix4().compose(
-          new THREE.Vector3((a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2, (a1[2] + b1[2]) / 2),
-          new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d2),
-          new THREE.Vector3(1, 1, 1)
-        )
-      );
-      b.add(t, TREE);
-    }
   }
   b.build(g);
+  addOutlines(g, { color: 0x4a2c22, scale: 0.9 });
+  const foot = new THREE.Mesh(footGeo(), footMaterial());
+  foot.position.set(0, 0.012, 0);
+  foot.userData.noOutline = true;
+  foot.renderOrder = 0;
+  g.add(foot);
   g.userData.height = H;
   return g;
 }
