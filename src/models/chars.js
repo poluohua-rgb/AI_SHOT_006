@@ -297,8 +297,9 @@ function addHair(head, style, color, cfg) {
   if (style === 'ring') {
     head.add(rbox(0.74, 0.5, 0.42, 0.12, color, { pos: [0, 0.33, -0.15] }));
   } else if (style === 'mop') {
-    head.add(rbox(0.77, 0.36, 0.74, 0.14, color, { pos: [0, 0.52, -0.01] }));
-    head.add(rbox(0.75, 0.42, 0.34, 0.1, color, { pos: [0, 0.32, -0.19] }));
+    head.add(rbox(0.77, 0.38, 0.74, 0.18, color, { k: 3, pos: [0, 0.52, -0.01] }));
+    head.add(rbox(0.75, 0.42, 0.34, 0.14, color, { pos: [0, 0.32, -0.19] }));
+    head.add(ball(0.2, new THREE.Color(color).lerp(new THREE.Color('#d8a074'), 0.25).getHex(), { pos: [-0.08, 0.69, 0.04], scale: [1.25, 0.2, 1], cast: false }));
   } else if (style === 'bun') {
     head.add(rbox(0.76, 0.46, 0.68, 0.22, color, { k: 3, pos: [0, 0.47, -0.05] }));
     head.add(rbox(0.74, 0.5, 0.3, 0.1, color, { pos: [0, 0.28, -0.2] }));
