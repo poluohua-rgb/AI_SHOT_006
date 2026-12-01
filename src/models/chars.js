@@ -821,7 +821,7 @@ function poseKing(j, anim, t, opts) {
 
 const TEAMS = {
   red: { main: '#ea1c3c', dark: '#a80e26', line: '#7c0a18', cloak: '#d41432', crest: '#f02a48' },
-  blue: { main: '#44a0ff', dark: '#1a55c4', line: '#0e3f9e', cloak: '#2f7ae8', crest: '#1c5ccc' },
+  blue: { main: '#4cb6ff', dark: '#1f62d0', line: '#0e3f9e', cloak: '#2f7ae8', crest: '#1c5ccc' },
 };
 
 const SOLDIER_HIP = 0.3;
