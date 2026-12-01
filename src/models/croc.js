@@ -9,14 +9,14 @@ const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
 
 const COL = {
-  crevice: '#5c5c3e',
-  scaleLight: '#b4ad86',
-  side: '#7c7858',
-  band: '#8a836a',
-  bandDark: '#74785a',
-  belly: '#a39579',
-  spike: '#82785c',
-  leg: '#7a7056',
+  crevice: '#64644c',
+  scaleLight: '#c4bda3',
+  side: '#87836b',
+  band: '#968f81',
+  bandDark: '#7e836e',
+  belly: '#b2a294',
+  spike: '#8e8370',
+  leg: '#857a69',
   eye: '#c8dc2a',
   tooth: '#f1e6d6',
   claw: '#e3cfb2',
@@ -45,7 +45,7 @@ function skinTexture(band = true, seed = 77, cells = true) {
   const base = new THREE.Color(COL.side);
   const belly = new THREE.Color(COL.belly);
   const tip = new THREE.Color(COL.scaleLight);
-  const moss = new THREE.Color('#6f7a48');
+  const moss = new THREE.Color('#798558');
   if (!cells) {
     x.fillStyle = COL.leg;
     x.fillRect(0, 0, S, S);
@@ -97,7 +97,7 @@ function skinTexture(band = true, seed = 77, cells = true) {
     for (let r = 0; r < pr; r++) {
       for (let k = 0; k < pc; k++) {
         const col = new THREE.Color(COL.band).multiplyScalar(0.88 + rnd() * 0.2);
-        if (rnd() < 0.35) col.lerp(new THREE.Color('#9aa36c'), 0.4);
+        if (rnd() < 0.35) col.lerp(new THREE.Color('#a8b284'), 0.4);
         const px = b0 + (k + 0.5) * pw;
         const py = (r + 0.5 + (k % 2) * 0.25) * ph;
         for (const oy of [-S, 0, S]) {
