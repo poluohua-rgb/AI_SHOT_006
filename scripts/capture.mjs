@@ -76,7 +76,7 @@ try {
   });
   const sep = opt.page.includes('?') ? '&' : '?';
   const target = new URL(`${opt.page}${sep}capture`, opt.url).href;
-  await page.goto(target, { waitUntil: 'load' });
+  await page.goto(target, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.__shot && window.__shot.ready', { timeout: 240000 });
   const clip = { x: 0, y: 0, width: W, height: H };
   const shot = async (t, path, type = 'png') => {

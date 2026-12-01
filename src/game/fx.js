@@ -656,8 +656,8 @@ export function drawBeams(ctx, x, y, w, h, alpha, time) {
   ctx.globalAlpha = alpha;
   const g = ctx.createLinearGradient(0, y - h, 0, y);
   g.addColorStop(0, 'rgba(255,255,255,0)');
-  g.addColorStop(0.55, 'rgba(225,240,255,0.22)');
-  g.addColorStop(1, 'rgba(255,255,255,0.42)');
+  g.addColorStop(0.55, 'rgba(225,240,255,0.06)');
+  g.addColorStop(1, 'rgba(255,255,255,0.12)');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(x - w / 2, y - h * 0.18);

@@ -238,11 +238,12 @@ function blueKeys(i) {
     const [ff, x, z] = BLUE_ROUTE[k];
     keys.push([ff + delay, ...slot(x, z)]);
   }
-  // Two blocks on the sand in front of the keep. The reference cluster
-  // sits against the hall, not out by the fence or the lower tent.
-  const camp = wave === 0 ? [33.5, -24.4] : [34.0, -19.6];
+  // Tuck both blocks against the keep. A wide block in the open sand
+  // scored worse than the empty ground, and the reference cluster is at the hall.
+  const tight = (x, z) => [x + (col - 1.5) * 0.45, z + (rank - 0.5) * 0.5];
+  const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
   const arrived = 1265 + delay;
-  keys.push([arrived + 10, ...slot(camp[0] - 1.2, camp[1] + 1.0)], [Math.max(1310, arrived + 22), ...slot(camp[0], camp[1])], [1400, ...slot(camp[0], camp[1])]);
+  keys.push([arrived + 10, ...slot(camp[0] - 0.4, camp[1] + 0.8)], [Math.max(1310, arrived + 22), ...tight(camp[0], camp[1])], [1400, ...tight(camp[0], camp[1])]);
   return keys;
 }
 const BLUE_KEYS = Array.from({ length: BLUE_N }, (_, i) => blueKeys(i));
@@ -1074,7 +1075,7 @@ export function createStory({ scene, camera, fence }) {
     plankBurst(ctx, f, 1246, 20.6, -14.8, 8);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h] of [[1296, POS.campBarracks2, 170, 190], [1300, POS.campBarracks1, 170, 190], [1328, POS.campHall, 200, 240]]) {
+    for (const [f0, pos, w, h] of [[1296, POS.campBarracks2, 120, 160], [1300, POS.campBarracks1, 120, 160], [1328, POS.campHall, 130, 190]]) {
       if (f >= f0 && f < f0 + 22) {
         const p = project(pos[0], 0, pos[1]);
         const u = seg(f, f0, f0 + 22);

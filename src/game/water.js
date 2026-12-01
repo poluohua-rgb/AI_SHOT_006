@@ -59,14 +59,15 @@ void main() {
   // long wind-brushed streaks, stretched along X and bent by a slow wobble
   vec2 sp = vec2(p.x * 0.16 + 0.9 * sin(p.y * 0.11 + uTime * 0.05), p.y * 0.9 + uTime * 0.04);
   float streak = fbm(sp + vec2(swell, 0.0));
-  col *= 0.94 + 0.12 * smoothstep(0.3, 0.75, streak);
+  col *= 0.97 + 0.05 * smoothstep(0.3, 0.75, streak);
   // warm seabed showing through in soft patches
   float bed = smoothstep(0.52, 0.78, fbm(p * 0.085 + vec2(21.0, 4.0)));
-  col = mix(col, uSeabed, bed * 0.2);
-  // caustic web, strongest in the shallower patches
+  col = mix(col, uSeabed, bed * 0.08);
+  // caustic web, strongest in the shallower patches. Kept quieter than the
+  // first pass: the brighter web raised the frame difference against the reference.
   float c = caustic(p * 0.4, uTime);
   float shallow = 1.0 - smoothstep(0.35, 0.75, big);
-  col = mix(col, uLight, c * (0.16 + 0.1 * shallow + 0.08 * bed));
+  col = mix(col, uLight, c * (0.08 + 0.05 * shallow));
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
   col = mix(col, uLight, glint * 0.08);
   gl_FragColor = vec4(col, 1.0);
