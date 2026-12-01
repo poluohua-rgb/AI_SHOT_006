@@ -19,30 +19,37 @@ function canvasTexture(w, h, draw, { repeat = false } = {}) {
   return t;
 }
 
-/** Subtle masonry: a few lighter/darker blocks with soft joints. One texture repeat = 2 x 2 units. */
+/** Ashlar masonry: blocks of varied tone with lit top edges, shaded bottoms and dark joints. One repeat = 2 x 2 units. */
 function masonryTexture(seed) {
   return canvasTexture(
     256,
     256,
     (g, w, h) => {
       const rng = mulberry32(seed);
-      g.fillStyle = '#f6f4f2';
+      g.fillStyle = '#9a8c8c';
       g.fillRect(0, 0, w, h);
       const rows = 3;
       const rh = h / rows;
       for (let r = 0; r < rows; r++) {
         let x = -rng() * 60;
         while (x < w) {
-          const bw = 70 + rng() * 70;
-          const tone = rng();
-          if (tone < 0.16) g.fillStyle = 'rgba(255,255,255,0.35)';
-          else if (tone < 0.3) g.fillStyle = 'rgba(215,208,210,0.3)';
-          else g.fillStyle = 'rgba(0,0,0,0)';
-          g.fillRect(x + 3, r * rh + 3, bw - 6, rh - 6);
-          if (tone < 0.3) {
-            g.strokeStyle = 'rgba(140,128,132,0.2)';
-            g.lineWidth = 2.5;
-            g.strokeRect(x + 2, r * rh + 2, bw - 4, rh - 4);
+          const bw = 64 + rng() * 64;
+          const t = 0.84 + rng() * 0.22;
+          const c = (v) => Math.round(Math.min(255, v * t));
+          for (const bx of x + bw > w ? [x, x - w] : [x]) {
+            g.fillStyle = `rgb(${c(250)},${c(244)},${c(242)})`;
+            g.fillRect(bx + 1.5, r * rh + 1.5, bw - 3, rh - 3);
+            const sh = g.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
+            sh.addColorStop(0, 'rgba(255,255,255,0.22)');
+            sh.addColorStop(0.12, 'rgba(255,255,255,0)');
+            sh.addColorStop(0.75, 'rgba(0,0,0,0)');
+            sh.addColorStop(1, 'rgba(40,25,25,0.18)');
+            g.fillStyle = sh;
+            g.fillRect(bx + 2, r * rh + 2, bw - 4, rh - 4);
+            for (let k = 0; k < 14; k++) {
+              g.fillStyle = rng() < 0.5 ? 'rgba(60,40,40,0.12)' : 'rgba(255,255,255,0.12)';
+              g.fillRect(bx + 4 + rng() * (bw - 10), r * rh + 4 + rng() * (rh - 10), 2 + rng() * 6, 2 + rng() * 3);
+            }
           }
           x += bw;
         }
@@ -165,11 +172,11 @@ export function buildCastle() {
   const tiles = tileTexture();
   const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const M = {
-    light: L('#c9beba', { map: stoneMap }),
+    light: L('#d0c5c1', { map: stoneMap }),
     cap: L('#d8cfca'),
-    wall: L('#a8a1a1', { map: stoneMap }),
+    wall: L('#b0a8a8', { map: stoneMap }),
     fascia: L('#ada6a7'),
-    dark: L('#8a7c7c', { map: stoneMap }),
+    dark: L('#918383', { map: stoneMap }),
     arch: L('#84787b'),
     key: L('#978a8b'),
     lintel: L('#746a6e'),
@@ -388,8 +395,8 @@ export function buildCastle() {
   };
   for (const s of [-1, 1]) {
     const g = new THREE.Group();
-    const outer = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.5, 0.46, 1.26), { depth: 0.14, bevelEnabled: false }), [M.goldLight, M.goldDark]));
-    const innerPlate = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.36, 0.36, 0.95), { depth: 0.04, bevelEnabled: false }), [M.goldDeep, M.goldDark]);
+    const outer = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.5, 0.26, 1.3), { depth: 0.14, bevelEnabled: false }), [M.goldLight, M.goldDark]));
+    const innerPlate = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.36, 0.2, 1.0), { depth: 0.04, bevelEnabled: false }), [M.goldDeep, M.goldDark]);
     innerPlate.position.set(0, -0.09, 0.12);
     g.add(outer, innerPlate);
     g.position.set(s * 2.06, 3.84, ZF - 0.03);
