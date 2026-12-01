@@ -398,10 +398,14 @@ export function buildCastle() {
   };
   for (const s of [-1, 1]) {
     const g = new THREE.Group();
-    const outer = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.5, 0.26, 1.3), { depth: 0.14, bevelEnabled: false }), [M.goldLight, M.goldDark]));
-    const innerPlate = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.36, 0.2, 1.0), { depth: 0.04, bevelEnabled: false }), [M.goldDeep, M.goldDark]);
-    innerPlate.position.set(0, -0.09, 0.12);
-    g.add(outer, innerPlate);
+    // slim spike shield: dark gold rim, lit face, a raised centre ridge
+    const outer = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.42, 0.3, 1.36), { depth: 0.14, bevelEnabled: false }), [M.goldDark, M.goldDark]));
+    const innerPlate = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(0.32, 0.24, 1.1), { depth: 0.04, bevelEnabled: false }), [M.gold, M.goldDark]);
+    innerPlate.position.set(0, -0.07, 0.12);
+    const ridgeGeo = new THREE.ExtrudeGeometry(shieldShape(0.07, 0.24, 1.02), { depth: 0.05, bevelEnabled: false });
+    const ridge = new THREE.Mesh(ridgeGeo, [M.goldLight, M.goldDeep]);
+    ridge.position.set(0, -0.1, 0.15);
+    g.add(outer, innerPlate, ridge);
     g.position.set(s * 2.06, 3.84, ZF - 0.03);
     piece(g, [[1502, 8.5], [1503, 7.4], [1504, 3.0], [1505, 0]]);
   }
@@ -512,13 +516,14 @@ export function buildCastle() {
     const n = 4;
     for (let k = 0; k < n; k++) {
       const rb = R * (1 - (k / n) * 0.8);
-      const rt = k === n - 1 ? 0.03 : rb * 0.5;
+      const rt = k === n - 1 ? 0.03 : rb * 0.6;
       const h = (H / n) * (k === n - 1 ? 1.25 : 1.35);
       const g = new THREE.Group();
-      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#3f66d6' : '#4873e0', flatShading: true })));
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#1a3cc0' : '#2246cc', flatShading: true })));
       body.position.y = h / 2;
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 0.99, rb * 1.02, 0.05, 9, 1), M.blueLight);
-      rim.position.y = 0.02;
+      // pale drip edge on every tier, so the cone reads as stacked shingle bands
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.09, 0.08, 9, 1), M.blueLight);
+      rim.position.y = 0.03;
       const under = new THREE.Mesh(new THREE.CylinderGeometry(rb, rb * 0.6, 0.04, 9, 1), M.blueDark);
       under.position.y = -0.02;
       g.add(body, rim, under);
@@ -560,7 +565,7 @@ export function buildCastle() {
   for (let i = 1; i < cp.length; i++) crownShape.lineTo(cp[i][0], cp[i][1]);
   crownShape.closePath();
   const crown = new THREE.Group();
-  const crownFace = L('#f7c63a');
+  const crownFace = L('#e9a62a');
   const crownSide = L('#cf7f1e');
   const crownBody = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(crownShape, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 1 }), [crownFace, crownSide]));
   const flatM = (c) => new THREE.MeshBasicMaterial({ color: c });
@@ -580,7 +585,11 @@ export function buildCastle() {
   crown.add(recessSide);
   const gloss = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.06), new THREE.MeshBasicMaterial({ color: '#ffe89a', transparent: true, opacity: 0.55 }));
   gloss.position.set(0, -0.72, 0.346);
-  crown.add(crownBody, recess, recessTop, recessLip, tabShade, tab, gloss);
+  // bevel: the body face is the darker rim, a raised lighter plate sits inside it
+  const insetShape = new THREE.Shape(cp.map(([x, y]) => new THREE.Vector2(x * 0.88, y * 0.86 - 0.01)));
+  const inset = new THREE.Mesh(new THREE.ExtrudeGeometry(insetShape, { depth: 0.004, bevelEnabled: false }), [L('#f9ca3e'), crownSide]);
+  inset.position.z = 0.34;
+  crown.add(crownBody, inset, recess, recessTop, recessLip, tabShade, tab, gloss);
   crown.position.set(0, 5.2, 2.44);
   const crownKeys = [[1537, 4.96], [1538, 2.02], [1539, 0.42], [1540, -0.04], [1541, 0]];
   piece(crown, crownKeys);
