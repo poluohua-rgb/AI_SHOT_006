@@ -708,8 +708,8 @@ export function createCity() {
 
     // ground
     const farK = smooth(seg(f, 1386, 1393));
-    const water = mix3(mix3([82, 178, 233], [113, 176, 210], farK), [34, 72, 141], night);
-    const waterHi = mix3(mix3([132, 206, 244], [133, 191, 221], farK), [46, 86, 154], night);
+    const water = mix3(mix3([82, 178, 233], [84, 160, 206], farK), [18, 64, 160], night);
+    const waterHi = mix3(mix3([132, 206, 244], [112, 180, 220], farK), [40, 84, 176], night);
     albedo(gu.uWater.value, water, lup);
     albedo(gu.uWaterHi.value, waterHi, lup);
     const sand = mix3([220, 160, 112], [226, 170, 124], farK);

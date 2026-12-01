@@ -19,9 +19,9 @@ export const C = {
   white: [255, 255, 255],
   cactus: [104, 170, 128],
   bush: [128, 196, 178],
-  mesaTop: [212, 172, 148],
-  mesaSide: [244, 190, 160],
-  mesaSideD: [230, 171, 148],
+  mesaTop: [240, 194, 160],
+  mesaSide: [250, 192, 158],
+  mesaSideD: [186, 100, 112],
   wall: [214, 209, 204],
 };
 
@@ -395,7 +395,7 @@ function polyBlock(cx, cz, rx, rz, y0, h, rnd, P, tone = 0) {
       [bot[j], top[i], top[j]],
     ];
     const facing = Math.atan2(bot[i][2] + bot[j][2] - 2 * cz, bot[i][0] + bot[j][0] - 2 * cx);
-    (Math.cos(facing - 0.6) > 0.1 ? sideB : sideA).push(...quad);
+    (Math.cos(facing - Math.PI) > 0.45 ? sideB : sideA).push(...quad);
     cap.push([[cx, y0 + h, cz], top[j], top[i]]);
   }
   const k = 1 - tone * 0.04;
