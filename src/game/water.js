@@ -31,6 +31,7 @@ varying vec3 vClip;
 uniform float uGlare;
 uniform vec3 uGlareCol;
 uniform vec3 uTrough;
+uniform float uSpark;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -90,6 +91,10 @@ void main() {
   col = mix(col, uLight, c * (0.08 + 0.05 * shallow));
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
   col = mix(col, uLight, glint * 0.08);
+  // sparse sun sparkles: short thin dashes lying across the view, faded with distance so they never alias
+  float sk = smoothstep(0.78, 0.92, noise(vec2(p.x * 3.0 + uTime * 0.6, p.y * 16.0 + sin(p.x * 0.7) * 3.0)));
+  sk *= smoothstep(0.55, 0.8, noise(p * 0.5 + 7.0)) * (1.0 - smoothstep(30.0, 60.0, vDepth));
+  col = mix(col, vec3(1.0), sk * uSpark);
   // opening shots: sun reflection pinned to the upper left of the frame, pale water with a brighter ripple web
   if (uGlare > 0.0) {
     vec2 ndc = vClip.xy / vClip.z - vec2(-0.75, 0.9);
@@ -135,6 +140,7 @@ export function createWater() {
       uGlare: { value: 0 },
       uGlareCol: { value: new THREE.Color(0xb4e0f8) },
       uTrough: { value: new THREE.Color(0x58aae4) },
+      uSpark: { value: 0.2 },
     },
   });
   const group = new THREE.Group();
