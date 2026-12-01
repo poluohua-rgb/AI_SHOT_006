@@ -9,9 +9,9 @@ const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
 
 const COL = {
-  crevice: '#585040',
-  scaleLight: '#b2a786',
-  side: '#7e745a',
+  crevice: '#5c5c3e',
+  scaleLight: '#b4ad86',
+  side: '#7c7858',
   band: '#8a836a',
   bandDark: '#74785a',
   belly: '#a39579',
@@ -38,39 +38,49 @@ function skinTexture(band = true, seed = 77, cells = true) {
   const rnd = mulberry32(seed);
   x.fillStyle = COL.crevice;
   x.fillRect(0, 0, S, S);
-  const cols = 22;
-  const rows = 8;
+  const cols = 16;
+  const rows = 10;
   const cw = S / cols;
   const ch = S / rows;
   const base = new THREE.Color(COL.side);
   const belly = new THREE.Color(COL.belly);
   const tip = new THREE.Color(COL.scaleLight);
+  const moss = new THREE.Color('#6f7a48');
   if (!cells) {
     x.fillStyle = COL.leg;
     x.fillRect(0, 0, S, S);
   }
-  for (let r = 0; cells && r < rows; r++) {
+  // flat rectangular scutes in an aligned grid; flank rows (near the belly) get smaller and
+  // staggered like the reference's side scales
+  for (let r = 0; cells && r < rows * 2; r++) {
     for (let k = 0; k < cols; k++) {
-      const u = (k + 0.5 + (r % 2) * 0.5) / cols;
+      const u = (k + 0.5) / cols;
       const fromSpine = Math.abs(u - 0.5) * 2;
       if (band && fromSpine < 0.16) continue;
+      const flank = fromSpine > 0.62;
+      if (!flank && r % 2) continue;
       const col = base.clone().lerp(belly, clamp((fromSpine - 0.55) / 0.4) * 0.9);
-      col.multiplyScalar(0.92 + rnd() * 0.14);
-      if (rnd() < 0.2) col.lerp(tip, 0.2);
-      const big = fromSpine < 0.5 ? 1.08 : 0.92;
-      const px = u * S + (rnd() - 0.5) * cw * 0.25;
-      const py = (r + 0.5) * ch + (rnd() - 0.5) * ch * 0.2;
-      const rx = cw * 0.5 * big;
-      const ry = ch * 0.48 * big;
+      col.multiplyScalar(0.9 + rnd() * 0.16);
+      if (rnd() < 0.25) col.lerp(tip, 0.25);
+      const hh = flank ? ch / 2 : ch;
+      const px = u * S + (flank && r % 2 ? cw * 0.5 : 0);
+      const py = (flank ? (r + 0.5) * hh : (r / 2 + 0.5) * ch) + (rnd() - 0.5) * 2;
+      const w = cw * 0.84;
+      const h = hh * 0.82;
       for (const ox of [-S, 0, S]) {
         for (const oy of [-S, 0, S]) {
-          const g = x.createRadialGradient(px + ox - rx * 0.3, py + oy - ry * 0.35, 1, px + ox, py + oy, Math.max(rx, ry));
-          g.addColorStop(0, `#${col.clone().lerp(tip, 0.22).getHexString()}`);
-          g.addColorStop(0.7, `#${col.getHexString()}`);
-          g.addColorStop(1, `#${col.clone().multiplyScalar(0.86).getHexString()}`);
+          const X = px + ox - w / 2;
+          const Y = py + oy - h / 2;
+          x.fillStyle = `#${col.clone().multiplyScalar(0.84).lerp(moss, 0.25).getHexString()}`;
+          x.beginPath();
+          x.roundRect(X, Y, w, h, 3);
+          x.fill();
+          const g = x.createLinearGradient(X, Y, X + w * 0.4, Y + h);
+          g.addColorStop(0, `#${col.clone().lerp(tip, 0.28).getHexString()}`);
+          g.addColorStop(1, `#${col.getHexString()}`);
           x.fillStyle = g;
           x.beginPath();
-          x.ellipse(px + ox, py + oy, rx, ry, 0, 0, TAU);
+          x.roundRect(X + 1.5, Y + 1.5, w - 3.5, h - 5, 2.5);
           x.fill();
         }
       }
@@ -283,7 +293,14 @@ export function makeCroc() {
     for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.3 * Math.max(0, p.getY(i)) ** 1.5);
     spikeGeo.computeVertexNormals();
   }
-  const bumpGeo = new THREE.SphereGeometry(1, 8, 5);
+  // pillow-shaped scute: a sphere pushed toward a box so it reads as a rounded oblong plate
+  const bumpGeo = new THREE.SphereGeometry(1, 12, 8);
+  {
+    const p = bumpGeo.attributes.position;
+    const f = (v) => Math.sign(v) * Math.abs(v) ** 0.55;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i)), f(p.getY(i)), f(p.getZ(i)));
+    bumpGeo.computeVertexNormals();
+  }
   const toothGeo = new THREE.ConeGeometry(0.5, 1, 5, 1, true);
   const ballGeo = new THREE.SphereGeometry(1, 14, 10);
   const smallGeo = new THREE.SphereGeometry(1, 9, 6);
@@ -305,10 +322,10 @@ export function makeCroc() {
       add(front, bumpGeo, spikeSkin, {
         pos: inFront(x * 0.97, y - 0.04, z),
         rot: [0, 0, -side * 0.42],
-        scale: [0.24 * size, 0.2 * size, 0.34 * size],
+        scale: [0.22 * size, 0.16 * size, 0.3 * size],
       });
       const [ix, iy] = surfacePoint(s, side * 0.3);
-      add(front, bumpGeo, spikeSkin, { pos: inFront(ix, iy - 0.05, z + 0.12), rot: [0, 0, -side * 0.2], scale: [0.2 * size, 0.14 * size, 0.3 * size] });
+      add(front, bumpGeo, spikeSkin, { pos: inFront(ix, iy - 0.05, z + 0.12), rot: [0, 0, -side * 0.2], scale: [0.17 * size, 0.07 * size, 0.24 * size] });
       const [bx, by] = surfacePoint(sampleSection(TORSO, z - 0.28), side * 1.12);
       add(front, bumpGeo, spikeMat, { pos: inFront(bx * 0.97, by - 0.03, z - 0.28), rot: [0, 0, -side * 0.9], scale: [0.13, 0.1, 0.2] });
     }
