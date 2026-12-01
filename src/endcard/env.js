@@ -54,8 +54,8 @@ function drawCumulus(g, lobes, rng, { shade = 0.55, k = 1 } = {}) {
   q.globalCompositeOperation = 'source-atop';
   const grad = q.createLinearGradient(0, y0, 0, y1);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.45, 'rgba(244,245,250,1)');
-  grad.addColorStop(1, `rgba(${lerp(244, 196, shade)},${lerp(245, 201, shade)},${lerp(250, 226, shade)},1)`);
+  grad.addColorStop(0.4, 'rgba(232,232,242,1)');
+  grad.addColorStop(1, `rgba(${lerp(236, 184, shade)},${lerp(237, 189, shade)},${lerp(246, 220, shade)},1)`);
   q.fillStyle = grad;
   q.fillRect(x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2);
   // inner billows: each lobe gets a soft shadow crescent at its lower right and a bright cap
@@ -65,7 +65,7 @@ function drawCumulus(g, lobes, rng, { shade = 0.55, k = 1 } = {}) {
     const sh = q.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.35, x, y, r * 1.05);
     sh.addColorStop(0, 'rgba(255,255,255,0)');
     sh.addColorStop(0.7, 'rgba(206,210,232,0)');
-    sh.addColorStop(1, `rgba(198,203,230,${0.55 * shade})`);
+    sh.addColorStop(1, `rgba(192,196,226,${0.85 * shade})`);
     q.fillStyle = sh;
     q.beginPath();
     puff(q, x, y, r * 1.05);
@@ -399,10 +399,10 @@ function buildGroundTexture() {
   g.fillRect(0, 0, GT, GT);
   // depth gradient: deeper blue-green far away, vivid near the camera
   const dg = g.createLinearGradient(0, Z(-58), 0, Z(26));
-  dg.addColorStop(0, '#1e904b');
-  dg.addColorStop(0.45, '#18923f');
-  dg.addColorStop(0.72, '#149a36');
-  dg.addColorStop(1, '#0e8a2f');
+  dg.addColorStop(0, '#1b8645');
+  dg.addColorStop(0.45, '#158539');
+  dg.addColorStop(0.72, '#118a30');
+  dg.addColorStop(1, '#0c7c2a');
   g.fillStyle = dg;
   g.fillRect(0, 0, GT, GT);
 
@@ -435,7 +435,7 @@ function buildGroundTexture() {
     [-3.2, 6.2, 5.0, 3.2, 0.9], [-2.4, 8.4, 3.8, 2.6, 0.7], [-6.5, 2.4, 4.0, 1.8, 0.45], [-1.0, 12.0, 3.4, 2.2, 0.35], [4.3, 5.4, 2.4, 1.6, 0.5],
     [-9, 4, 4, 2, 0.25], [-7, -2, 5, 2.5, 0.2], [2.5, -9, 5, 3, 0.2], [-3, -12, 6, 4, 0.2],
   ];
-  for (const [x, z, rx, rz, a] of lit) blob(x, z, rx, rz, '62,234,96', a);
+  for (const [x, z, rx, rz, a] of lit) blob(x, z, rx, rz, '62,234,96', Math.min(1, a * 1.3));
   // shade: right of the castle (its cast shadow is added by the shadow map), under the trees, foreground corners
   const dark = [
     [-13.2, 0.9, 3.2, 1.3, 0.75], [14.6, 0.0, 3.0, 1.2, 0.7], [-15, 13, 8, 6, 0.6], [14, 14, 9, 7, 0.6], [-7, 17.5, 7, 3.5, 0.5], [6.5, 17, 7, 4, 0.5],
