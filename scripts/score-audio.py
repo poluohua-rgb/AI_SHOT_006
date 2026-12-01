@@ -7,6 +7,10 @@ Compares 48 kHz stereo WAVs over the whole clip:
   - six-band spectrum of those windows and of each 3 s segment
   - onset times (spectral-flux peaks, matched to the reference)
   - stereo width (side RMS / mid RMS)
+  - the score itself: tempo (autocorrelation of the onset flux, 0–45 s),
+    onset-flux correlation per 3 s segment, frame and per-bar chroma
+    (power spectrum, 110–1760 Hz), and envelope crest over 0–9 s
+    (95th / 50th percentile of the 30 ms RMS)
 
 With --baseline (a JSON file this script wrote for the previous render), the run
 is a gate: a 0.25 s window fails when its absolute loudness error versus the
@@ -366,6 +370,138 @@ def named_probes(ref, cand):
     }
 
 
+def _flux(mono, nfft=2048, hop=480):
+    win = np.hanning(nfft)
+    nfr = 1 + max(0, (len(mono) - nfft) // hop)
+    if nfr < 4:
+        return np.zeros(1)
+    spec = np.empty((nfr, nfft // 2 + 1))
+    for i in range(nfr):
+        a = i * hop
+        spec[i] = np.abs(np.fft.rfft(mono[a : a + nfft] * win))
+    logm = np.log1p(spec)
+    d = np.diff(logm, axis=0, prepend=logm[:1])
+    return np.mean(np.maximum(d, 0.0), axis=1)
+
+
+def _tempo(env, hop=480):
+    env = env - np.mean(env)
+    n = 1 << int(np.ceil(np.log2(len(env) * 2)))
+    ac = np.fft.irfft(np.abs(np.fft.rfft(env, n)) ** 2)[: len(env)]
+    ac /= ac[0] + 1e-12
+    lag0 = int(60 / 190 * SR / hop)
+    lag1 = min(len(ac) - 1, int(60 / 90 * SR / hop))
+    i = lag0 + int(np.argmax(ac[lag0 : lag1 + 1]))
+    return 60.0 / (i * hop / SR), float(ac[i])
+
+
+def _chroma_frames(mono, nfft=8192, hop=2048, f0=110.0, f1=1760.0):
+    """12-bin power chroma, nearest MIDI pitch class. This is the setting whose
+    frame cosine on the previous mix reproduced the audit's 0.690."""
+    win = np.hanning(nfft)
+    freqs = np.fft.rfftfreq(nfft, 1.0 / SR)
+    sel = (freqs >= f0) & (freqs < f1)
+    fr = freqs[sel]
+    pc = np.mod(np.round(69 + 12 * np.log2(fr / 440.0)).astype(int), 12)
+    nfr = 1 + max(0, (len(mono) - nfft) // hop)
+    acc = np.zeros((nfr, 12))
+    for i in range(nfr):
+        a = i * hop
+        mag = np.abs(np.fft.rfft(mono[a : a + nfft] * win))
+        p = mag[sel] ** 2
+        for k in range(12):
+            acc[i, k] = np.sum(p[pc == k])
+    return acc
+
+
+def _cos(a, b):
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
+
+
+def _xcorr_peak(a, b, hops=12):
+    best = (-1.0, 0)
+    for lag in range(-hops, hops + 1):
+        if lag < 0:
+            s = pearson(a[-lag:], b[: len(b) + lag])
+        elif lag > 0:
+            s = pearson(a[:-lag], b[lag:])
+        else:
+            s = pearson(a, b)
+        if s is not None and s > best[0]:
+            best = (s, lag)
+    return best
+
+
+def envelope_crest(mono, t0=0.0, t1=9.0):
+    """95th / 50th percentile of the 30 ms RMS. The audit's 3.06 vs 2.44."""
+    sl = mono[int(t0 * SR) : int(t1 * SR)]
+    w = int(0.03 * SR)
+    hop = w // 2
+    if len(sl) < w + hop:
+        return None
+    env = np.array([np.sqrt(np.mean(sl[i : i + w] ** 2)) for i in range(0, len(sl) - w, hop)])
+    return float(np.percentile(env, 95) / (np.percentile(env, 50) + 1e-12))
+
+
+def music_metrics(ref, cand):
+    """Tempo, onset correlation, chroma and crest for the score, 0–45 s."""
+    n = int(45 * SR)
+    rm = 0.5 * (ref[:n, 0] + ref[:n, 1])
+    cm = 0.5 * (cand[:n, 0] + cand[:n, 1])
+    fr = _flux(rm)
+    fc = _flux(cm)
+    rbpm, rac = _tempo(fr)
+    cbpm, cac = _tempo(fc)
+    m = min(len(fr), len(fc))
+    fr, fc = fr[:m], fc[:m]
+    peak, lag = _xcorr_peak(fr, fc)
+    fper = int(3 * SR / 480)
+    segs = []
+    for s in range(15):
+        a, b = s * fper, (s + 1) * fper
+        if b > m:
+            break
+        segs.append(round(pearson(fr[a:b], fc[a:b]) or 0.0, 3))
+    cr = _chroma_frames(rm)
+    cc = _chroma_frames(cm)
+    mf = min(len(cr), len(cc))
+    frame = [_cos(cr[i], cc[i]) for i in range(mf)]
+    # Bars of 4 beats on the transcribed 167.4 BPM grid (beat 0 at 17.64 s),
+    # plus whatever bars fit from 0.5 s so the opening is included.
+    bar = []
+    period = 0.3585 * 4
+    t = 0.5
+    hop = 2048
+    while t + period < 45 and bar.__len__() < 40:
+        i0 = max(0, int(t * SR / hop))
+        i1 = min(mf, int((t + period) * SR / hop))
+        if i1 > i0 + 1:
+            bar.append(_cos(cr[i0:i1].sum(0), cc[i0:i1].sum(0)))
+        t += period
+    names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    def top(c):
+        return [names[i] for i in np.argsort(c)[::-1][:5]]
+    whole_r = 0.5 * (ref[:, 0] + ref[:, 1])
+    whole_c = 0.5 * (cand[:, 0] + cand[:, 1])
+    return {
+        "tempo_ref_bpm": round(rbpm, 2),
+        "tempo_ref_ac": round(rac, 3),
+        "tempo_cand_bpm": round(cbpm, 2),
+        "tempo_cand_ac": round(cac, 3),
+        "onset_xcorr": round(peak, 3),
+        "onset_lag_ms": int(lag * 10),
+        "onset_seg_mean": round(float(np.mean(segs)), 3) if segs else None,
+        "onset_segs": segs,
+        "chroma_frame": round(float(np.mean(frame)), 3),
+        "chroma_bar": round(float(np.mean(bar)), 3) if bar else None,
+        "chroma_bars": [round(v, 3) for v in bar],
+        "pcs_ref": top(cr.sum(0)),
+        "pcs_cand": top(cc.sum(0)),
+        "crest_ref": round(envelope_crest(whole_r), 3),
+        "crest_cand": round(envelope_crest(whole_c), 3),
+    }
+
+
 def outliers(ref_w, cand_w, limit=4.0):
     rows = []
     for a, b in zip(ref_w, cand_w):
@@ -444,6 +580,16 @@ def print_report(score, probes, outs, onset_match, worse):
             print(f"  {key}: peak {p['peak_hz_cand']} Hz {p['peak_db_cand']} dB vs {p['peak_hz_ref']} Hz {p['peak_db_ref']} dB  ({fmt_delta(p['peak_delta_db'])})")
         else:
             print(f"  {key}: rms {fmt_delta(p['rms_delta'])}  cen {p['centroid_cand']:.0f} vs {p['centroid_ref']:.0f}  bands {p['bands_delta']}")
+    if "music" in probes:
+        msc = probes["music"]
+        print("\nscore")
+        print(f"  tempo ref {msc['tempo_ref_bpm']:.1f} BPM ac {msc['tempo_ref_ac']:.3f}   "
+              f"cand {msc['tempo_cand_bpm']:.1f} BPM ac {msc['tempo_cand_ac']:.3f}")
+        print(f"  onset xcorr {msc['onset_xcorr']:+.3f} at {msc['onset_lag_ms']} ms   "
+              f"segment mean {msc['onset_seg_mean']:+.3f}")
+        print(f"  chroma frame {msc['chroma_frame']:.3f}   per bar {msc['chroma_bar']:.3f}   "
+              f"pcs ref {' '.join(msc['pcs_ref'])}   cand {' '.join(msc['pcs_cand'])}")
+        print(f"  envelope crest 0-9 s  ref {msc['crest_ref']:.2f}   cand {msc['crest_cand']:.2f}")
     if worse is not None:
         print(f"\ngate: {len(worse)} windows worse")
         for row in worse[:40]:
@@ -485,6 +631,7 @@ def main():
         return o
 
     probes = tidy(probes)
+    probes["music"] = music_metrics(ref, cand)
     score["probes"] = probes
     outs = outliers(ref_score["windows"], score["windows"])
     score["outliers"] = outs
