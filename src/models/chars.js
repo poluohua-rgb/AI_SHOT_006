@@ -594,21 +594,30 @@ function makeCrown() {
 
 function makeHorse(j) {
   const horse = new THREE.Group();
-  horse.add(rbox(0.64, 0.48, 1.12, 0.16, C.horse, { pos: [0, 0.53, -0.03] }));
-  horse.add(rbox(0.7, 0.44, 0.56, 0.07, C.royal, { k: 1, pos: [0, 0.52, -0.1] }));
-  horse.add(box(0.715, 0.05, 0.56, C.royalDeep, { pos: [0, 0.325, -0.1], cast: false }));
+  horse.add(rbox(0.66, 0.5, 1.12, 0.22, C.horse, { pos: [0, 0.53, -0.03] }));
+  // saddlecloth: royal blue with a gold hem and a gold diamond on each flank
+  horse.add(rbox(0.71, 0.44, 0.56, 0.08, '#2a6ee6', { k: 1, pos: [0, 0.52, -0.1] }));
+  horse.add(box(0.725, 0.06, 0.57, C.gold, { pos: [0, 0.33, -0.1], cast: false }));
+  for (const s of [1, -1]) horse.add(box(0.02, 0.11, 0.11, C.gold, { pos: [s * 0.36, 0.47, -0.1], rot: [Math.PI / 4, 0, 0], cast: false }));
 
   const neck = group(horse, 0, 0.62, 0.41);
-  neck.add(rbox(0.38, 0.5, 0.36, 0.1, C.horse, { k: 1, pos: [0, 0.12, 0.08], rot: [0.45, 0, 0] }));
-  neck.add(rbox(0.46, 0.58, 0.4, 0.13, C.mane, { pos: [0, 0.2, 0.0], rot: [0.4, 0, 0] }));
+  neck.add(rbox(0.38, 0.5, 0.36, 0.12, C.horse, { k: 1, pos: [0, 0.12, 0.08], rot: [0.45, 0, 0] }));
+  neck.add(rbox(0.46, 0.58, 0.4, 0.15, C.mane, { pos: [0, 0.2, 0.0], rot: [0.4, 0, 0] }));
   const head = group(neck, 0, 0.3, 0.2);
-  head.add(rbox(0.42, 0.34, 0.4, 0.11, C.mane, { pos: [0, 0.08, 0.02] }));
-  head.add(rbox(0.34, 0.28, 0.44, 0.1, C.horse, { k: 1, pos: [0, -0.04, 0.24], rot: [0.25, 0, 0] }));
+  head.add(rbox(0.42, 0.34, 0.4, 0.13, C.mane, { pos: [0, 0.08, 0.02] }));
+  head.add(rbox(0.34, 0.28, 0.44, 0.12, C.horse, { k: 1, pos: [0, -0.04, 0.24], rot: [0.25, 0, 0] }));
   head.add(rbox(0.24, 0.1, 0.18, 0.04, C.mane, { k: 1, pos: [0, 0.16, 0.2], rot: [0.5, 0, 0] }));
-  head.add(box(0.35, 0.035, 0.05, C.iron, { pos: [0, -0.07, 0.33], rot: [0.25, 0, 0], cast: false }));
+  // bridle: brown noseband and cheek straps with gold studs
+  head.add(box(0.35, 0.04, 0.05, '#6a3a22', { pos: [0, -0.07, 0.33], rot: [0.25, 0, 0], cast: false }));
+  for (const s of [1, -1]) {
+    head.add(box(0.02, 0.2, 0.04, '#6a3a22', { pos: [s * 0.172, 0.0, 0.17], rot: [0.25, 0, 0], cast: false }));
+    head.add(box(0.025, 0.045, 0.045, C.gold, { pos: [s * 0.176, -0.07, 0.31], cast: false }));
+    head.add(box(0.025, 0.03, 0.03, '#c79a8e', { pos: [s * 0.08, -0.1, 0.46], cast: false }));
+  }
   for (const s of [1, -1]) {
     head.add(mesh(cached('ear', () => new THREE.ConeGeometry(0.065, 0.18, 5)), '#fffaf4', { pos: [s * 0.14, 0.28, 0.02], rot: [0, 0, -s * 0.2] }));
-    head.add(box(0.03, 0.07, 0.06, C.eye, { pos: [s * 0.172, 0.01, 0.26], cast: false }));
+    head.add(box(0.03, 0.08, 0.07, C.eye, { pos: [s * 0.172, 0.02, 0.26], cast: false }));
+    head.add(box(0.032, 0.025, 0.025, '#ffffff', { pos: [s * 0.174, 0.04, 0.275], cast: false }));
   }
   j.neck = neck;
   j.hhead = head;
@@ -626,7 +635,8 @@ function makeHorse(j) {
     j.hlegs.push(leg);
   }
   const tail = group(horse, 0, 0.68, -0.57);
-  tail.add(rbox(0.15, 0.66, 0.15, 0.05, C.maneDark, { k: 1, pos: [0, -0.31, 0] }));
+  tail.add(rbox(0.2, 0.4, 0.18, 0.08, C.mane, { k: 1, pos: [0, -0.16, -0.02] }));
+  tail.add(rbox(0.16, 0.42, 0.15, 0.06, C.maneDark, { k: 1, pos: [0, -0.44, -0.04] }));
   j.tail = tail;
   return horse;
 }
