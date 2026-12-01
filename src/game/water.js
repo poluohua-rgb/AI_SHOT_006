@@ -91,6 +91,10 @@ void main() {
 
 const ONE = new THREE.Vector3(1, 1, 1);
 const LATE = new THREE.Vector3(1.27, 0.94, 1.0);
+const NEAR = new THREE.Vector3(1.21, 0.94, 0.89);
+const FAR = new THREE.Vector3(0.92, 1.13, 1.06);
+const OPEN_NEAR = new THREE.Vector3(0.86, 1.0, 0.97);
+const OPEN_FAR = new THREE.Vector3(1.35, 1.25, 1.08);
 
 export function createWater() {
   const material = new THREE.ShaderMaterial({
@@ -107,8 +111,8 @@ export function createWater() {
       uTint: { value: new THREE.Vector3(1, 1, 1) },
       uDist: { value: 30 },
       uGradK: { value: 0 },
-      uNear: { value: new THREE.Vector3(1.21, 0.94, 0.89) },
-      uFar: { value: new THREE.Vector3(0.92, 1.13, 1.06) },
+      uNear: { value: NEAR.clone() },
+      uFar: { value: FAR.clone() },
     },
   });
   const group = new THREE.Group();
@@ -138,7 +142,17 @@ export function createWater() {
       const tint = material.uniforms.uTint.value;
       if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
       else tint.set(1, 1, 1).lerp(LATE, ramp(470, 540));
-      material.uniforms.uGradK.value = ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
+      const u = material.uniforms;
+      if (f < 95) {
+        // opening shots: the far water is lighter turquoise, the near water a touch less red
+        u.uNear.value.copy(OPEN_NEAR);
+        u.uFar.value.copy(OPEN_FAR);
+        u.uGradK.value = 1 - ramp(64, 70);
+      } else {
+        u.uNear.value.copy(NEAR);
+        u.uFar.value.copy(FAR);
+        u.uGradK.value = ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
+      }
     },
   };
 }
