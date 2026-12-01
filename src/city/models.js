@@ -10,7 +10,7 @@ export const C = {
   wood: [172, 114, 74],
   woodL: [230, 172, 108],
   woodD: [120, 80, 62],
-  blue: [50, 122, 236],
+  blue: [60, 136, 234],
   blueD: [36, 92, 205],
   red: [214, 60, 58],
   brick: [198, 86, 64],
@@ -22,7 +22,7 @@ export const C = {
   mesaTop: [212, 172, 148],
   mesaSide: [244, 190, 160],
   mesaSideD: [230, 171, 148],
-  wall: [247, 249, 255],
+  wall: [214, 209, 204],
 };
 
 const _c = new THREE.Color();
@@ -101,7 +101,7 @@ const shade = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.
  * Shingled gable roof. Ridge along x at y = yRidge; the slopes run down to z = +-(d / 2 + ov).
  * Returns an array of painted parts.
  */
-export function roofParts({ w, d, roofH, yRidge, color, rnd, ov = 0.45, ovx = 0.35, tile = 0.47 }) {
+export function roofParts({ w, d, roofH, yRidge, color, rnd, ov = 0.32, ovx = 0.28, tile = 0.47 }) {
   const out = [];
   const alpha = Math.atan2(roofH, d / 2);
   const slope = (d / 2 + ov) / Math.cos(alpha);
@@ -136,7 +136,7 @@ export function roofParts({ w, d, roofH, yRidge, color, rnd, ov = 0.45, ovx = 0.
             .multiply(new THREE.Matrix4().makeScale(sx, 1, 1)),
         );
         g.applyMatrix4(base);
-        out.push(paint(g, shade(color, 0.9 + rnd() * 0.2 - (r === rows - 1 ? 0.06 : 0))));
+        out.push(paint(g, shade(color, 0.8 + rnd() * 0.34 - (r === rows - 1 ? 0.08 : 0))));
       }
     }
   }
@@ -341,7 +341,12 @@ export function postGeo(band = [44, 98, 214], body = [170, 118, 88], top = [226,
 export function wallSegGeo(len, h = 2.3, th = 1.5) {
   const P = [];
   P.push(bx(len, h, th, C.wall, { pos: [0, h / 2, 0] }));
-  P.push(bx(len, 0.04, th - 0.6, shade(C.wall, 0.86), { pos: [0, h + 0.02, 0] }));
+  P.push(bx(len, 0.04, th - 0.6, shade(C.wall, 0.68), { pos: [0, h + 0.02, 0] }));
+  // masonry courses: thin darker seams standing just proud of both faces
+  for (const y of [0.55, 1.15, 1.75]) {
+    for (const s of [-1, 1]) P.push(bx(len, 0.06, 0.02, shade(C.wall, 0.8), { pos: [0, y, s * (th / 2 + 0.01)] }));
+  }
+  P.push(bx(len + 0.02, 0.35, th + 0.06, shade(C.wall, 0.88), { pos: [0, 0.17, 0] }));
   const n = Math.max(1, Math.round(len / 0.95));
   for (let i = 0; i < n; i++) {
     const x = -len / 2 + (len / n) * (i + 0.5);
@@ -353,7 +358,8 @@ export function wallSegGeo(len, h = 2.3, th = 1.5) {
 export function wallTowerGeo(w = 2.4, h = 3.5) {
   const P = [];
   P.push(bx(w, h, w, C.wall, { pos: [0, h / 2, 0] }));
-  P.push(bx(w + 0.4, 0.55, w + 0.4, shade(C.wall, 0.97), { pos: [0, h - 0.1, 0] }));
+  for (const y of [0.7, 1.4, 2.1]) P.push(bx(w + 0.03, 0.07, w + 0.03, shade(C.wall, 0.8), { pos: [0, y, 0] }));
+  P.push(bx(w + 0.4, 0.55, w + 0.4, shade(C.wall, 1.04), { pos: [0, h - 0.1, 0] }));
   P.push(bx(w - 0.5, 0.06, w - 0.5, [150, 112, 96], { pos: [0, h + 0.2, 0] }));
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) P.push(bx(0.7, 0.55, 0.7, C.wall, { pos: [sx * (w / 2 - 0.14), h + 0.44, sz * (w / 2 - 0.14)] }));
