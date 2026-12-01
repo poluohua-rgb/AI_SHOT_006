@@ -82,7 +82,7 @@ const HOUSES = [
   // Infill so the main island reads as a town (the first 14 left wide empty sand).
   [12.4, -8.6, 0.4, { w: 3.4, d: 2.8, wallH: 1.4, roofH: 1.4, chimney: false, seed: 51 }, 1387, 1388.4],
   [-9.4, -6.2, 0.2, { w: 3.3, d: 2.8, wallH: 1.35, roofH: 1.35, seed: 52 }, 1387.4, 1388.8],
-  [4.4, 6.2, -0.4, { w: 3.6, d: 3.0, seed: 53 }, 1388.2, 1389.6],
+  [4.4, 6.2, -0.4, { w: 3.6, d: 3.0, seed: 53 }, 1391.6, 1393],
   [-2.2, 9.4, 0.15, { w: 3.2, d: 2.7, wallH: 1.3, roofH: 1.3, chimney: false, seed: 54 }, 1388.8, 1390],
   [14.2, 5.4, 0.8, { w: 3.5, d: 3.0, emblem: 'x', seed: 55 }, 1389.2, 1390.6],
   [-15.6, 4.6, -0.2, { w: 3.6, d: 3.0, seed: 56 }, 1389.6, 1391],
