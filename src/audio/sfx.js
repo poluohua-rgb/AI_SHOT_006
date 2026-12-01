@@ -115,9 +115,10 @@ export const FX = {
   },
 
   /** Rising "fwip" (resources flying to the counter, buildings converting). */
-  chirp(k, t, { g = 1, f1 = 300, f2 = 950, dur = 0.1 } = {}) {
-    k.tone(t, { f: f1, f2, dur, gain: 0.5 * g, type: 'sawtooth', lp: 2200, a: 0.012, hold: dur * 0.5, curve: 3 });
-    k.tone(t, { f: f1, f2, dur, gain: 0.35 * g, a: 0.012, hold: dur * 0.5, curve: 3 });
+  chirp(k, t, { g = 1, f1 = 300, f2 = 950, dur = 0.1, saw = true } = {}) {
+    // The city calls sit on F#–A. A saw sweeping 260–560 Hz crosses D# on the way.
+    if (saw) k.tone(t, { f: f1, f2, dur, gain: 0.5 * g, type: 'sawtooth', lp: 2200, a: 0.012, hold: dur * 0.5, curve: 3 });
+    k.tone(t, { f: f1, f2, dur, gain: (saw ? 0.35 : 0.5) * g, a: 0.008, hold: dur * 0.45, curve: 3 });
   },
 
   /** One coin counted off (pay ticks). */
@@ -168,11 +169,12 @@ export const FX = {
   },
 
   /** A fence post popping into the ground. `v` (0..1) varies the wood pitch. */
-  post(k, t, { g = 1, v = 0.5 } = {}) {
-    k.noise(t, { dur: 0.05, gain: 0.6 * g, f: 1500 + v * 2200, q: 0.9, a: 0.001 });
-    k.tone(t, { f: 150 + v * 40, f2: 78, dur: 0.075, gain: 0.75 * g, a: 0.002 });
-    k.tone(t, { f: 420 + v * 380, dur: 0.05, gain: 0.3 * g, type: 'triangle', a: 0.001 });
-    k.noise(t, { dur: 0.03, gain: 0.25 * g, type: 'highpass', f: 6000 });
+  post(k, t, { g = 1, f = 110 } = {}) {
+    // The reference knock is this low wood pitch (mostly G, B, F, A around
+    // 75–125 Hz). A triangle at 420–800 Hz had put its 3rd harmonic on D#.
+    k.noise(t, { dur: 0.045, gain: 0.5 * g, f: 700 + f * 2, q: 0.7, a: 0.001 });
+    k.tone(t, { f, f2: Math.max(68, f * 0.72), dur: 0.08, gain: 0.72 * g, a: 0.002 });
+    k.noise(t, { dur: 0.025, gain: 0.14 * g, type: 'highpass', f: 4500 });
   },
 
   /** Resource counter spinning: a fast buzz of ticks. */

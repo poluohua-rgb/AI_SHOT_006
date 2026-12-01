@@ -7,8 +7,8 @@ import ruleUrl from './voices/rule.wav?url';
 import shoutUrl from './voices/shout.wav?url';
 
 export const SPOKEN = [
-  { url: kingdomUrl, t: 51.15, gain: 2.8 },
-  { url: ruleUrl, t: 52.20, gain: 2.8 },
+  { url: kingdomUrl, t: 51.15, gain: 2.35 },
+  { url: ruleUrl, t: 52.20, gain: 2.35 },
   // One continuous yell, 15.74-17.56 s, levelled to the reference contour.
   { url: shoutUrl, t: 15.74, gain: 1, pan: -0.1 },
 ];

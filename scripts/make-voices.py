@@ -84,18 +84,22 @@ def voice_eq(x):
     """
     peak = np.sqrt(np.max(frame_power(x, 0.02)) + 1e-12)
     for b, a in (
-        peaking(160, 0.9, -6),
-        peaking(420, 0.8, -3),
-        highshelf(5500, -4),
+        peaking(120, 1.0, -4),
+        peaking(215, 2.2, -5),
+        peaking(160, 0.9, -2),
+        peaking(420, 0.8, -2),
+        highshelf(5200, -5),
     ):
         x = apply_biquad(x, b, a)
     env = np.sqrt(smooth(x * x, int(0.01 * SR)) + 1e-8)
     rng = np.random.default_rng(4)
     noise = apply_biquad(rng.normal(0, 1, len(x)), *peaking(4000, 0.7, 0))
     noise = apply_biquad(noise, *highshelf(3000, 4))
-    y = x + noise * env * 0.03
+    y = x + noise * env * 0.012
     new_peak = np.sqrt(np.max(frame_power(y, 0.02)) + 1e-12)
-    return y * (peak / new_peak)
+    # A cut must stay a cut. Boosting back to the old peak put the bass up
+    # by the same amount the air came down.
+    return y * min(1.0, peak / new_peak)
 
 
 def frame_power(x, win):
@@ -618,6 +622,8 @@ def main():
     )
     # 51.75-52.00 s was about 3 dB hot after the bus.
     duck(kingdom, 51.15, 51.68, 52.02, -2.9)
+    # After the syllables are level-matched, a shelf here is not scaled back up.
+    kingdom = apply_biquad(kingdom, *highshelf(4800, -4))
     rule = assemble(
         read_wav(f"{tts}/rule-tts.wav"),
         [52.45, 52.77, 53.14],
@@ -628,6 +634,7 @@ def main():
     fade = int((53.18 - 52.20) * SR)
     if 0 < fade < len(rule):
         rule[fade:] *= np.linspace(1, 0, len(rule) - fade)
+    rule = apply_biquad(rule, *highshelf(4800, -4))
     # The TTS shouts (eight speakers) sat 70–270 Hz under the yell and their
     # timing correlation fell to about 0.69. The formant yell already follows
     # the contour; it only needed the mid band brought up.
