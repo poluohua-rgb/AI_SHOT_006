@@ -88,7 +88,10 @@ void main() {
   // first pass: the brighter web raised the frame difference against the reference.
   float c = caustic(p * 0.8, uTime);
   float shallow = 1.0 - smoothstep(0.35, 0.75, big);
-  col = mix(col, uLight, c * (0.08 + 0.05 * shallow));
+  col = mix(col, uLight, c * (0.03 + 0.02 * shallow));
+  // the ref's calm water grain: soft pale wisps stretched across the view, not a crisp web
+  float wisp = fbm(vec2(p.x * 1.0 + uTime * 0.05, p.y * 2.6 - uTime * 0.04) + vec2(swell * 2.0, streak));
+  col = mix(col, uLight, 0.07 * smoothstep(0.5, 0.78, wisp));
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
   col = mix(col, uLight, glint * 0.08);
   // sparse sun sparkles: short thin dashes lying across the view, faded with distance so they never alias
@@ -140,7 +143,7 @@ export function createWater() {
       uGlare: { value: 0 },
       uGlareCol: { value: new THREE.Color(0xb4e0f8) },
       uTrough: { value: new THREE.Color(0x58aae4) },
-      uSpark: { value: 0.2 },
+      uSpark: { value: 0.0 },
     },
   });
   const group = new THREE.Group();
