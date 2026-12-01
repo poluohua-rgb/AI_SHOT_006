@@ -3,17 +3,20 @@
 import * as THREE from 'three';
 import { mat, mesh } from '../core/mat.js';
 import { clamp, lerp, mulberry32 } from '../core/util.js';
+import { addOutlines } from '../core/outline.js';
 
 const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
 
 const COL = {
-  side: '#7c7753',
-  band: '#8d896e',
+  crevice: '#585040',
+  scaleLight: '#b2a786',
+  side: '#7e745a',
+  band: '#8a836a',
   bandDark: '#74785a',
-  belly: '#b3a383',
-  spike: '#8a8362',
-  leg: '#78724f',
+  belly: '#a39579',
+  spike: '#82785c',
+  leg: '#7a7056',
   eye: '#d9cf45',
   tooth: '#f1e6d6',
   claw: '#e3cfb2',
@@ -25,54 +28,86 @@ const COL = {
 
 const UV_LEN = 2.6;
 
-function skinTexture(band = true) {
-  const S = 256;
+function skinTexture(band = true, seed = 77, cells = true) {
+  // u runs around the body (~6.3 units), v along it (UV_LEN units): scales are drawn tall so
+  // they come out roughly round on the model.
+  const S = 512;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const x = c.getContext('2d');
-  const rnd = mulberry32(77);
-  x.fillStyle = COL.side;
+  const rnd = mulberry32(seed);
+  x.fillStyle = COL.crevice;
   x.fillRect(0, 0, S, S);
-  const belly = x.createLinearGradient(0, 0, S, 0);
-  belly.addColorStop(0, COL.belly);
-  belly.addColorStop(0.2, 'rgba(185,170,138,0)');
-  belly.addColorStop(0.8, 'rgba(185,170,138,0)');
-  belly.addColorStop(1, COL.belly);
-  x.fillStyle = belly;
-  x.fillRect(0, 0, S, S);
-  for (let i = 0; i < 520; i++) {
-    const u = rnd();
-    const px = u * S;
-    const py = rnd() * S;
-    const light = rnd() < 0.6;
-    x.fillStyle = light ? 'rgba(172,160,128,0.4)' : 'rgba(104,92,68,0.3)';
-    const r = 2 + rnd() * 3.5;
-    for (const oy of [-S, 0, S]) {
-      x.beginPath();
-      x.ellipse(px, py + oy, r * 0.8, r, 0, 0, TAU);
-      x.fill();
-    }
-  }
-  const b0 = S * 0.425;
-  const b1 = S * 0.575;
-  if (band) {
-    x.fillStyle = COL.bandDark;
-    x.fillRect(b0, 0, b1 - b0, S);
-  }
-  const cols = 3;
+  const cols = 22;
   const rows = 8;
-  const cw = (b1 - b0) / cols;
+  const cw = S / cols;
   const ch = S / rows;
-  for (let r = 0; band && r < rows; r++) {
+  const base = new THREE.Color(COL.side);
+  const belly = new THREE.Color(COL.belly);
+  const tip = new THREE.Color(COL.scaleLight);
+  if (!cells) {
+    x.fillStyle = COL.leg;
+    x.fillRect(0, 0, S, S);
+  }
+  for (let r = 0; cells && r < rows; r++) {
     for (let k = 0; k < cols; k++) {
-      const g = 0.9 + rnd() * 0.16;
-      const col = new THREE.Color(COL.band).multiplyScalar(g);
-      if (rnd() < 0.3) col.lerp(new THREE.Color('#97a06c'), 0.45);
-      x.fillStyle = `#${col.getHexString()}`;
-      x.beginPath();
-      x.roundRect(b0 + k * cw + 2, r * ch + 2.5, cw - 4, ch - 5, 5);
-      x.fill();
+      const u = (k + 0.5 + (r % 2) * 0.5) / cols;
+      const fromSpine = Math.abs(u - 0.5) * 2;
+      if (band && fromSpine < 0.16) continue;
+      const col = base.clone().lerp(belly, clamp((fromSpine - 0.55) / 0.4) * 0.9);
+      col.multiplyScalar(0.92 + rnd() * 0.14);
+      if (rnd() < 0.2) col.lerp(tip, 0.2);
+      const big = fromSpine < 0.5 ? 1.08 : 0.92;
+      const px = u * S + (rnd() - 0.5) * cw * 0.25;
+      const py = (r + 0.5) * ch + (rnd() - 0.5) * ch * 0.2;
+      const rx = cw * 0.5 * big;
+      const ry = ch * 0.48 * big;
+      for (const ox of [-S, 0, S]) {
+        for (const oy of [-S, 0, S]) {
+          const g = x.createRadialGradient(px + ox - rx * 0.3, py + oy - ry * 0.35, 1, px + ox, py + oy, Math.max(rx, ry));
+          g.addColorStop(0, `#${col.clone().lerp(tip, 0.22).getHexString()}`);
+          g.addColorStop(0.7, `#${col.getHexString()}`);
+          g.addColorStop(1, `#${col.clone().multiplyScalar(0.86).getHexString()}`);
+          x.fillStyle = g;
+          x.beginPath();
+          x.ellipse(px + ox, py + oy, rx, ry, 0, 0, TAU);
+          x.fill();
+        }
+      }
     }
+  }
+  if (band) {
+    // spine: two rows of large oblong plates with a lighter green cast
+    const b0 = S * 0.42;
+    const b1 = S * 0.58;
+    const pr = 6;
+    const pc = 4;
+    const pw = (b1 - b0) / pc;
+    const ph = S / pr;
+    for (let r = 0; r < pr; r++) {
+      for (let k = 0; k < pc; k++) {
+        const col = new THREE.Color(COL.band).multiplyScalar(0.88 + rnd() * 0.2);
+        if (rnd() < 0.35) col.lerp(new THREE.Color('#9aa36c'), 0.4);
+        const px = b0 + (k + 0.5) * pw;
+        const py = (r + 0.5 + (k % 2) * 0.25) * ph;
+        for (const oy of [-S, 0, S]) {
+          const g = x.createLinearGradient(px - pw / 2, py + oy - ph / 2, px + pw / 2, py + oy + ph / 2);
+          g.addColorStop(0, `#${col.clone().lerp(new THREE.Color(COL.scaleLight), 0.4).getHexString()}`);
+          g.addColorStop(1, `#${col.clone().multiplyScalar(0.75).getHexString()}`);
+          x.fillStyle = g;
+          x.beginPath();
+          x.roundRect(px - pw * 0.44, py + oy - ph * 0.42, pw * 0.88, ph * 0.84, 6);
+          x.fill();
+        }
+      }
+    }
+  }
+  // soft mottling on top
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = rnd() < 0.5 ? 'rgba(60,52,30,0.14)' : 'rgba(190,180,130,0.1)';
+    x.beginPath();
+    x.ellipse(rnd() * S, rnd() * S, 10 + rnd() * 30, 20 + rnd() * 60, 0, 0, TAU);
+    x.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -156,14 +191,14 @@ function surfacePoint(s, ang, sq = 0.82) {
 const sec = (z, y, rx, top, bot) => ({ z, y, rx, top, bot });
 
 const TORSO = [
-  sec(-2.1, 0.08, 0.54, 0.62, 0.45),
-  sec(-1.8, 0.1, 0.8, 0.9, 0.62),
-  sec(-1.15, 0.1, 1.0, 1.2, 0.82),
-  sec(-0.3, 0.1, 1.07, 1.32, 0.9),
-  sec(0.6, 0.1, 1.04, 1.28, 0.88),
-  sec(1.3, 0.12, 0.94, 1.1, 0.76),
-  sec(1.85, 0.16, 0.8, 0.9, 0.6),
-  sec(2.25, 0.2, 0.62, 0.64, 0.45),
+  sec(-2.1, 0.08, 0.475, 0.62, 0.45),
+  sec(-1.8, 0.1, 0.704, 0.9, 0.62),
+  sec(-1.15, 0.1, 0.88, 1.2, 0.82),
+  sec(-0.3, 0.1, 0.942, 1.32, 0.9),
+  sec(0.6, 0.1, 0.915, 1.28, 0.88),
+  sec(1.3, 0.12, 0.827, 1.1, 0.76),
+  sec(1.85, 0.16, 0.704, 0.9, 0.6),
+  sec(2.25, 0.2, 0.546, 0.64, 0.45),
 ];
 
 const SKULL = [
@@ -188,7 +223,7 @@ const JAW = [
 ];
 
 const TAIL_SEGS = 9;
-const TAIL_LEN = 4.5;
+const TAIL_LEN = 5.6;
 const TAIL_Z = -1.82;
 const HIP = new THREE.Vector3(0, 0, -1.5);
 
@@ -209,7 +244,9 @@ export function makeCroc() {
   const skin = M('#ffffff', { map: skinTexture() });
   const skinPlain = M('#ffffff', { map: skinTexture(false) });
   const spikeMat = M(COL.spike);
+  const spikeSkin = M('#ffffff', { map: skinTexture(false, 55, false) });
   const legMat = M(COL.leg);
+  const legSkin = M('#ffffff', { map: skinTexture(false, 91, false) });
   const eyeMat = M(COL.eye);
   const darkMat = M(COL.dark);
   const toothMat = M(COL.tooth);
@@ -265,11 +302,13 @@ export function makeCroc() {
     for (const side of [1, -1]) {
       const ang = side * 0.7;
       const [x, y] = surfacePoint(s, ang);
-      add(front, spikeGeo, spikeMat, {
-        pos: inFront(x * 0.97, y - 0.08, z),
+      add(front, bumpGeo, spikeSkin, {
+        pos: inFront(x * 0.97, y - 0.04, z),
         rot: [0, 0, -side * 0.42],
-        scale: [0.36 * size, 0.8 * size, 0.74 * size],
+        scale: [0.24 * size, 0.2 * size, 0.34 * size],
       });
+      const [ix, iy] = surfacePoint(s, side * 0.3);
+      add(front, bumpGeo, spikeSkin, { pos: inFront(ix, iy - 0.05, z + 0.12), rot: [0, 0, -side * 0.2], scale: [0.2 * size, 0.14 * size, 0.3 * size] });
       const [bx, by] = surfacePoint(sampleSection(TORSO, z - 0.28), side * 1.12);
       add(front, bumpGeo, spikeMat, { pos: inFront(bx * 0.97, by - 0.03, z - 0.28), rot: [0, 0, -side * 0.9], scale: [0.13, 0.1, 0.2] });
     }
@@ -286,8 +325,8 @@ export function makeCroc() {
   legDefs.forEach(([side, z, x], i) => {
     const leg = grp(front, ...inFront(side * x, 0.0, z));
     const hind = i > 1;
-    add(leg, ballGeo, legMat, { pos: [side * 0.06, 0.06, 0], scale: [0.68, hind ? 0.78 : 0.7, hind ? 0.98 : 0.84] });
-    add(leg, smallGeo, legMat, { pos: [side * 0.3, -0.42, 0.3], scale: [0.32, 0.5, 0.38], rot: [0.5, 0, side * 0.2] });
+    add(leg, ballGeo, legSkin, { pos: [side * 0.02, 0.1, 0], rot: [0, HALF_PI - side * (hind ? 0 : 0.5), 0], scale: hind ? [0.98, 0.88, 0.74] : [0.72, 0.72, 0.6] });
+    add(leg, smallGeo, legSkin, { pos: [side * 0.34, -0.42, 0.3], scale: [0.36, 0.52, 0.42], rot: [0.5, 0, side * 0.2] });
     const foot = grp(leg, side * 0.36, -0.82, 0.62);
     add(foot, smallGeo, legMat, { scale: [0.36, 0.17, 0.42] });
     for (let c = -1; c <= 1; c++) {
@@ -302,7 +341,7 @@ export function makeCroc() {
   const skull = grp(head, 0, 0, 0.05);
   const jaw = grp(head, 0, 0, 0.05);
   skull.scale.z = jaw.scale.z = 0.86;
-  head.scale.setScalar(0.86);
+  head.scale.set(0.76, 0.84, 0.94);
   add(skull, loft(SKULL, { n: 16, zOff: 1.95 }), skinPlain);
   add(jaw, loft(JAW, { n: 16, zOff: 1.95 }), skinPlain);
   for (let r = 0; r < 4; r++) {
@@ -364,10 +403,10 @@ export function makeCroc() {
     if (i < 7) {
       for (const side of [1, -1]) {
         const [x, y] = surfacePoint(sm, side * lerp(0.66, 0.4, s0));
-        add(seg, spikeGeo, spikeMat, { pos: [x, y - 0.05, -L / 2], rot: [0, 0, -side * 0.34], scale: [0.36 * size, 0.8 * size, 0.74 * size] });
+        add(seg, spikeGeo, spikeSkin, { pos: [x, y - 0.05, -L / 2], rot: [0, 0, -side * 0.34], scale: [0.4 * size, 0.55 * size, 0.8 * size] });
       }
     } else {
-      add(seg, spikeGeo, spikeMat, { pos: [0, sm.y + sm.top - 0.04, -L / 2], scale: [0.36 * size, 0.85 * size, 0.7 * size] });
+      add(seg, spikeGeo, spikeSkin, { pos: [0, sm.y + sm.top - 0.04, -L / 2], scale: [0.36 * size, 0.6 * size, 0.7 * size] });
     }
     tail.push(seg);
     parent = seg;
@@ -413,6 +452,7 @@ export function makeCroc() {
     }
   };
   croc.userData.pose({});
+  addOutlines(croc, { color: 0x2a2014, scale: 1.1 });
   return croc;
 }
 
