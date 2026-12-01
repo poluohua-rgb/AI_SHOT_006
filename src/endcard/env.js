@@ -421,7 +421,7 @@ function buildGroundTexture() {
   dg.addColorStop(0, '#1b8645');
   dg.addColorStop(0.45, '#158539');
   dg.addColorStop(0.72, '#118a30');
-  dg.addColorStop(1, '#0c7c2a');
+  dg.addColorStop(1, '#0a6c26');
   g.fillStyle = dg;
   g.fillRect(0, 0, GT, GT);
 
@@ -452,13 +452,13 @@ function buildGroundTexture() {
   // sunlit banks either side of the path and around the castle
   const lit = [
     [-3.2, 6.2, 5.0, 3.2, 0.9], [-2.4, 8.4, 3.8, 2.6, 0.7], [-6.5, 2.4, 4.0, 1.8, 0.45], [-1.0, 12.0, 3.4, 2.2, 0.35], [4.3, 5.4, 2.4, 1.6, 0.5],
-    [-9, 4, 4, 2, 0.25], [-7, -2, 5, 2.5, 0.2], [2.5, -9, 5, 3, 0.2], [-3, -12, 6, 4, 0.2],
+    [-9, 4, 4, 2, 0.25], [-7, -2, 5, 2.5, 0.2], [12, 9, 6, 4, 0.3], [2.5, -9, 5, 3, 0.2], [-3, -12, 6, 4, 0.2],
   ];
   for (const [x, z, rx, rz, a] of lit) blob(x, z, rx, rz, '62,234,96', Math.min(1, a * 1.3));
   // shade: right of the castle (its cast shadow is added by the shadow map), under the trees, foreground corners
   const dark = [
-    [-13.2, 0.9, 3.2, 1.3, 0.75], [14.6, 0.0, 3.0, 1.2, 0.7], [-15, 13, 8, 6, 0.6], [14, 14, 9, 7, 0.6], [-7, 17.5, 7, 3.5, 0.5], [6.5, 17, 7, 4, 0.5],
-    [7.5, 8, 4.5, 4, 0.5], [9.5, 4, 4.5, 2.6, 0.5], [9.5, -17.2, 4.5, 1.4, 0.5], [-13, -31, 4, 1.4, 0.4], [-11, 7, 4, 2.5, 0.35],
+    [-13.2, 0.9, 3.2, 1.3, 0.75], [14.6, 0.0, 3.0, 1.2, 0.7], [-15, 13, 8, 6, 0.95], [-7, 17.5, 7, 3.5, 0.5], [6.5, 17, 7, 4, 0.5], [-9, 12, 4, 3, 0.5],
+    [7.5, 8, 4.5, 4, 0.15], [9.5, 4, 4.5, 2.6, 0.2], [9.5, -17.2, 4.5, 1.4, 0.5], [-13, -31, 4, 1.4, 0.4], [-11, 7, 4, 2.5, 0.35],
   ];
   for (const [x, z, rx, rz, a] of dark) blob(x, z, rx, rz, '6,96,40', a);
 
@@ -789,13 +789,52 @@ function buildRocks() {
   return group;
 }
 
+function barkTexture() {
+  // u runs around the trunk, v along it: long ridges and grooves with a few knots
+  const c = canvas(256, 512);
+  const g = c.getContext('2d');
+  const rng = mulberry32(31);
+  g.fillStyle = '#7a4428';
+  g.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 26; i++) {
+    const x = rng() * 256;
+    const w = 3 + rng() * 9;
+    const light = rng() < 0.55;
+    g.strokeStyle = light ? `rgba(196,122,66,${0.35 + rng() * 0.35})` : `rgba(64,32,18,${0.45 + rng() * 0.35})`;
+    g.lineWidth = light ? w : w * 0.5;
+    g.beginPath();
+    let px = x;
+    g.moveTo(px, -10);
+    for (let y = 0; y <= 520; y += 40) {
+      px += (rng() - 0.5) * 6;
+      g.lineTo(px, y);
+    }
+    g.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = rng() * 256;
+    const y = rng() * 512;
+    g.fillStyle = 'rgba(52,26,14,0.8)';
+    g.beginPath();
+    g.ellipse(x, y, 5 + rng() * 4, 9 + rng() * 6, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(176,108,58,0.8)';
+    g.lineWidth = 2;
+    g.stroke();
+  }
+  const t = texture(c, { aniso: 4 });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 function buildLog() {
   const group = new THREE.Group();
-  const bark = new THREE.MeshLambertMaterial({ color: '#7e4f2e' });
-  const barkDark = new THREE.MeshLambertMaterial({ color: '#5e3a22' });
-  const cut = new THREE.MeshLambertMaterial({ color: '#e0a660' });
-  const L = 2.5;
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, L, 9, 4), bark);
+  const barkMap = barkTexture();
+  const bark = new THREE.MeshLambertMaterial({ color: '#d4ccc4', map: barkMap });
+  const barkDark = new THREE.MeshLambertMaterial({ color: '#a8968c', map: barkMap });
+  const cut = new THREE.MeshLambertMaterial({ color: '#b27444' });
+  const L = 2.0;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, L, 10, 5), bark);
   const bp = body.geometry.attributes.position;
   const rng = mulberry32(9);
   for (let i = 0; i < bp.count; i++) {
@@ -810,25 +849,34 @@ function buildLog() {
   body.rotation.z = Math.PI / 2;
   body.castShadow = true;
   group.add(body);
-  const endA = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.04, 9), cut);
+  // broken, splintered end instead of a clean saw cut
+  const endA = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.22, 10, 1, true), cut);
   endA.rotation.z = Math.PI / 2;
-  endA.position.x = -L / 2 - 0.01;
+  endA.position.x = -L / 2 - 0.1;
   group.add(endA);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 9), new THREE.MeshLambertMaterial({ color: '#c98a48' }));
-  ring.rotation.z = Math.PI / 2;
-  ring.position.x = -L / 2 - 0.02;
-  group.add(ring);
-  const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.55, 7), barkDark);
-  stub.position.set(0.75, 0.38, -0.05);
-  stub.rotation.z = -0.5;
+  // forked prong at the broken end and a branch curling up at the other
+  const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.75, 8), barkDark);
+  fork.position.set(-L / 2 + 0.05, 0.12, 0.16);
+  fork.rotation.set(0.35, 0, Math.PI / 2 - 0.35);
+  group.add(fork);
+  const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 0.6, 8), barkDark);
+  stub.position.set(0.8, 0.32, -0.04);
+  stub.rotation.z = -0.75;
   group.add(stub);
-  const stub2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.4, 7), barkDark);
+  const stub2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.38, 7), barkDark);
   stub2.position.set(-0.3, 0.3, 0.2);
   stub2.rotation.set(0.9, 0, 0.3);
   group.add(stub2);
+  const twigMat = new THREE.MeshLambertMaterial({ color: '#5a3420' });
+  for (const [x, y, z, rx, rz, l] of [[-1.1, 0.2, 0.32, 0.6, 1.0, 0.4], [-0.95, 0.25, 0.05, -0.4, 0.5, 0.32], [1.05, 0.55, -0.02, 0.2, -1.4, 0.28]]) {
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, l, 5), twigMat);
+    tw.position.set(x, y, z);
+    tw.rotation.set(rx, 0, rz);
+    group.add(tw);
+  }
   const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshLambertMaterial({ color: '#3fae48' }));
   leaf.scale.set(1.6, 0.35, 0.9);
-  leaf.position.set(0.25, 0.4, 0);
+  leaf.position.set(0.1, 0.27, 0);
   group.add(leaf);
   // grey rock the right end rests on
   const rock = new THREE.Mesh(
@@ -837,7 +885,7 @@ function buildLog() {
   );
   group.add(rock);
   group.position.set(-2.45, 0.12, 13.55);
-  group.rotation.y = 1.0;
+  group.rotation.y = 0.45;
   group.rotation.z = 0.04;
   return group;
 }
