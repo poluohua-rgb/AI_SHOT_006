@@ -793,7 +793,7 @@ export function drawRipple(ctx, x, y, r, alpha = 1) {
 export function drawGoldCoin(ctx, x, y, r, spin = 0) {
   if (r < 2) return;
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,232,90,0.85)';
+  ctx.strokeStyle = 'rgba(202,119,84,0.9)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(x, y, r * 1.12, 0, TAU);
@@ -804,22 +804,22 @@ export function drawGoldCoin(ctx, x, y, r, spin = 0) {
   ctx.rotate(spin * 0.15);
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, TAU);
-  ctx.fillStyle = '#a86a14';
+  ctx.fillStyle = '#CA7754';
   ctx.fill();
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.84, 0, TAU);
   const face = ctx.createRadialGradient(-r * 0.28, -r * 0.32, r * 0.08, 0, 0, r * 0.9);
-  face.addColorStop(0, '#fff6b0');
-  face.addColorStop(0.42, '#ffe14a');
-  face.addColorStop(1, '#e09416');
+  face.addColorStop(0, '#f6c492');
+  face.addColorStop(0.42, '#F0B97D');
+  face.addColorStop(1, '#c97a52');
   ctx.fillStyle = face;
   ctx.fill();
-  ctx.strokeStyle = '#fff1b0';
+  ctx.strokeStyle = '#f3c79a';
   ctx.lineWidth = Math.max(1.2, r * 0.08);
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.72, 0, TAU);
   ctx.stroke();
-  ctx.fillStyle = '#c47a10';
+  ctx.fillStyle = '#b06a48';
   ctx.beginPath();
   const w = r * 0.34;
   const h = r * 0.28;

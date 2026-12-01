@@ -14,7 +14,9 @@ export function createEndcard() {
   const hemi = new THREE.HemisphereLight(0xeaf2ff, 0x9fb890, 1.75);
   const ambient = new THREE.AmbientLight(0xffffff, 0.45);
   const sun = new THREE.DirectionalLight(0xfff3dc, 1.9);
-  const sunDir = new THREE.Vector3(-0.62, 0.66, 0.42).normalize();
+  // Slightly lower than 0.66 so the castle's shadow stretches a little
+  // farther. Swinging the light behind the castle darkened the facade.
+  const sunDir = new THREE.Vector3(-0.62, 0.56, 0.42).normalize();
   sun.position.copy(sunDir).multiplyScalar(60);
   sun.target.position.set(0, 2, 0);
   sun.castShadow = true;
