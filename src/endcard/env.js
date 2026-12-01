@@ -977,10 +977,10 @@ function buildTufts() {
     if (Math.abs(x + 0.3) < 4.5 && z > -3 && z < 3.3) return; // castle footprint
     items.push([x, z, s, ci]);
   };
-  // scattered over the near meadow only: further back they shrink to hard specks the ref's soft meadow doesn't have
+  // scattered over the front meadow only: far ones shrink to hard specks the ref's soft meadow doesn't have
   for (let i = 0; i < 220; i++) {
     const z = lerp(-14, 21, rng() ** 0.8);
-    if (z < 6) continue;
+    if (z < 1) continue;
     const span = 6 + (25 - z) * 0.62;
     const x = -0.4 + (rng() * 2 - 1) * span;
     tryAdd(x, z, 0.2 + rng() * 0.24, 2 + Math.floor(rng() * (palette.length - 2)));
