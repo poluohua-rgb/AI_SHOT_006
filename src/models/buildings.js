@@ -909,7 +909,17 @@ export function makeTownHall(stage = 2) {
   } else {
     body.rotation.y = TOWNHALL_YAW;
     const hb = townHallStage2(teamMat);
-    hb.build(body);
+    // own (double-sided) wall materials so a clip plane can raise the tower from its foundation without touching shared materials
+    const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
+    for (const m of hb.build(body)) {
+      if (m.material !== teamMat) m.material = m.material.clone();
+      m.material.side = THREE.DoubleSide;
+      m.material.clippingPlanes = [clip];
+    }
+    /** Cut the walls off at tower-local height y (model units, uses the group's current scale); null shows them whole. */
+    g.userData.setBuild = (y) => {
+      clip.constant = y == null ? 1e6 : g.position.y + y * g.scale.y;
+    };
     /** The tower's roof (tiles, gables, ridge, spike); hide it for the open-topped build phase. */
     const roof = new THREE.Group();
     roof.name = 'town-hall-roof';

@@ -484,6 +484,8 @@ export function createStory({ scene, camera, fence }) {
     if (hall2.visible) {
       const k = lin1(f, [[1352, 0.86], [1356, 0.96], [1362, 1.02], [1368, 1]]);
       hall2.scale.set(S, S * 0.92 * k, S);
+      // ground floor first, then the upper storey rises, open-topped until the roof drops in
+      hall2.userData.setBuild?.(f < 1360 ? lin1(f, [[1352, 2.3], [1355, 2.5], [1357, 3.6], [1360, 5.6]]) : null);
     }
     // Stone shell with the blue roof hidden until it drops in at frame 1368.
     // hall1 stays its own timber-and-tile colours; a white wash read as an untextured block.
