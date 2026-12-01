@@ -172,7 +172,10 @@ export function logGeo(length, width, height, endTone = 0.8) {
   g.translate(0, 0, -(length - 2 * b) / 2);
   g.rotateY(Math.PI / 2);
   const n = g.attributes.position.count;
-  const col = new Float32Array(n * 3).fill(1);
+  const col = new Float32Array(n * 3);
+  // bark sides: bright along the top, darker toward the crevice underneath
+  const py = g.attributes.position;
+  for (let i = 0; i < n; i++) col.fill(0.7 + 0.42 * clamp(py.getY(i) / height + 0.5), i * 3, i * 3 + 3);
   const caps = g.groups.find((x) => x.materialIndex === 0);
   if (caps) for (let i = caps.start; i < caps.start + caps.count; i++) col.fill(endTone, i * 3, i * 3 + 3);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -181,7 +184,7 @@ export function logGeo(length, width, height, endTone = 0.8) {
   return g;
 }
 
-const WOOD_PLANK = 0xd29e7a;
+const WOOD_PLANK = 0xcf986e;
 const plankMat = () => mat(WOOD_PLANK, { vertexColors: true });
 
 function canvasTex(size) {
@@ -513,6 +516,7 @@ export function makePlankPile() {
     o.rotation.set(0, (hash(i, 5) - 0.5) * 0.03, 0);
   });
   turn.add(im);
+  addOutlines(turn, { color: 0x4a2814, scale: 0.75 });
   const setCount = (n) => {
     im.count = Math.round(clamp(n, 0, 60));
     im.visible = im.count > 0;
@@ -541,6 +545,7 @@ export function makeCarryStack() {
     o.rotation.set(0, (hash(i, 13) - 0.5) * 0.1, 0);
   });
   g.add(im);
+  addOutlines(g, { color: 0x4a2814, scale: 0.75 });
   const setCount = (n) => {
     im.count = Math.round(clamp(n, 0, 30));
     im.visible = im.count > 0;
