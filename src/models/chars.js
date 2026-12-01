@@ -309,8 +309,8 @@ function addHair(head, style, color, cfg) {
     head.add(ball(0.17, color, { pos: [0, 0.74, -0.22] }));
   } else if (style === 'hood') {
     head.add(ball(0.43, color, { seg: 16, segH: 12, pos: [0, 0.44, -0.08], scale: [1, 1.1, 0.9] }));
-    head.add(rbox(0.86, 0.12, 0.2, 0.05, color, { k: 1, pos: [0, 0.69, 0.22], rot: [0.35, 0, 0] }));
-    head.add(mesh(cached('hoodtip', () => new THREE.ConeGeometry(0.17, 0.4, 10)), color, { pos: [0, 0.86, -0.3], rot: [-1.0, 0, 0] }));
+    head.add(rbox(0.7, 0.12, 0.2, 0.06, color, { k: 1, pos: [0, 0.69, 0.2], rot: [0.35, 0, 0] }));
+    head.add(rbox(0.7, 0.46, 0.34, 0.16, color, { pos: [0, 0.2, -0.24] }));
   }
 }
 

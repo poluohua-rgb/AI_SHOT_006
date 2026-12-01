@@ -282,7 +282,7 @@ function teamApi(g, teamMat, team) {
 function crossbowParts() {
   const b = new Batch();
   // inner frame: aims along -Z
-  b.rbox(0.3, 0.2, 1.75, 0xe6a868, { pos: [0, 0, -0.08], r: 0.04 });
+  b.rbox(0.3, 0.2, 1.75, 0x2a74dc, { pos: [0, 0, -0.08], r: 0.04 });
   b.rbox(0.38, 0.28, 0.5, 0xd9965a, { pos: [0, -0.02, 0.62], r: 0.05 });
   b.box(0.2, 0.05, 1.3, 0xf3c08a, { pos: [0, 0.11, -0.2] });
   const pts = [];
