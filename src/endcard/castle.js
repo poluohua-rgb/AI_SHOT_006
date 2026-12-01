@@ -196,7 +196,15 @@ export function buildCastle() {
     hole: new THREE.MeshBasicMaterial({ color: '#3b3338' }),
     slab: L('#d6d0d2'),
   };
-  const blk = (b, t, y0, y1, material, cast = true) => shadowed(new THREE.Mesh(blockGeometry(b, t || b, y0, y1), material), cast);
+  // thin dark seams on the stone block edges, like the ref's painted ashlar corners
+  const edgeMat = new THREE.LineBasicMaterial({ color: '#3a2e32', transparent: true, opacity: 0.95 });
+  const stone = new Set([M.light, M.wall, M.dark, M.cap, M.fascia, M.base]);
+  const blk = (b, t, y0, y1, material, cast = true) => {
+    const geo = blockGeometry(b, t || b, y0, y1);
+    const m = shadowed(new THREE.Mesh(geo, material), cast);
+    if (stone.has(material)) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), edgeMat));
+    return m;
+  };
   const pieces = [];
   /** Registers an animated piece; keys = [[frame, value], ...] with value = dy | [dy, dx, rz] | null (hidden). */
   const piece = (obj, keys, parent = root) => {
