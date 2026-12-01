@@ -62,16 +62,24 @@ export function drawCoinIcon(ctx, x, y, r) {
   disc(r * 1.04, rim);
   disc(r * 0.82, '#c07a08');
   const well = ctx.createRadialGradient(0, -r * 0.2, r * 0.1, 0, 0, r * 0.78);
-  well.addColorStop(0, '#9c5614');
-  well.addColorStop(1, '#6a3408');
+  well.addColorStop(0, '#b4680e');
+  well.addColorStop(1, '#8a4608');
   disc(r * 0.76, well);
   // crenellated crown with a drop shadow
   const crown = (dx, dy, fill) => {
-    const w = r * 0.5;
-    const pts = [[-w, 0.4], [-w * 1.08, -0.5], [-w * 0.66, -0.5], [-w * 0.34, -0.1], [-w * 0.26, -0.54], [w * 0.26, -0.54], [w * 0.34, -0.1], [w * 0.66, -0.5], [w * 1.08, -0.5], [w, 0.4]];
+    // three prongs with U-shaped notches between them
+    const w = r * 0.52;
+    const P = (px, py) => [px * w + dx, py * r + dy];
     ctx.fillStyle = fill;
     ctx.beginPath();
-    pts.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, px + dx, py * r + dy));
+    ctx.moveTo(...P(-1, 0.4));
+    ctx.lineTo(...P(-1.06, -0.46));
+    ctx.quadraticCurveTo(...P(-0.82, -0.6), ...P(-0.56, -0.46));
+    ctx.quadraticCurveTo(...P(-0.38, 0.02), ...P(-0.2, -0.5));
+    ctx.quadraticCurveTo(...P(0, -0.64), ...P(0.2, -0.5));
+    ctx.quadraticCurveTo(...P(0.38, 0.02), ...P(0.56, -0.46));
+    ctx.quadraticCurveTo(...P(0.82, -0.6), ...P(1.06, -0.46));
+    ctx.lineTo(...P(1, 0.4));
     ctx.closePath();
     ctx.fill();
   };
