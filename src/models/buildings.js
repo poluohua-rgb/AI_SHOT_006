@@ -697,9 +697,39 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
  * stairs, crates and a pennant. ~5 x 4.7 footprint, ridge at 5.5, flagpole top at 7.9.
  * Child 'brazier' is the fire bowl on a pole standing beside it. userData.setTeam(team).
  */
+let groundStainTex = null;
+function groundStain(rx, rz) {
+  if (!groundStainTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(64, 64, 8, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(84,26,34,0.9)');
+    gr.addColorStop(0.6, 'rgba(92,32,38,0.72)');
+    gr.addColorStop(0.85, 'rgba(108,44,44,0.35)');
+    gr.addColorStop(1, 'rgba(110,52,36,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 128, 128);
+    groundStainTex = new THREE.CanvasTexture(c);
+    groundStainTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(rx * 2, rz * 2),
+    new THREE.MeshBasicMaterial({ map: groundStainTex, transparent: true, depthWrite: false, toneMapped: false }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.renderOrder = 3;
+  m.name = 'ground-stain';
+  return m;
+}
+
 export function makeEnemyHall(team = 'red') {
   const g = new THREE.Group();
   g.name = 'enemy-hall';
+  // trodden dark earth under the stilts (ref f=1245)
+  const stain = groundStain(4.4, 3.8);
+  stain.position.set(0.2, 0.07, 0.7);
+  g.add(stain);
   const body = new THREE.Group();
   body.rotation.y = HALL_YAW;
   g.add(body);
