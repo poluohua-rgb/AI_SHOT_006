@@ -79,7 +79,7 @@ void main() {
   col = mix(col, uSeabed, bed * 0.08);
   // caustic web, strongest in the shallower patches. Kept quieter than the
   // first pass: the brighter web raised the frame difference against the reference.
-  float c = caustic(p * 0.4, uTime);
+  float c = caustic(p * 0.8, uTime);
   float shallow = 1.0 - smoothstep(0.35, 0.75, big);
   col = mix(col, uLight, c * (0.08 + 0.05 * shallow));
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
