@@ -92,9 +92,13 @@ const HOUSES = [
   [-18.2, -8.4, 0.4, { w: 3.5, d: 2.9, seed: 60 }, 1391.4, 1392.8],
   [9.2, 12.4, -0.35, { w: 3.3, d: 2.8, chimney: false, seed: 61 }, 1392, 1393.4],
   [-8.8, 8.6, 0.55, { w: 3.2, d: 2.7, seed: 62 }, 1392.6, 1394],
-  [10.3, -49.8, 0.0, { w: 3.6, d: 3.4, wallH: 3.0, roofH: 2.3, roof: M.C.red, seed: 41 }, 0, 0],
-  [3.9, -42.8, 0.5, { w: 4.4, d: 3.6, roof: M.C.red, emblem: 'x', seed: 42 }, 0, 0],
-  [17.2, -43.5, -0.5, { w: 4.4, d: 3.6, roof: M.C.red, emblem: 'x', seed: 43 }, 0, 0],
+];
+
+/** Red camp in the far view, rebuilt in stone like the reference: a red-roofed keep and two tiled barracks (x, z, yaw, scale). */
+const CAMP_KEEP = [10.3, -49.0, 0.0, 0.9];
+const CAMP_TENTS = [
+  [4.2, -42.6, -0.9, 0.95],
+  [17.0, -43.2, -0.9, 0.95],
 ];
 
 /** cx, cz, rx, rz, height, seed */
@@ -131,7 +135,10 @@ const TORCHES = [
   [12.0, 2.0, -9.8, 0.8, 11],
   [29.6, 2.0, -23.0, 1, 11],
   [35.2, 2.0, -23.6, 0.9, 10],
-  [10.3, 2.0, -44.8, 1.3, 13],
+  // red camp: lamps by the keep door and each tent rather than one pool in the middle
+  [10.6, 2.0, -46.6, 0.8, 9],
+  [5.6, 2.0, -40.8, 0.7, 8],
+  [16.0, 2.0, -41.4, 0.7, 8],
 ];
 const FILLS = [
   [CITY.x, 15, CITY.z + 4, 1.5, 28],
@@ -318,6 +325,19 @@ export function createCity() {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   scene.add(hall);
+  const campBuild = (obj, [x, z, ry, sc]) => {
+    obj.position.set(x, 0, z);
+    obj.rotation.y = ry;
+    obj.scale.setScalar(sc);
+    obj.traverse((o) => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = true;
+    });
+    scene.add(obj);
+  };
+  const redKeep = shared(B.makeTownHall, [2], () => new THREE.Mesh(M.houseGeo({ w: 3.6, d: 3.4, wallH: 3.0, roofH: 2.3, roof: M.C.red, seed: 41 }), vc));
+  if (redKeep.userData.setTeam) redKeep.userData.setTeam('red');
+  campBuild(redKeep, CAMP_KEEP);
+  CAMP_TENTS.forEach((t, i) => campBuild(shared(B.makeBarracks, ['red', 'tiles'], () => new THREE.Mesh(M.houseGeo({ w: 4.4, d: 3.6, roof: M.C.red, emblem: 'x', seed: 42 + i }), vc)), t));
 
   const scenery = [];
   if (typeof P.makeDeadTree === 'function') {
@@ -726,7 +746,7 @@ export function createCity() {
     albedo(gu.uBlobCol.value, mix3([166, 104, 96], [84, 52, 60], seg(f, 1387.5, 1389)), lupDay);
     scene.background.copy(gu.uWater.value).multiply(lup);
     gu.uTime.value = (f - 1383) / FPS;
-    gu.uStreak.value = lerp(0.4, 0.25, farK);
+    gu.uStreak.value = lerp(0.4, 0.25, farK) * (1 - 0.6 * night);
     gu.uMottle.value = 0.9 * night;
     const wallUp = seg(f, 1396.8, 1398.2);
     gu.uSoft.value = kf(f, [
