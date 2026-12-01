@@ -375,12 +375,14 @@ export function buildCastle() {
   for (let i = 0; i < wuv.count; i++) wuv.setXY(i, wuv.getX(i) * 0.5, wuv.getY(i) * 0.5);
   const gableWall = shadowed(new THREE.Mesh(wallGeo, M.wall));
   gableWall.position.z = 1.72;
-  piece(gableWall, [[1498, 7.2], [1500, 3.2], [1502, 0]]);
+  piece(gableWall, [[1498, 8.4], [1500, 5.6], [1506, 0]]);
+  const fallWhite = L('#f6f3ee');
   for (const s of [-1, 1]) {
-    const panel = blk(s < 0 ? [-1.55, -0.55, 1.85, 2.25] : [0.55, 1.55, 1.85, 2.25], null, 2.4, 5.6, M.light);
-    piece(panel, [[1498, 6.8], [1500, 3.4], [1502, 0]]);
+    const panel = blk(s < 0 ? [-1.7, -0.45, 1.7, 2.35] : [0.45, 1.7, 1.7, 2.35], null, 2.2, 6.4, fallWhite);
+    panel.rotation.z = s * 0.18;
+    piece(panel, [[1496, 9.2], [1500, 6.4], [1506, 0]]);
   }
-  piece(blk([-0.32, 0.32, 1.9, 2.2], null, 5.5, 6.4, M.cap), [[1499, 5.8], [1501, 2.6], [1503, 0]]);
+  piece(blk([-0.38, 0.38, 1.85, 2.25], null, 5.2, 6.6, fallWhite), [[1497, 8.2], [1500, 5.2], [1505, 0]]);
 
   /* ---- gold shields ---- */
   const shieldShape = (w, h1, h2) => {

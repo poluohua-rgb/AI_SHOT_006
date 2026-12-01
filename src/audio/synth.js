@@ -181,13 +181,13 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // Haas widen so the mix is no longer near-mono, then roll off the harsh air above 11 kHz.
   const wide = ctx.createChannelMerger(2);
   const dryL = ctx.createGain();
-  dryL.gain.value = 0.82;
+  dryL.gain.value = 0.88;
   const dryR = ctx.createGain();
-  dryR.gain.value = 0.38;
+  dryR.gain.value = 0.7;
   const del = ctx.createDelay(0.05);
   del.delayTime.value = 0.014;
   const side = ctx.createGain();
-  side.gain.value = 0.62;
+  side.gain.value = 0.24;
   makeup.connect(dryL).connect(wide, 0, 0);
   makeup.connect(dryR).connect(wide, 0, 1);
   makeup.connect(del).connect(side).connect(wide, 0, 1);

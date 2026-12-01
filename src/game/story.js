@@ -229,12 +229,18 @@ function blueKeys(i) {
   } else if (i < 4) {
     const j = i - 2;
     keys.push([1255 + d, 24.2, -18.9], [1266 + d, 30.2 + j * 0.2, -19.0 + j * 0.8]);
-  } else {
+    } else {
+    // Three squads of four, stood at the camp buildings by the time the camera is on them.
     const j = i - 4;
-    const hx = 21.6 + j * 0.75;
-    const hz = -17.6 - j * 0.45 + (j % 2) * 0.9;
-    keys.push([1274 + d, hx, hz], [1298 + j, hx, hz], [1309 + j, 26.6 + j * 0.95, -20.0 + (j % 2) * 0.8],
-      [1319 + j, 31.4 + j * 0.3, -24.2 + (j % 2) * 0.5], [1327 + j * 0.6, 33.0 + j * 0.45, -24.4 + (j % 2) * 0.7]);
+    const spots = [[25.6, -25.6], [31.2, -16.6], [33.4, -25.8]];
+    const spot = spots[j % 3];
+    const jx = ((j % 4) - 1.5) * 0.55;
+    const jz = (Math.floor(j / 3) - 1) * 0.48;
+    keys.push(
+      [1264 + d * 0.25, spot[0] - 3.2, spot[1] + 2.2],
+      [1288 + j * 0.35, spot[0] + jx, spot[1] + jz],
+      [1400, spot[0] + jx, spot[1] + jz],
+    );
   }
   keys.push([1400, ...keys[keys.length - 1].slice(1)]);
   return keys;
@@ -321,10 +327,22 @@ export function createStory({ scene, camera, fence }) {
   const mine = add(P.makeGoldMine(), ...POS.mine, 0, 1.3);
   const BS = 0.86;
   const barracks = add(B.makeBarracks('blue'), ...POS.barracks);
+  // Soldiers leave by the door. The barracks body is scaled 1.12 inside the model, so the
+  // old hardcoded door sat inside the footprint.
+  if (barracks.userData.doorPos) {
+    const dp = barracks.userData.doorPos;
+    const door = [POS.barracks[0] + dp.x, POS.barracks[1] + dp.z];
+    for (const keys of BLUE_KEYS) keys[0] = [keys[0][0], door[0], door[1]];
+  }
   const hall1 = add(B.makeTownHall(1), ...POS.townHall, 0, S * 0.9);
   hall1.scale.y = S * 0.74;
   const hall2 = add(B.makeTownHall(2), POS.townHall[0] + 0.2, POS.townHall[1] + 0.7);
-  const roofClip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 4.6);
+  const hallRoofs = [];
+  hall2.traverse((m) => {
+    if (!m.isMesh || !m.material || !m.material.color) return;
+    const c = m.material.color;
+    if (c.b > c.r + 0.25 && c.b > 0.45) hallRoofs.push(m);
+  });
   const campB1 = add(B.makeBarracks('red'), ...POS.campBarracks1, 0, 0.7);
   const campB2 = add(B.makeBarracks('red'), ...POS.campBarracks2, 0, 0.7);
   const campHall = add(B.makeEnemyHall('red'), ...POS.campHall, 0, 1.0);
@@ -445,20 +463,14 @@ export function createStory({ scene, camera, fence }) {
     }
     hall2.visible = f >= 1352;
     if (hall2.visible) {
-      const k = lin1(f, [[1352, 0.78], [1356, 0.96], [1362, 1.02], [1368, 1]]);
-      const open = f < 1368;
-      const yk = open ? 0.46 + 0.08 * k : k;
-      hall2.scale.set(S, S * 0.92 * yk, S);
+      const k = lin1(f, [[1352, 0.86], [1356, 0.96], [1362, 1.02], [1368, 1]]);
+      hall2.scale.set(S, S * 0.92 * k, S);
     }
-    // Open stone shell until the blue roof drops in at frame 1368.
+    // Stone shell with the blue roof hidden until it drops in at frame 1368.
+    // hall1 stays its own timber-and-tile colours; a white wash read as an untextured block.
     const openRoof = f >= 1352 && f < 1368;
-    roofClip.constant = 4.55 * hall2.scale.y;
-    hall2.traverse((m) => {
-      if (!m.material) return;
-      const mats = Array.isArray(m.material) ? m.material : [m.material];
-      for (const mat of mats) mat.clippingPlanes = openRoof ? [roofClip] : null;
-    });
-    paintWhite(hall1, f >= 1348 && f < 1352 ? 1 : 0);
+    for (const m of hallRoofs) m.visible = !openRoof;
+    paintWhite(hall1, 0);
     paintWhite(hall2, 0);
 
     setCampTeam(0, campB1, f >= 1296 ? 'blue' : 'red');
@@ -477,7 +489,9 @@ export function createStory({ scene, camera, fence }) {
 
   function updateKing(f, t) {
     const p = kingPos(f);
-    const yaw = headingOf(kingPos, kingFace, f);
+    let yaw = headingOf(kingPos, kingFace, f);
+    // Paying for the tower: side-on toward the pad, not still facing the way he walked in.
+    if (f >= 312 && f < 352) yaw = yawTo(POS.towerPad[0] - 1.6 - p[0], POS.towerPad[1] - 3.4 - p[1]);
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     king.visible = f >= 86;
@@ -500,8 +514,9 @@ export function createStory({ scene, camera, fence }) {
       villager0.userData.pose('cling', t);
     } else if (f < 118) {
       const up = easeOut(seg(f, 47, 56));
-      place(villager0, lerp(hub[0] - 1.15, hub[0] - 1.7, up), lerp(hub[1] + 0.8, hub[1] + 1.5, up), yawTo(0.2, 1), 1.05);
-      villager0.userData.pose('swim', t);
+      // Chest-up in the near water. A swim pose lays him flat and the logs hide everything but his hair.
+      place(villager0, lerp(hub[0] - 1.15, hub[0] - 0.2, up), lerp(hub[1] + 0.8, hub[1] + 1.25, up), yawTo(-0.2, 1), 0.35);
+      villager0.userData.pose('tread', t);
     } else if (f < 126) {
       const u = seg(f, 118, 126);
       place(villager0, lerp(hub[0], -7.5, u), lerp(hub[1] + 0.1, -8.0, u), yawTo(-1, 0.3), 1.56 * (1 - u) + Math.sin(u * Math.PI) * 1.2);
@@ -516,7 +531,8 @@ export function createStory({ scene, camera, fence }) {
     if (!helper.visible) return;
     if (f < 366) {
       const p = helperPos(f);
-      const yaw = headingOf(helperPos, (ff) => (ff < 297 ? hub1At(Math.min(ff, 296)).pos : ff < 346 ? POS.towerPad : POS.tower), f, 3);
+      let yaw = headingOf(helperPos, (ff) => (ff < 297 ? hub1At(Math.min(ff, 296)).pos : ff < 346 ? POS.towerPad : POS.tower), f, 3);
+      if (f >= 318 && f < 362) yaw = yawTo(-1.4 - p[0], -11.4 - p[1]);
       place(helper, p[0], p[1], yaw);
       const sp = speedOf(helperPos, f);
       if (f >= 222 && f < 297) helper.userData.pose('push', t);
@@ -528,10 +544,12 @@ export function createStory({ scene, camera, fence }) {
       const top = [POS.tower[0] + deck.x * TS, deck.y * TS, POS.tower[1] + deck.z * TS];
       const u = smooth(seg(f, 366, 374));
       const from = helperPos(366);
-      const target = f < 432 ? [croc.position.x, croc.position.z + 3] : f < 1010 ? [-3, -18] : [16, -14];
+      // After the crocodile sinks he watches the swimmers (screen right), not the empty water up-left.
+      const target = f < 432 ? [croc.position.x, croc.position.z + 1.2] : f < 1000 ? [12.2, -8.4] : [18, -12];
       place(helper, lerp(from[0], top[0], u), lerp(from[1], top[2], u), yawTo(target[0] - top[0], target[1] - top[2]), top[1] * u + Math.sin(u * Math.PI) * 1.2);
       helper.userData.pose(u < 1 ? 'run' : 'aim', t);
-      helper.scale.setScalar(S);
+      // On the deck he was S against a tower of 0.8*S, about 1.5x the reference at f=600.
+      helper.scale.setScalar(lerp(S, TS, u));
       tower.userData.aimAt(target[0] - POS.tower[0], target[1] - POS.tower[1]);
     }
   }
@@ -617,7 +635,7 @@ export function createStory({ scene, camera, fence }) {
       const yaw = headingOf(pf, () => face, f, 2);
       place(r, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
-      r.userData.pose(sp > 0.5 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13);
+      r.userData.pose(sp > 0.1 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13);
     });
     blues.forEach((b, i) => {
       const sp0 = BLUE_SPAWN(i);
@@ -630,7 +648,7 @@ export function createStory({ scene, camera, fence }) {
       const yaw = headingOf(pf, () => face, f, 2);
       place(b, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
-      b.userData.pose(sp > 0.5 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
+      b.userData.pose(sp > 0.1 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
       b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0 - 14, sp0 - 9)));
     });
   }
@@ -801,9 +819,14 @@ export function createStory({ scene, camera, fence }) {
       wake(9.6, -9.3, f + 2);
       wake(11.5, -8.0, f + 11);
     }
-    if (f >= 426 && f < 446) {
-      const p = project(-4.2, 0.3, -17.8);
-      FX.drawSplash(ctx, p.x, p.y, seg(f, 426, 446), clamp((446 - f) / 12) * 0.95, 5);
+    if (f >= 426 && f < 460) {
+      const p = project(-4.2, 0.05, -17.6);
+      const u = seg(f, 426, 458);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + 0.3;
+        const rad = 16 + u * (22 + i * 6);
+        FX.drawRipple(ctx, p.x + Math.cos(a) * rad * 0.35, p.y + Math.sin(a) * rad * 0.16, rad, (1 - u) * 0.8);
+      }
     }
     // -- flying coins carry a gold glow
     for (const c of coinPool) {
@@ -854,7 +877,7 @@ export function createStory({ scene, camera, fence }) {
     }
     for (const [a, b] of [[54, 118]]) {
       if (f >= a && f < b) {
-        const p = project(hubP[0], 3.4, hubP[1]);
+        const p = project(hubP[0] - 0.2, 2.6, hubP[1] + 1.25);
         FX.drawBubble(ctx, p.x, p.y, 'cry', 44 * zk * bubbleScale(f, a, b), 1, t);
       }
     }
