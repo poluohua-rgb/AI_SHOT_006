@@ -312,10 +312,29 @@ function cliffBlock(pos, col, { u0, u1, v, vR = v, z, deep = 9, tl = 0.04, tr = 
   const bo = [B.r, B.g, B.b];
   const ts = t.map((x) => x * side);
   const bs = bo.map((x) => lerp(x, x * side, 0.5));
-  pushQuad(pos, col, p.fbl, p.fbr, p.ftr, p.ftl, bo, bo, t, t);
+  // front face split into vertical facets of slightly different value, with a pale chamfer along
+  // the top edge, like the reference's faceted rock columns
+  const n = Math.max(2, Math.round((u1 - u0) / 40));
+  const at = (q0, q1, f) => q0.map((x, i) => lerp(x, q1[i], f));
+  const bv = (hl + hr) * 0.006;
+  for (let i = 0; i < n; i++) {
+    const f0 = i / n;
+    const f1 = (i + 1) / n;
+    const k = 0.965 + ((Math.sin((u0 + i * 37) * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.07;
+    const tk = t.map((x) => x * k);
+    const bk = bo.map((x) => x * lerp(1, k, 0.5));
+    const tl0 = at(p.ftl, p.ftr, f0);
+    const tr0 = at(p.ftl, p.ftr, f1);
+    pushQuad(pos, col, at(p.fbl, p.fbr, f0), at(p.fbl, p.fbr, f1), tr0, tl0, bk, bk, tk, tk);
+    const rim = t.map((x) => Math.min(1, x * 1.2));
+    const d0 = [tl0[0], tl0[1] - bv, tl0[2] + 0.08];
+    const d1 = [tr0[0], tr0[1] - bv, tr0[2] + 0.08];
+    pushQuad(pos, col, d0, d1, [tr0[0], tr0[1], tr0[2] + 0.08], [tl0[0], tl0[1], tl0[2] + 0.08], tk, tk, rim, rim);
+  }
   pushQuad(pos, col, p.bbl, p.fbl, p.ftl, p.btl, bs, bs, ts, ts);
   pushQuad(pos, col, p.fbr, p.bbr, p.btr, p.ftr, bs, bs, ts, ts);
-  pushQuad(pos, col, p.ftl, p.ftr, p.btr, p.btl, t, t, t, t);
+  const lit = t.map((x) => Math.min(1, x * 1.12));
+  pushQuad(pos, col, p.ftl, p.ftr, p.btr, p.btl, lit, lit, lit, lit);
 }
 
 function buildCliffs() {
@@ -325,9 +344,9 @@ function buildCliffs() {
   const R = { top: '#7482ae', bot: '#95a3cc' };
   const blocks = [
     // left massif, back to front
-    { u0: 262, u1: 392, v: 78, vR: 68, z: 132, tl: 0.17, tr: 0, ...L, tint: 1.0 },
-    { u0: 383, u1: 474, v: 42, vR: 86, z: 138, tl: 0, tr: 0.07, ...L, tint: 0.95 },
-    { u0: 137, u1: 252, v: 178, vR: 166, z: 120, tl: 0.19, tr: 0, ...L, tint: 1.06 },
+    { u0: 262, u1: 385, v: 20, vR: 24, z: 132, tl: 0.03, tr: 0, ...L, tint: 1.0 },
+    { u0: 378, u1: 474, v: 36, vR: 68, z: 138, tl: 0, tr: 0.03, ...L, tint: 1.08 },
+    { u0: 112, u1: 262, v: 166, vR: 160, z: 120, tl: 0.1, tr: 0, ...L, tint: 1.06 },
     { u0: 468, u1: 506, v: 160, vR: 168, z: 128, tl: 0, tr: 0.24, ...L, tint: 1.02 },
     { u0: 245, u1: 420, v: 150, vR: 148, z: 124, tl: 0, tr: 0.02, ...L, tint: 1.03 },
     { u0: 440, u1: 548, v: 300, vR: 306, z: 119, tl: 0, tr: 0.2, ...L, tint: 1.07 },
