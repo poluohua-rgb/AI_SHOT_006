@@ -917,21 +917,6 @@ export function createCity() {
       ctx.fillRect(x - b.r, y - b.r, b.r * 2, b.r * 2);
     }
     ctx.restore();
-    // Pink-peach haze sits on the frame edges, not across the sky.
-    if (state.f >= 1408 && state.f < 1428) {
-      const a = clamp(Math.min((state.f - 1408) / 4, (1428 - state.f) / 5)) * 0.42;
-      const edge = (x, y, w, h, x0, y0, x1, y1) => {
-        const g = ctx.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, `rgba(255,176,168,${a})`);
-        g.addColorStop(1, 'rgba(255,176,168,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x, y, w, h);
-      };
-      edge(0, 0, 1280, 70, 0, 0, 0, 70);
-      edge(0, 620, 1280, 100, 0, 720, 0, 620);
-      edge(0, 0, 90, 720, 0, 0, 90, 0);
-      edge(1190, 0, 90, 720, 1280, 0, 1190, 0);
-    }
   }
 
   update(1383 / FPS);

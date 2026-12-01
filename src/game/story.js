@@ -684,9 +684,7 @@ export function createStory({ scene, camera, fence }) {
   }
 
   function crocState(f) {
-    let [x, z, deg] = lin(f, CROC_KEYS);
-    // Opening heading was about 40° counter-clockwise of the reference, tail sweeping right.
-    if (f < 160) deg -= 40;
+    const [x, z, deg] = lin(f, CROC_KEYS);
     let flash = 0;
     for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 1;
     return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail: lin1(f, CROC_TAIL), flash };
@@ -935,14 +933,10 @@ export function createStory({ scene, camera, fence }) {
             const s = crocState(f);
             const cp = project(s.x + 0.2, 0.15, s.z + 1.1);
             cp.x += 14;
-            cp.y += 78;
+            cp.y += 100;
             const cu = (f - 50) / 7;
-            const fade = f < 54 ? 1 : clamp((57 - f) / 3);
-            ctx.save();
-            ctx.translate(cp.x, cp.y);
-            ctx.scale(2.3, 1.55);
-            FX.drawSplash(ctx, 0, 0, 0.05 + cu * 0.4, fade, 2.2);
-            ctx.restore();
+            const fade = f < 54 ? 0.85 : clamp((57 - f) / 3) * 0.85;
+            FX.drawSplash(ctx, cp.x, cp.y, 0.12 + cu * 0.5, fade, 2.2);
           }
         } else if (big) {
           FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.4), 3);
