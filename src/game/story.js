@@ -238,12 +238,22 @@ function blueKeys(i) {
     const [ff, x, z] = BLUE_ROUTE[k];
     keys.push([ff + delay, ...slot(x, z)]);
   }
-  // Tuck both blocks against the keep. A wide block in the open sand
-  // scored worse than the empty ground, and the reference cluster is at the hall.
+  // The first wave is on the lower tent by f=1290, the second on the upper tent.
+  // Both then close on the keep. The keep roof itself stays red until f=1330.
   const tight = (x, z) => [x + (col - 1.5) * 0.45, z + (rank - 0.5) * 0.5];
+  const tent = wave === 0 ? [32.4, -16.4] : [26.2, -26.0];
   const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
   const arrived = 1265 + delay;
-  keys.push([arrived + 10, ...slot(camp[0] - 0.4, camp[1] + 0.8)], [Math.max(1310, arrived + 22), ...tight(camp[0], camp[1])], [1400, ...tight(camp[0], camp[1])]);
+  // Positions are sampled 14 frames ahead, so the tent hold has to last past f=1304
+  // for the soldiers to still be on the tents in the f=1290 picture.
+  const atTent = Math.max(arrived + 6, 1276 + wave * 3);
+  const leaveTent = atTent + 22;
+  keys.push(
+    [atTent, ...tight(tent[0], tent[1])],
+    [leaveTent, ...tight(tent[0], tent[1])],
+    [Math.max(leaveTent + 14, 1322), ...tight(camp[0], camp[1])],
+    [1400, ...tight(camp[0], camp[1])],
+  );
   return keys;
 }
 const BLUE_KEYS = Array.from({ length: BLUE_N }, (_, i) => blueKeys(i));
@@ -825,9 +835,13 @@ export function createStory({ scene, camera, fence }) {
       const p = helperPos(Math.min(f, 365));
       wake(p[0], p[1], f + 6);
     }
-    if (f >= 486 && f < 688) {
+    // The two swimmers outside the fence tread from the opening through f=688.
+    // Their rings were missing at f=300 because this only started at f=486.
+    if (f < 688) {
       wake(9.6, -9.3, f + 2);
-      wake(11.5, -8.0, f + 11);
+      wake(9.6, -9.3, f + 11);
+      wake(11.5, -8.0, f + 5);
+      wake(11.5, -8.0, f + 14);
     }
     if (f >= 426 && f < 460) {
       const p = project(-4.2, 0.05, -17.6);
@@ -1073,6 +1087,9 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1245, 20.6, 0.8, -14.8, 10, 2.6, 24, 14, 12);
     plankBurst(ctx, f, 1240, 18.8, -13.5, 7);
     plankBurst(ctx, f, 1246, 20.6, -14.8, 8);
+    // Soldiers are on the tents by f=1290. Dust marks the attack; the roofs flip a few frames later.
+    puffs(ctx, f, 1284, POS.campBarracks2[0], 1.2, POS.campBarracks2[1], 6, 1.4, 22, 18, 41);
+    puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
     for (const [f0, pos, w, h] of [[1296, POS.campBarracks2, 120, 160], [1300, POS.campBarracks1, 120, 160], [1328, POS.campHall, 130, 190]]) {
