@@ -30,6 +30,7 @@ uniform vec3 uFar;
 varying vec3 vClip;
 uniform float uGlare;
 uniform vec3 uGlareCol;
+uniform vec3 uTrough;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -93,8 +94,12 @@ void main() {
   if (uGlare > 0.0) {
     vec2 ndc = vClip.xy / vClip.z - vec2(-0.75, 0.9);
     float gm = uGlare * exp(-(ndc.x * ndc.x / 1.1 + ndc.y * ndc.y / 0.45));
-    col = mix(col, uGlareCol, gm * 0.85);
-    col = mix(col, vec3(1.0), gm * (c * 0.35 + glint * 0.2));
+    col = mix(col, uGlareCol, gm * 0.9);
+    // the sheen is broken by darker wave troughs: short slanted dashes, long across the frame, thin in depth
+    vec2 tp = vec2(p.x * 1.0 + p.y * 0.3, p.y * 2.4 - p.x * 0.55 + 0.8 * sin(p.x * 0.6 + uTime * 0.2) + uTime * 0.15);
+    float trough = smoothstep(0.54, 0.72, fbm(tp));
+    col = mix(col, uTrough, gm * trough * 0.5);
+    col = mix(col, vec3(1.0), gm * (c * 0.1 + glint * 0.15));
   }
   // slightly see-through so submerged bodies, tails and post feet read tinted under the surface
   gl_FragColor = vec4(col, 0.88);
@@ -128,7 +133,8 @@ export function createWater() {
       uNear: { value: NEAR.clone() },
       uFar: { value: FAR.clone() },
       uGlare: { value: 0 },
-      uGlareCol: { value: new THREE.Color(0xa8daf6) },
+      uGlareCol: { value: new THREE.Color(0xb4e0f8) },
+      uTrough: { value: new THREE.Color(0x58aae4) },
     },
   });
   const group = new THREE.Group();
