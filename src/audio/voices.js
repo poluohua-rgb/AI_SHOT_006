@@ -5,8 +5,8 @@ import kingdomUrl from './voices/kingdom.wav?url';
 import ruleUrl from './voices/rule.wav?url';
 
 export const SPOKEN = [
-  { url: kingdomUrl, t: 51.47, gain: 1.35 },
-  { url: ruleUrl, t: 52.42, gain: 1.35 },
+  { url: kingdomUrl, t: 51.47, gain: 2.8 },
+  { url: ruleUrl, t: 52.42, gain: 2.8 },
 ];
 
 export async function loadSpoken(ctx) {
