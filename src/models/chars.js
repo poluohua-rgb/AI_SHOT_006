@@ -17,7 +17,7 @@ const C = {
   goldDark: '#7a4a22',
   royal: '#35a2f6',
   royalDeep: '#1c66d6',
-  cape: '#1d62e2',
+  cape: '#2e9cf0',
   steel: '#9a9299',
   steelLight: '#d9d3d3',
   steelDark: '#443940',
