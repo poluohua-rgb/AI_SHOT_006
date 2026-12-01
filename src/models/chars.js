@@ -818,35 +818,9 @@ function poseKing(j, anim, t, opts) {
 // ---------------------------------------------------------------------------------------------
 
 const TEAMS = {
-  red: { main: '#e3262c', dark: '#a8121b', line: '#7c0a10' },
-  blue: { main: '#3a8ff2', dark: '#1a55c4', line: '#0e3f9e' },
+  red: { main: '#ea1c3c', dark: '#a80e26', line: '#7c0a18', cloak: '#d41432', crest: '#f02a48' },
+  blue: { main: '#44a0ff', dark: '#1a55c4', line: '#0e3f9e', cloak: '#2f7ae8', crest: '#1c5ccc' },
 };
-
-const shieldTex = new Map();
-function shieldTexture(team) {
-  if (shieldTex.has(team)) return shieldTex.get(team);
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const x = c.getContext('2d');
-  const col = TEAMS[team];
-  x.fillStyle = col.main;
-  x.fillRect(0, 0, 64, 64);
-  x.strokeStyle = col.line;
-  x.lineWidth = 4;
-  x.strokeRect(5, 5, 54, 54);
-  x.lineWidth = 3.5;
-  x.strokeRect(15, 15, 34, 34);
-  x.beginPath();
-  x.moveTo(32, 15);
-  x.lineTo(32, 49);
-  x.moveTo(15, 32);
-  x.lineTo(49, 32);
-  x.stroke();
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  shieldTex.set(team, tex);
-  return tex;
-}
 
 const SOLDIER_HIP = 0.3;
 
@@ -868,23 +842,33 @@ export function makeSoldier(team = 'red') {
   body.add(rbox(0.6, 0.52, 0.46, 0.14, col.main, { pos: [0, 0.25, 0] }));
   body.add(box(0.5, 0.07, 0.48, col.dark, { pos: [0, 0.06, 0], cast: false }));
 
-  const shield = group(body, 0, 0.33, -0.27);
-  shield.rotation.x = 0.1;
-  shield.add(rbox(0.74, 0.74, 0.12, 0.06, col.main, { k: 1 }));
-  const face = mesh(
-    cached('shieldface', () => new THREE.PlaneGeometry(0.66, 0.66)),
-    mat('#ffffff', { map: shieldTexture(team in TEAMS ? team : 'red') }),
-    { pos: [0, 0, -0.064], rot: [0, Math.PI, 0], cast: false }
-  );
-  shield.add(face);
+  // short cloak from the shoulders instead of a back shield
+  const cloak = group(body, 0, 0.5, -0.2);
+  j.cloak = cloak;
+  cloak.rotation.x = 0.28;
+  const cw = team === 'blue' ? 0.46 : 0.6;
+  const ch = team === 'blue' ? 0.42 : 0.62;
+  cloak.add(rbox(cw, ch, 0.07, 0.03, col.cloak, { k: 1, pos: [0, -ch / 2, -0.03] }));
+  cloak.add(box(cw + 0.02, 0.06, 0.09, col.dark, { pos: [0, -0.01, -0.03] }));
+  // rounded pauldrons with a dark rim
+  for (const s of [-1, 1]) {
+    body.add(sphere(0.17, col.main, { pos: [s * 0.33, 0.46, 0], scale: [1, 0.7, 1.05], seg: 10 }));
+    body.add(cyl(0.165, 0.165, 0.035, col.dark, { seg: 10, pos: [s * 0.33, 0.41, 0], cast: false }));
+  }
 
+  // dome helmet: crest ridge over the top, visor with grille slits, face showing underneath
   const head = group(body, 0, 0.48, 0.02);
   j.head = head;
-  head.add(rbox(0.78, 0.66, 0.74, 0.29, col.main, { pos: [0, 0.31, -0.02] }));
-  head.add(rbox(0.13, 0.3, 0.74, 0.06, col.main, { k: 1, pos: [0, 0.66, -0.1], rot: [-0.12, 0, 0] }));
-  head.add(rbox(0.13, 0.36, 0.2, 0.06, col.main, { k: 1, pos: [0, 0.6, -0.46], rot: [0.5, 0, 0] }));
-  head.add(box(0.8, 0.05, 0.6, col.dark, { pos: [0, 0.42, -0.08], cast: false }));
-  head.add(rbox(0.54, 0.3, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.21, 0.31] }));
+  head.add(sphere(0.43, col.main, { pos: [0, 0.34, -0.02], scale: [0.95, 0.82, 0.95], seg: 14 }));
+  head.add(cyl(0.4, 0.4, 0.08, col.dark, { seg: 14, pos: [0, 0.16, -0.02], cast: false }));
+  // blue: thin dark ridge; red: a tall plume sweeping back
+  const crest = team === 'red'
+    ? mesh(cached('plume', () => new THREE.TorusGeometry(0.36, 0.11, 6, 14, Math.PI * 0.85).rotateZ(Math.PI * 0.08).rotateY(HALF_PI)), col.crest, { pos: [0, 0.44, -0.1], scale: [1, 1.2, 1.1] })
+    : mesh(cached('crest', () => new THREE.TorusGeometry(0.33, 0.065, 6, 14, Math.PI).rotateY(HALF_PI)), col.crest, { pos: [0, 0.4, -0.04] });
+  head.add(crest);
+  head.add(rbox(0.5, 0.2, 0.16, 0.05, col.main, { k: 1, pos: [0, 0.36, 0.34] }));
+  for (const y of [0.31, 0.36, 0.41]) head.add(box(0.36, 0.022, 0.02, col.line, { pos: [0, y, 0.425], cast: false }));
+  head.add(rbox(0.46, 0.2, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.18, 0.3] }));
   for (const s of [-1, 1]) {
     head.add(box(0.06, 0.08, 0.03, C.eye, { pos: [s * 0.12, 0.25, 0.365], cast: false }));
     head.add(box(0.02, 0.02, 0.02, '#ffffff', { pos: [s * 0.12 + 0.012, 0.265, 0.378], cast: false }));
@@ -899,9 +883,16 @@ export function makeSoldier(team = 'red') {
   }
   const lance = group(body, -0.4, 0.14, 0.1);
   j.lance = lance;
-  lance.add(mesh(cached('lance', () => new THREE.ConeGeometry(0.14, 0.84, 10).rotateX(HALF_PI)), '#c9d2dd', { pos: [0, 0, 0.58] }));
-  lance.add(cyl(0.19, 0.19, 0.1, col.main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
-  lance.add(cyl(0.06, 0.06, 0.3, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, -0.06] }));
+  if (team === 'blue') {
+    // long pale spear with a silver head
+    lance.add(cyl(0.045, 0.045, 1.0, '#e2ecf8', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
+    for (const z of [-0.2, 0.3]) lance.add(cyl(0.055, 0.055, 0.06, col.main, { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, z], cast: false }));
+    lance.add(mesh(cached('spearhead', () => new THREE.ConeGeometry(0.1, 0.5, 8).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.86] }));
+  } else {
+    lance.add(mesh(cached('lance', () => new THREE.ConeGeometry(0.14, 0.84, 10).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.58] }));
+    lance.add(cyl(0.19, 0.19, 0.1, col.main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
+    lance.add(cyl(0.06, 0.06, 0.3, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, -0.06] }));
+  }
 
   outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex());
   g.userData.joints = j;
