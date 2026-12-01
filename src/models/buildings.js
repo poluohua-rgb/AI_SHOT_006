@@ -63,7 +63,7 @@ const TILE_LIGHT = [1.45, 1.42, 1.12];
  * rowWidth may be a function of the row index (hip roofs get narrower toward the top).
  * Vertex colours hold a per-tile tint that multiplies the (team) material colour.
  */
-function tileSlopeGeo({ rows, rowWidth, length, tile = 0.62, seed = 1, thick = 0.1, lift = 0.1, drop = 0.14 }) {
+function tileSlopeGeo({ rows, rowWidth, length, tile = 0.62, seed = 1, thick = 0.1, lift = 0.1, drop = 0.14, vary = 0 }) {
   const pos = [];
   const col = [];
   const rp = length / rows;
@@ -92,12 +92,12 @@ function tileSlopeGeo({ rows, rowWidth, length, tile = 0.62, seed = 1, thick = 0
         out.push([xc + rx * Math.cos(a), z1 - ra + ra * Math.sin(a)]);
       }
       const P = out.map(([x, z]) => [x, yTop(z), z]);
-      const t = h > 0.84 ? 0.85 : 0.3 + h * 0.3;
+      const t = h > 0.84 ? 0.85 : 0.3 - vary * 0.2 + h * (0.3 + vary * 0.4);
       const c = [lerp(TILE_DARK[0], TILE_LIGHT[0], t), lerp(TILE_DARK[1], TILE_LIGHT[1], t), lerp(TILE_DARK[2], TILE_LIGHT[2], t)];
       // shaded under the row above, brightest along the rounded lower lip
       const shade = (q) => {
         const f = (q[2] - z0) / (z1 - z0);
-        const k = 0.56 + 0.62 * Math.min(1, f * 1.4) - 0.14 * Math.max(0, f - 0.85) / 0.15;
+        const k = 0.56 - vary * 0.16 + (0.62 + vary * 0.16) * Math.min(1, f * 1.4) - 0.14 * Math.max(0, f - 0.85) / 0.15;
         col.push(c[0] * k, c[1] * k, c[2] * k);
       };
       for (let k = 1; k < P.length - 1; k++) {
@@ -115,7 +115,7 @@ function tileSlopeGeo({ rows, rowWidth, length, tile = 0.62, seed = 1, thick = 0
         pushTri(pos, a, b, b0);
         pushTri(pos, a, b0, a0);
       }
-      for (let k = 0; k < (pos.length - mid) / 3; k++) col.push(c[0] * 0.78, c[1] * 0.8, c[2] * 0.86);
+      for (let k = 0; k < (pos.length - mid) / 3; k++) col.push(c[0] * 0.5, c[1] * 0.56, c[2] * 0.74);
     }
   }
   return finish(pos, col);
@@ -186,12 +186,12 @@ function gableGeo(w, h, t) {
 }
 
 /** Gable roof with the ridge along local X or Z. Adds both slopes to the batch under the team material. */
-function gableRoof(b, teamMat, { axis = 'z', ridgeY, eaveY, half, length, center = [0, 0], style = 'tiles', seed = 1, tile = 0.62, rows, planks, lift, thick }) {
+function gableRoof(b, teamMat, { axis = 'z', ridgeY, eaveY, half, length, center = [0, 0], style = 'tiles', seed = 1, tile = 0.62, rows, planks, lift, thick, vary }) {
   const slopeLen = Math.hypot(half, ridgeY - eaveY);
   for (const s of [-1, 1]) {
     const geo =
       style === 'tiles'
-        ? tileSlopeGeo({ rows: rows || Math.max(2, Math.round(slopeLen / 0.56)), rowWidth: length, length: slopeLen, tile, seed: seed + (s > 0 ? 17 : 0), ...(lift ? { lift } : {}) })
+        ? tileSlopeGeo({ rows: rows || Math.max(2, Math.round(slopeLen / 0.56)), rowWidth: length, length: slopeLen, tile, seed: seed + (s > 0 ? 17 : 0), ...(lift ? { lift } : {}), ...(vary ? { vary } : {}) })
         : plankSlopeGeo({ width: length, length: slopeLen, planks: planks || Math.round(length / 0.5), seed: seed + (s > 0 ? 17 : 0), ...(thick ? { thick } : {}) });
     const top = axis === 'z' ? V(center[0], ridgeY, center[1]) : V(center[0], ridgeY, center[1]);
     const down = axis === 'z' ? V(s * half, eaveY - ridgeY, 0) : V(0, eaveY - ridgeY, s * half);
@@ -799,7 +799,7 @@ function townHallStage2(teamMat) {
   const eaveY = topY - 0.12;
   const ridgeY = eaveY + roofH;
   const roofLen = hw * 2 + 0.56;
-  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.5, rows: 6 });
+  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.5, rows: 6, vary: 1 });
   for (const sz of [-1, 1]) {
     const gz = gableGeo(hw * 2, roofH * (hw / half) - 0.1, 0.16);
     gz.translate(0, topY - 0.05, sz * (hw - 0.02));
@@ -923,7 +923,9 @@ export function makeTownHall(stage = 2) {
     /** The tower's roof (tiles, gables, ridge, spike); hide it for the open-topped build phase. */
     const roof = new THREE.Group();
     roof.name = 'town-hall-roof';
-    hb.roof.build(roof);
+    // the ref's cobalt tiles are drawn with dark navy outlines
+    const tileEdge = new THREE.LineBasicMaterial({ color: 0x14287a, transparent: true, opacity: 0.75 });
+    for (const m of hb.roof.build(roof)) if (m.material === teamMat) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), tileEdge));
     body.add(roof);
     g.userData.roof = roof;
     const la = lantern();
