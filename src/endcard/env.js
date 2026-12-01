@@ -817,7 +817,7 @@ function buildLog() {
     new THREE.MeshBasicMaterial({ vertexColors: true })
   );
   group.add(rock);
-  group.position.set(-3.1, 0.25, 13.1);
+  group.position.set(-2.45, 0.12, 13.55);
   group.rotation.y = 1.0;
   group.rotation.z = 0.04;
   return group;
@@ -994,6 +994,7 @@ export function buildEnvironment(scene) {
   return {
     update(t) {
       baseTufts.visible = t * 30 > 1454.5;
+      log.visible = t * 30 >= 1455;
       for (const [m, ph] of trees.sway) {
         m.rotation.z = Math.sin(t * 1.3 + ph) * 0.012;
         m.rotation.x = Math.sin(t * 0.9 + ph * 2) * 0.008;

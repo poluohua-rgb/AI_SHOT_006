@@ -273,7 +273,7 @@ export function drawHelp(ctx, x, y, rot = 0, s = 1, alpha = 1) {
   ctx.fillStyle = '#e31b23';
   ctx.strokeStyle = '#7a0a10';
   ctx.lineWidth = 1.5;
-  for (const [sx, sy, a, len] of [[-58, 14, 1.0, 46], [-30, 24, 0.55, 40], [34, 24, -0.6, 40], [60, 12, -1.05, 46]]) {
+  for (const [sx, sy, a, len] of [[-48, 16, 0.85, 38], [4, 26, 0.05, 34], [52, 14, -0.9, 38]]) {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(a);
@@ -287,15 +287,12 @@ export function drawHelp(ctx, x, y, rot = 0, s = 1, alpha = 1) {
     ctx.restore();
   }
   ctx.rotate(rot);
-  ctx.font = '900 46px "Noto Sans SC", sans-serif';
+  ctx.font = '900 36px "Noto Sans SC", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 9;
-  ctx.strokeStyle = '#ffffff';
-  ctx.strokeText('救命!', 0, 0);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#8f0d14';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#4a0508';
   ctx.strokeText('救命!', 0, 0);
   ctx.fillStyle = '#e31b23';
   ctx.fillText('救命!', 0, 0);

@@ -24,6 +24,7 @@ renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
 
 /** Each segment is { update(t), render(renderer), drawOverlay(ctx, t) } and is a pure function of the clip time. */
 const segments = [

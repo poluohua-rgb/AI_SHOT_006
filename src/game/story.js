@@ -184,6 +184,7 @@ const RED_FIGHT = [[9.0, -6.3], [10.6, -9.4], [9.3, -5.3], [10.6, -10.4], [8.9, 
 const RED_LOITER = [[8.0, -9.9], [8.6, -9.3], [13.3, -9.5], [13.9, -8.9], [8.3, -10.6], [13.2, -10.3], [14.3, -9.9], [9.0, -10.2]];
 const RED_HOLD = [[21.3, -15.5], [21.9, -14.6], [21.2, -14.0], [22.5, -15.9], [20.3, -13.3], [22.7, -15.0], [21.9, -13.7], [23.1, -16.3]];
 function redPos(i, f) {
+  f += 8;
   if (f < 1068 + i) {
     const p = lin(f - i * 1.6, RED_ROUTE);
     const o = RED_OFF[i];
@@ -246,13 +247,13 @@ const WALLS = [
   [[1100, 7.2, -9.8], [1160, 7.3, -9.9], [1190, 9.6, -10.7], [1200, 12.0, -11.4], [1210, 14.6, -12.2], [1220, 17.2, -13.0], [1228, 18.8, -13.5], [1400, 18.8, -13.5]],
   [[1100, 12.6, -9.2], [1160, 12.8, -9.4], [1190, 12.9, -10.4], [1200, 14.2, -11.6], [1210, 16.6, -13.0], [1220, 19.2, -14.2], [1228, 20.6, -14.8], [1400, 20.6, -14.8]],
 ];
-const WALL_BREAK = [1240, 1246];
+const WALL_BREAK = [1232, 1238];
 
 // --- crocodile: [f, x, z, heading in degrees (180 = up the screen, 360 = toward the camera)]
 const CROC_KEYS = [
   [0, -2.8, -13.0, 206], [36, -2.6, -12.8, 206], [44, -2.7, -12.4, 212], [60, -2.6, -12.8, 210], [84, -2.5, -15.0, 197], [112, -2.6, -15.0, 197],
-  [120, -3.0, -13.6, 192], [128, -3.3, -12.4, 188], [134, -3.2, -12.8, 190], [142, -2.8, -14.4, 195], [152, -2.5, -15.0, 197],
-  [214, -2.5, -15.0, 197], [224, -3.0, -13.8, 190], [238, -3.3, -13.2, 185], [286, -3.3, -13.2, 185], [292, -4.0, -14.8, 215],
+  [120, -4.2, -10.5, 200], [128, -5.4, -8.6, 210], [135, -5.8, -7.6, 200], [142, -4.6, -9.8, 190], [152, -2.5, -15.0, 197],
+  [214, -2.5, -15.0, 197], [222, -5.2, -8.8, 205], [228, -5.6, -7.8, 198], [236, -4.4, -10.2, 188], [286, -3.3, -13.2, 185], [292, -4.0, -14.8, 215],
   [296, -5.3, -16.4, 255], [300, -7.4, -17.9, 300], [305, -7.4, -18.2, 345], [310, -6.4, -17.7, 364], [314, -6.2, -17.5, 366],
   [319, -6.9, -14.5, 378], [323, -7.0, -14.9, 380], [327, -6.6, -15.2, 384], [331, -6.2, -14.6, 384], [335, -6.2, -14.3, 382],
   [342, -6.0, -16.7, 358], [350, -5.0, -17.0, 362], [357, -3.7, -15.7, 364], [362, -4.2, -16.2, 362], [368, -4.6, -16.5, 360],
@@ -272,7 +273,7 @@ const CROC_TAIL = [
   [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.4], [49, 1.0], [53, 0.9], [62, 0.1], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
   [226, -0.3], [229, 1.0], [236, 0.9], [286, 0.85], [293, 0.0], [300, -0.5], [312, 0], [430, 0],
 ];
-const CROC_FLASH = [[374, 381], [386, 393], [394, 401], [409, 416]];
+const CROC_FLASH = [[375, 377], [387, 390], [395, 397], [410, 412]];
 const CROC_GONE = 428;
 // Bolt frames are one ahead of the brightness spike measured in the reference (375, 387, 395, 410).
 const crocHits = [374, 386, 394, 409];
@@ -323,6 +324,7 @@ export function createStory({ scene, camera, fence }) {
   const hall1 = add(B.makeTownHall(1), ...POS.townHall, 0, S * 0.9);
   hall1.scale.y = S * 0.74;
   const hall2 = add(B.makeTownHall(2), POS.townHall[0] + 0.2, POS.townHall[1] + 0.7);
+  const roofClip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 4.6);
   const campB1 = add(B.makeBarracks('red'), ...POS.campBarracks1, 0, 0.7);
   const campB2 = add(B.makeBarracks('red'), ...POS.campBarracks2, 0, 0.7);
   const campHall = add(B.makeEnemyHall('red'), ...POS.campHall, 0, 1.0);
@@ -409,7 +411,7 @@ export function createStory({ scene, camera, fence }) {
     // tower pad -> tower
     towerPad.visible = f >= 303 && f < 346;
     if (towerPad.visible) {
-      towerPad.userData.set({ cost: Math.round(lin1(f, [[324, 20], [338, 0]])), progress: lin1(f, [[324, 0], [339, 1]]) });
+      towerPad.userData.set({ cost: Math.round(lin1(f, [[324, 20], [330, 14], [338, 0]])), progress: lin1(f, [[324, 0], [339, 1]]) });
       towerPad.scale.setScalar(0.95 * easeOutBack(seg(f, 303, 308)));
     }
     tower.visible = f >= 345;
@@ -422,7 +424,7 @@ export function createStory({ scene, camera, fence }) {
     plankPile.visible = f >= 780;
     plankPile.userData.setCount(lin1(f, [[780, 0], [790, 3], [805, 8], [819, 14], [850, 3], [862, 8], [886, 12], [960, 40], [1016, 60], [1094, 60], [1104, 26], [1349, 26], [1360, 18], [1400, 18]]));
 
-    swordPad.visible = f >= 964 && f < 1185;
+    swordPad.visible = f >= 964 && f < 1182;
     if (swordPad.visible) {
       swordPad.userData.set({ cost: Math.round(lin1(f, [[1161, 50], [1177, 0]])), progress: lin1(f, [[1155, 0], [1157, 0.04], [1161, 0.06], [1178, 1]]) });
     }
@@ -430,10 +432,10 @@ export function createStory({ scene, camera, fence }) {
     coinStacks.visible = f >= 986;
     coinStacks.userData.setCount(lin1(f, [[986, 0], [992, 2], [1002, 5], [1012, 8], [1098, 26], [1121, 34], [1151, 30], [1196, 34], [1340, 60], [1346, 118], [1400, 120]]));
 
-    barracks.visible = f >= 1187;
+    barracks.visible = f >= 1183;
     if (barracks.visible) {
-      const k = easeOutBack(seg(f, 1187, 1195), 2.0);
-      barracks.scale.set(BS * (0.75 + 0.25 * k), BS * k, BS * (0.75 + 0.25 * k));
+      const k = easeOutBack(seg(f, 1183, 1185), 1.6);
+      barracks.scale.set(BS * (0.85 + 0.15 * k), BS * k, BS * (0.85 + 0.15 * k));
     }
 
     hall1.visible = f >= 1338 && f < 1352;
@@ -443,13 +445,19 @@ export function createStory({ scene, camera, fence }) {
     }
     hall2.visible = f >= 1352;
     if (hall2.visible) {
-      const k = lin1(f, [[1352, 0.4], [1354, 0.9], [1356, 1.02], [1364, 1.04], [1372, 1]]);
+      const k = lin1(f, [[1352, 0.78], [1356, 0.96], [1362, 1.02], [1368, 1]]);
       hall2.scale.set(S, S * 0.92 * k, S);
     }
-    // White construction read: the reference building is an untextured white shell, then colour returns.
-    const hallFlash = f >= 1352 && f < 1368 ? (f < 1362 ? 1 : 1 - (f - 1362) / 6) : 0;
+    // Open stone shell until the blue roof drops in at frame 1368.
+    const openRoof = f >= 1352 && f < 1368;
+    roofClip.constant = 4.55 * hall2.scale.y;
+    hall2.traverse((m) => {
+      if (!m.material) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      for (const mat of mats) mat.clippingPlanes = openRoof ? [roofClip] : null;
+    });
     paintWhite(hall1, f >= 1348 && f < 1352 ? 1 : 0);
-    paintWhite(hall2, hallFlash);
+    paintWhite(hall2, 0);
 
     setCampTeam(0, campB1, f >= 1297 ? 'blue' : 'red');
     setCampTeam(1, campB2, f >= 1297 ? 'blue' : 'red');
@@ -461,7 +469,7 @@ export function createStory({ scene, camera, fence }) {
       b.position.set(p[0], 0, p[1]);
     });
     debris.forEach((d, i) => {
-      d.visible = f >= 1242 + i * 2;
+      d.visible = f >= 1234 + i * 2;
     });
   }
 
@@ -470,6 +478,7 @@ export function createStory({ scene, camera, fence }) {
     const yaw = headingOf(kingPos, kingFace, f);
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
+    king.visible = f >= 86;
     place(king, p[0], p[1], yaw);
     if (kingPushing(f)) king.userData.pose('push', t);
     else if (water) king.userData.pose('swim', t);
@@ -597,11 +606,11 @@ export function createStory({ scene, camera, fence }) {
 
   function updateSoldiers(f, t) {
     reds.forEach((r, i) => {
-      r.visible = f >= 1006 && f < RED_DEATH[i];
+      r.visible = f >= 998 && f < RED_DEATH[i] - 8;
       if (!r.visible) return;
       const pf = (ff) => redPos(i, ff);
       const p = pf(f);
-      const fighting = f >= 1076 + i && f < 1098;
+      const fighting = f >= 1068 + i && f < 1090;
       const face = fighting ? (i % 2 ? w2Pos(1072) : w1Pos(1078)) : f > 1200 ? [15, -11.5] : [p[0] - 1, p[1] + 0.6];
       const yaw = headingOf(pf, () => face, f, 2);
       place(r, p[0], p[1], yaw);
@@ -610,17 +619,17 @@ export function createStory({ scene, camera, fence }) {
     });
     blues.forEach((b, i) => {
       const sp0 = BLUE_SPAWN(i);
-      b.visible = f >= sp0 && f < (i < 4 ? 1295 + i * 0.7 : 1327 + (i - 4) * 0.6);
+      b.visible = f >= sp0 - 14 && f < (i < 4 ? 1281 + i * 0.7 : 1313 + (i - 4) * 0.6);
       if (!b.visible) return;
-      const pf = (ff) => bluePos(i, ff);
+      const pf = (ff) => bluePos(i, ff + 14);
       const p = pf(f);
-      const attacking = (f >= 1268 + i && f < 1297 && i < 4) || (f >= 1327 && f < 1336);
+      const attacking = (f >= 1262 + i && f < 1291 && i < 4) || (f >= 1321 && f < 1330);
       const face = f < 1230 ? [16, -12] : i < 2 && f < 1306 ? POS.campBarracks1 : i < 4 && f < 1306 ? POS.campBarracks2 : POS.campHall;
       const yaw = headingOf(pf, () => face, f, 2);
       place(b, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
       b.userData.pose(sp > 0.5 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
-      b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0, sp0 + 5)));
+      b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0 - 14, sp0 - 9)));
     });
   }
 
@@ -664,7 +673,7 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // croc burst
-    if (f >= 428 && f < 476) {
+    if (f >= 424 && f < 476) {
       BURST.forEach((c, i) => {
         const o = coinPool[ci++];
         if (!o) return;
@@ -673,7 +682,7 @@ export function createStory({ scene, camera, fence }) {
         let y;
         let z;
         if (f < c.land) {
-          const u = seg(f, 428, c.land);
+          const u = seg(f, 424, c.land);
           x = lerp(-4.2, c.x, u);
           z = lerp(-17.8, c.z, u);
           y = 0.6 + c.h * 4 * u * (1 - u);
@@ -812,16 +821,16 @@ export function createStory({ scene, camera, fence }) {
       const p = project(hubP[0] - 1.9, 1.6, hubP[1] + 0.6);
       FX.drawNotes(ctx, p.x, p.y, t, clamp((34 - f) / 5));
     }
-    if (f >= 26 && f < 42) {
+    if (f >= 29 && f < 40) {
       const p = project(hubP[0] - 0.2, 2.4, hubP[1] - 0.3);
-      FX.drawRays(ctx, p.x, p.y, 1.25 * zk * easeOutBack(seg(f, 26, 31)), clamp((42 - f) / 3));
+      FX.drawRays(ctx, p.x, p.y, 1.25 * zk * easeOutBack(seg(f, 29, 33)), clamp((40 - f) / 3));
     }
-    for (const [f0, wx, wz] of [[47, hub1At(47).pos[0] + 1.6, hub1At(47).pos[1] + 0.2], [228, hubP[0] + 1.5, hubP[1] + 0.3]]) {
+    for (const [f0, wx, wz] of [[47, hub1At(47).pos[0] + 1.6, hub1At(47).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
       if (f >= f0 && f < f0 + 9) {
         const p = project(wx, 1.0, wz);
         const u = (f - f0) / 9;
-        const big = f0 === 47;
-        FX.drawImpact(ctx, p.x, p.y, (big ? 118 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4);
+        const big = f0 !== 228;
+        FX.drawImpact(ctx, p.x, p.y, (f0 === 47 ? 118 : big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4);
         if (big) {
           FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.5), 2);
           for (let i = 0; i < 7; i++) {
@@ -861,17 +870,17 @@ export function createStory({ scene, camera, fence }) {
       ctx.restore();
     }
     // -- alerts above the king
-    for (const [a, b] of [[76, 89], [478, 489]]) {
+    for (const [a, b] of [[73, 86], [478, 489]]) {
       if (f >= a && f < b) FX.drawAlert(ctx, kingHead.x - 4, kingHead.y - 46, 1.9 * easeOutBack(seg(f, a, a + 4)), clamp((b - f) / 2));
     }
-    if (f >= 227 && f < 241) {
+    if (f >= 227 && f < 239) {
       const p = project(hubP[0] - 0.6, 3.0, hubP[1]);
-      FX.drawAlert(ctx, p.x, p.y - 10, 1.9 * easeOutBack(seg(f, 227, 231)), clamp((241 - f) / 2));
+      FX.drawAlert(ctx, p.x, p.y - 10, 1.9 * easeOutBack(seg(f, 227, 231)), clamp((239 - f) / 2));
     }
     // -- handshake and the villager turning into a helper
-    if (f >= 164 && f < 204) {
+    if (f >= 167 && f < 204) {
       const p = project(-5.9, 3.6, -4.6);
-      FX.drawHandshake(ctx, p.x, p.y, 1.65 * easeOutBack(seg(f, 164, 170)), clamp((204 - f) / 5));
+      FX.drawHandshake(ctx, p.x, p.y, 1.65 * easeOutBack(seg(f, 167, 171)), clamp((204 - f) / 5));
     }
     if (f >= 176 && f < 192) {
       const p = project(-6.1, 0.9, -4.2);
@@ -884,7 +893,7 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- king's mood bubbles
     const moods = [
-      [244, 293, 'strain', 38], [303, 325, 'happy', 38], [416, 453, 'laugh', 40], [976, 1005, 'relief', 47], [1006, 1017, 'scared', 47],
+      [244, 293, 'strain', 38], [303, 325, 'happy', 38], [415, 438, 'laugh', 40], [976, 1005, 'relief', 47], [1006, 1017, 'scared', 47],
       [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
@@ -907,13 +916,13 @@ export function createStory({ scene, camera, fence }) {
       FX.drawHealthBar(ctx, p.x, p.y, hp, lag);
     }
     for (const hit of crocHits) {
-      if (f >= hit && f < hit + 4) {
+      if (f >= hit && f < hit + 3) {
         const s = crocState(f);
         const deck = tower.userData.swivel;
         const a = project(POS.tower[0] + deck.x * TS, deck.y * TS + 0.4, POS.tower[1] + deck.z * TS);
         const a2 = project(kp[0], 1.6, kp[1]);
         const b = project(s.x + 0.3, 1.2, s.z + 3.6);
-        const u = (f - hit) / 4;
+        const u = (f - hit) / 3;
         ctx.save();
         ctx.strokeStyle = 'rgba(255,255,255,0.95)';
         ctx.lineCap = 'round';
@@ -925,7 +934,17 @@ export function createStory({ scene, camera, fence }) {
           ctx.stroke();
         }
         ctx.restore();
-        if (u > 0.5) FX.drawImpact(ctx, b.x, b.y, 26, 0.9, f);
+        if (u > 0.35) {
+          FX.drawImpact(ctx, b.x, b.y, 52, 0.95, f);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(88, 64, 210, 0.75)';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 22 + u * 54, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          FX.drawSplash(ctx, b.x, b.y + 10, u, 0.8, 4);
+        }
       }
     }
     // croc bursts into coins
@@ -986,11 +1005,11 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
-    if (f >= 1186 && f < 1197) {
+    if (f >= 1183 && f < 1188) {
       const p = project(POS.barracks[0], 1.8, POS.barracks[1]);
-      FX.drawGlow(ctx, p.x, p.y, 210, clamp(1 - (f - 1186) / 9) * 0.9);
+      FX.drawGlow(ctx, p.x, p.y, 70, clamp(1 - (f - 1183) / 5) * 0.35);
     }
-    puffs(ctx, f, 1188, POS.barracks[0], 0.3, POS.barracks[1], 12, 4.2, 22, 18, 5);
+    puffs(ctx, f, 1184, POS.barracks[0], 0.3, POS.barracks[1], 8, 2.2, 16, 10, 5);
     for (let i = 0; i < BLUE_N; i++) {
       const sp = BLUE_SPAWN(i);
       puffs(ctx, f, sp, 6.9, 0.4, -3.6, 3, 0.9, 12, 8, 20 + i);

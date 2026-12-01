@@ -158,19 +158,19 @@ export const hub3 = hubTrack(lobeCPath, [
   [898, 12.75, -1.75], [904, 12.8, -1.5], [910, 13.9, 2.9], [922, 14.25, 6.4], [934, 11.3, 11.05], [946, 8.0, 11.75], [958, 4.3, 10.1],
   [963, 3.2, 7.9],
 ]);
-export const hubUp = hubTrack(corrUpPath, [[1012, 22.6, -19.4], [1022, 19.5, -17.3], [1030, 16.3, -15.15], [1038, 13.75, -13.45]]);
-export const hubLow = hubTrack(corrLowPath, [[1012, 25.4, -14.95], [1022, 20.8, -12.0], [1030, 17.9, -9.9], [1040, 16.5, -8.8], [1045, 16.1, -8.55]]);
+export const hubUp = hubTrack(corrUpPath, [[1000, 22.6, -19.4], [1010, 19.5, -17.3], [1018, 16.3, -15.15], [1026, 13.75, -13.45]]);
+export const hubLow = hubTrack(corrLowPath, [[1000, 25.4, -14.95], [1010, 20.8, -12.0], [1018, 17.9, -9.9], [1028, 16.5, -8.8], [1033, 16.1, -8.55]]);
 
 // Key moments
 export const F = {
   ringClosed: 297,
   sandA: 301,
   gapB: 586,
-  sandB: 685,
+  sandB: 681,
   gapC: 878,
-  sandC: 964,
-  corridorOpen: 1044,
-  sandD: 1046,
+  sandC: 960,
+  corridorOpen: 1032,
+  sandD: 1034,
 };
 
 function resample(path, from = 0, to = path.total) {
@@ -236,7 +236,7 @@ function buildPosts() {
     else if (p.s >= sJoinB + 0.1 && p.s < sJoinC - 0.2) o.off = F.sandC;
     // bitten posts on the top-left arc
     if (p.z < -9 && deg > 216) {
-      if (p.x > -6.6 && p.x <= -4.25) Object.assign(o, { broken: p.x < -5.5 ? 322 : 335, hl: p.x < -5.5 ? [313, 337] : [328, 337] });
+      if (p.x > -6.6 && p.x <= -4.25) Object.assign(o, { broken: p.x < -5.5 ? 326 : 335, hl: p.x < -5.5 ? [324, 337] : [330, 337] });
       else if (p.x > -4.25 && p.x <= -2.4) Object.assign(o, { broken: 362, hl: [351, 366] });
       else if (p.x > -2.4 && p.x <= -1.15) Object.assign(o, { broken: 402, hl: [391, 404] });
     }
@@ -254,7 +254,7 @@ function buildPosts() {
   const sGapC0 = lobeBPath.sOf(12.55, -2.15);
   const sGapC1 = lobeBPath.sOf(11.1, -1.25);
   for (const p of resample(lobeBPath, 0.35, lobeBPath.total)) {
-    const o = { on: p.s < hub2.s0 - 0.6 ? 611 : hub2.frameAt(Math.min(lobeBPath.total, p.s + 1.25)) };
+    const o = { on: p.s < hub2.s0 + 0.4 ? 611 : hub2.frameAt(Math.min(lobeBPath.total, p.s - 0.2)) };
     if (p.s > sNotch0 && p.s < sNotch1) o.off = F.corridorOpen;
     else if (p.s > sGapC0 && p.s <= sGapC1) o.off = F.gapC;
     else if (p.s > sGapC1) o.off = F.sandC;
@@ -263,7 +263,7 @@ function buildPosts() {
 
   // --- lobe C
   for (const p of resample(lobeCPath, 0, lobeCPath.total)) {
-    add(p, { on: p.s < hub3.s0 - 0.6 ? 897 : hub3.frameAt(Math.min(lobeCPath.total, p.s + 1.25)) });
+    add(p, { on: p.s < hub3.s0 + 0.4 ? 897 : hub3.frameAt(Math.min(lobeCPath.total, p.s - 0.2)) });
   }
 
   // --- raiders' camp ring (red band), open toward the corridor
@@ -278,10 +278,10 @@ function buildPosts() {
   }
   // --- corridor walls
   for (const p of resample(corrUpPath, 0, corrUpPath.total)) {
-    add(p, { on: p.s < hubUp.s0 + 0.1 ? 1011 : hubUp.frameAt(Math.min(corrUpPath.total, p.s + 1.0)) });
+    add(p, { on: p.s < hubUp.s0 + 0.1 ? 999 : hubUp.frameAt(Math.min(corrUpPath.total, p.s + 0.15)) });
   }
   for (const p of resample(corrLowPath, 0, corrLowPath.total)) {
-    add(p, { on: p.s < 0.1 ? 1011 : hubLow.frameAt(Math.min(corrLowPath.total, p.s + 1.0)), band: p.s < 1.2 ? 1 : 0 });
+    add(p, { on: p.s < 0.1 ? 999 : hubLow.frameAt(Math.min(corrLowPath.total, p.s + 0.15)), band: p.s < 1.2 ? 1 : 0 });
   }
   return posts;
 }
@@ -362,7 +362,7 @@ function corridorSand() {
     const u1 = (k + 1) / N + 0.004;
     const sU = 0.6 + (corrUpPath.total - 0.6) * u1;
     const sL = corrLowPath.total * u1;
-    const on = Math.max(hubUp.frameAt(Math.min(corrUpPath.total, sU + 0.8)), hubLow.frameAt(Math.min(corrLowPath.total, sL + 0.8)));
+    const on = Math.max(hubUp.frameAt(Math.min(corrUpPath.total, sU + 0.15)), hubLow.frameAt(Math.min(corrLowPath.total, sL + 0.15)));
     out.push({ id: `D${k}`, on: k === 0 ? 1011 : on, poly: [up(u0), up(u1), low(u1), low(u0)] });
   }
   out.push({ id: 'D', on: F.sandD, poly: [[13.75, -13.45], [13.2, -13.3], [14.0, -10.5], [15.4, -8.1], [16.1, -8.55]] });
