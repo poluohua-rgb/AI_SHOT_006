@@ -114,12 +114,15 @@ export function scheduleMusic(k) {
     k.reed(beatTime(b), { f: note, dur: len * BEAT * (len >= 1 ? 0.96 : 0.9), gain: 0.085 * L, pan: -0.15 });
   }
   k.reed(beatTime(82), { f: 'E5', dur: BEAT, gain: 0.05 * L, pan: 0.2 });
-  // The tune stops near 47.1 s. The reference keeps a quiet low-mid bed through the
-  // breath before the title line (48-51 s was about 10 dB down, and 50.9-51.3 s about 7 dB).
-  for (const [f, g] of [[165, 0.016], [220, 0.012], [330, 0.008]]) {
-    k.tone(47.35, { f, dur: 3.15, gain: g, type: 'sine', bus: 'music', a: 0.35, hold: 1.8, curve: 2.2, pan: f < 200 ? -0.2 : 0.25 });
+  // The tune stops near 47.1 s. A bed that started at 47.35 made 47.5-48.3 s about
+  // 7-10 dB hot, so this one waits until the night air has settled. It underpins the
+  // blocks (48-51 s low-mid) and then gets out of the way before the title.
+  for (const [f, g] of [[165, 0.0055], [247, 0.004], [330, 0.0028]]) {
+    k.tone(48.55, { f, dur: 1.85, gain: g, type: 'sine', bus: 'music', a: 0.18, hold: 1.15, curve: 2.6, pan: f < 200 ? -0.25 : 0.3 });
   }
-  k.noise(47.35, { dur: 3.1, gain: 0.006, type: 'bandpass', f: 480, q: 0.6, a: 0.4, hold: 1.7, curve: 2.2, bus: 'music' });
-  // The breath just before the title is still a few dB under the reference, which is quiet but not empty.
-  k.noise(50.55, { dur: 0.8, gain: 0.0035, type: 'bandpass', f: 420, q: 0.5, a: 0.08, hold: 0.45, curve: 2.4, bus: 'music' });
+  k.noise(48.6, { dur: 1.7, gain: 0.0032, type: 'bandpass', f: 640, q: 0.55, a: 0.15, hold: 1.0, curve: 2.4, bus: 'music' });
+  // 50.75-50.95 was a few dB hot and 51.00-51.25 was a hole (the reference is already
+  // near -48 dB there, just not empty). A short quiet hiss bridges into the voice.
+  k.noise(49.02, { dur: 0.18, gain: 0.2, type: 'bandpass', f: 520, q: 0.7, a: 0.015, hold: 0.1, curve: 2.8, bus: 'music' });
+  k.noise(51.02, { dur: 0.22, gain: 0.013, type: 'lowpass', f: 900, a: 0.03, hold: 0.08, curve: 4.5, bus: 'music' });
 }

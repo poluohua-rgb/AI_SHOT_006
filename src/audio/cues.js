@@ -161,8 +161,8 @@ export const CUES = [
   [46.25, 'impact', { g: 0.4, spray: 0 }],
   [46.75, 'nightChime', { g: 1.5 }],
   [47.0, 'crickets', { dur: 1.6, g: 1.0 }],
-  [47.44, 'owl', { dur: 0.13, g: 0.35 }],
-  [47.8, 'owl', { dur: 0.3, g: 0.5 }],
+  [47.44, 'owl', { dur: 0.13, g: 0.26 }],
+  [47.8, 'owl', { dur: 0.3, g: 0.22 }],
 
   // --- 48.51 s end card: hammer blow, castle pieces drop, wordless announcer babble (two 4-syllable phrases) ---
   [48.445, 'block', { g: 0.1, f: 180 }],
@@ -171,7 +171,7 @@ export const CUES = [
   [49.26, 'clatter', { dur: 0.76, g: 0.15, seed: 10 }],
   [50.0, 'clatter', { dur: 0.92, g: 0.15, seed: 11 }],
   [48.7, 'block', { g: 0.17 }],
-  [48.85, 'block', { g: 0.17, f: 150 }],
+  [48.85, 'block', { g: 0.42, f: 150 }],
   [49.0, 'block', { g: 0.15 }],
   [49.27, 'block', { g: 0.42 }],
   [49.37, 'block', { g: 0.4, f: 160 }],

@@ -206,9 +206,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const delL = ctx.createDelay(0.05);
   delL.delayTime.value = 0.019;
   const sideR = ctx.createGain();
-  sideR.gain.value = 0.32;
+  sideR.gain.value = 0.345;
   const sideL = ctx.createGain();
-  sideL.gain.value = 0.24;
+  sideL.gain.value = 0.26;
   makeup.connect(dryL).connect(wide, 0, 0);
   makeup.connect(dryR).connect(wide, 0, 1);
   makeup.connect(delR).connect(sideR).connect(wide, 0, 1);
