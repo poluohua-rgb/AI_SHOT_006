@@ -37,7 +37,7 @@ function masonryTexture(seed) {
           const t = 0.84 + rng() * 0.22;
           const c = (v) => Math.round(Math.min(255, v * t));
           for (const bx of x + bw > w ? [x, x - w] : [x]) {
-            g.fillStyle = `rgb(${c(250)},${c(244)},${c(242)})`;
+            g.fillStyle = `rgb(${c(250)},${c(244)},${c(248)})`;
             g.fillRect(bx + 1.5, r * rh + 1.5, bw - 3, rh - 3);
             const sh = g.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
             sh.addColorStop(0, 'rgba(255,255,255,0.22)');
@@ -172,9 +172,9 @@ export function buildCastle() {
   const tiles = tileTexture();
   const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const M = {
-    light: L('#d0c5c1', { map: stoneMap }),
+    light: L('#dad0d0', { map: stoneMap }),
     cap: L('#d8cfca'),
-    wall: L('#b0a8a8', { map: stoneMap }),
+    wall: L('#b8b0b3', { map: stoneMap }),
     fascia: L('#ada6a7'),
     dark: L('#918383', { map: stoneMap }),
     arch: L('#84787b'),
