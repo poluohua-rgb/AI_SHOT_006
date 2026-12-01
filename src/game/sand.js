@@ -41,7 +41,7 @@ function mottleTexture() {
 }
 
 /** Far sand turns darker and bluer (ref top-of-frame sand vs ours: about -20, -15, +15). Tint is linear-space, keyed on depth / look-at distance. */
-const hazeUniforms = { uDist: { value: 30 }, uHaze: { value: new THREE.Vector3(0.81, 0.81, 1.33) }, uHazeRange: { value: new THREE.Vector2(0.98, 1.18) }, uHazeK: { value: 1 } };
+const hazeUniforms = { uDist: { value: 30 }, uHaze: { value: new THREE.Vector3(0.81, 0.81, 1.33) }, uHazeRange: { value: new THREE.Vector2(0.98, 1.18) }, uHazeK: { value: 1 }, uSandTint: { value: new THREE.Vector3(1, 1, 1) } };
 function addDepthHaze(material) {
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, hazeUniforms);
@@ -49,8 +49,8 @@ function addDepthHaze(material) {
       .replace('#include <common>', '#include <common>\nvarying float vSandDepth;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvSandDepth = -mvPosition.z;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vSandDepth;\nuniform float uDist;\nuniform vec3 uHaze;\nuniform vec2 uHazeRange;\nuniform float uHazeK;')
-      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(1.0), uHaze, uHazeK * smoothstep(uHazeRange.x, uHazeRange.y, vSandDepth / uDist));\n#include <opaque_fragment>');
+      .replace('#include <common>', '#include <common>\nvarying float vSandDepth;\nuniform float uDist;\nuniform vec3 uHaze;\nuniform vec2 uHazeRange;\nuniform float uHazeK;\nuniform vec3 uSandTint;')
+      .replace('#include <opaque_fragment>', 'outgoingLight *= uSandTint * mix(vec3(1.0), uHaze, uHazeK * smoothstep(uHazeRange.x, uHazeRange.y, vSandDepth / uDist));\n#include <opaque_fragment>');
   };
   return material;
 }
@@ -73,6 +73,9 @@ export function createSand() {
     if (dist) hazeUniforms.uDist.value = dist;
     // the far sand already matches the reference in the f=900-1150 shots
     hazeUniforms.uHazeK.value = 1 - clamp((f - 880) / 20, 0, 1) + clamp((f - 1150) / 20, 0, 1);
+    // sand is a touch darker in the reference's late wide shots (ours +6..+11 on all channels from f=1260)
+    const k = clamp((f - 1250) / 15, 0, 1);
+    hazeUniforms.uSandTint.value.set(1 - 0.08 * k, 1 - 0.08 * k, 1 - 0.07 * k);
     for (const it of items) {
       const a = it.region.on < 0 ? 1 : clamp((f - it.region.on) / 5, 0, 1);
       it.base.visible = a > 0;
