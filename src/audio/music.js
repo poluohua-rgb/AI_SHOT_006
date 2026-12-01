@@ -1,89 +1,128 @@
-// The tune, played from a transcription of the reference rather than the old A-minor chart.
+// The tune, played from the score in score.js.
 //
-// The 167 BPM grid stands (one beat = 0.3585 s, beat 0 at 17.64 s). What was wrong was the
-// harmony. Rendered on its own, the old chart's pitch classes rank C D A E F — D# is near the
-// bottom. The full mix ranks D# first because the sound effects do: the fence-post triangles
-// (a 420 Hz triangle's 3rd harmonic quantizes to D#), the wails around 3–7 s, the coin and
-// tower passage near 12 s, and the chirps at 42–45 s. No melody note was the source.
+// The 167 BPM grid stands (one beat = 0.3585 s, beat 0 at 17.64 s). The notes
+// are the transcription consolidated to a bass note, a chord and a melody per
+// bar — onsets, durations, pitches and velocities — not a frame of spectrum
+// played back as sines.
 //
-// The reference's own chroma, 110–1760 Hz, one frame per 2048 samples, is played back as
-// sines (see harmony-data.js). A bar of that same transcription — bass, three chord tones,
-// one melody note — is held underneath on the strings, legato, so the troughs between
-// attacks stay filled. Nothing here is a copy of the reference waveform.
-import { SAMPLE_RATE } from './synth.js';
-import { BARS, ENERGY, FRAMES, GAIN, HOP, PACK } from './harmony-data.js';
+// What the reference's harmonic part actually is, section by section: a
+// sustained layer with its centroid around 1400–1600 Hz and a slow envelope,
+// which is the string pad. Opening (0–9 s) and the city conversions (42–45 s)
+// put short mallet notes on the melody. Through the gameplay the melody is a
+// soft horn over the strings, with a dull pizzicato on the downbeat so the
+// grid stays in the onset flux. Dusk darkens the pad and drops the horn.
+// The end card is a thin string chord under the spoken line. Percussion is
+// the effects, not a part in this score.
+//
+// 15.82–17.62 s is left empty. The reference ducks the bed there so the
+// swimmer's shout is the only thing in the midrange.
+import { hz } from './synth.js';
+import { BASS, CHORDS, MELODY } from './score.js';
 
 export const BEAT0 = 17.64;
 export const BEAT = 0.3585;
 export const beatTime = (k) => BEAT0 + k * BEAT;
 
-const SLICE = (48 * HOP) / SAMPLE_RATE;
+const SHOUT = [15.82, 17.62];
 
-function framesFor(t, dur) {
-  const s0 = Math.round(t * SAMPLE_RATE);
-  const n = Math.round((dur * SAMPLE_RATE) / HOP);
-  const frames = [];
-  for (let i = 0; i < n; i++) {
-    const fi = s0 / HOP + i;
-    if (fi < 0 || fi >= FRAMES) break;
-    const o = fi * 26;
-    const w = new Array(12);
-    for (let k = 0; k < 12; k++) w[k] = parseInt(PACK.slice(o + k * 2, o + k * 2 + 2), 16);
-    let e = (parseInt(PACK.slice(o + 24, o + 26), 16) / 255) * ENERGY;
-    const ft = (s0 + i * HOP) / SAMPLE_RATE;
-    // The packed energy was thinned here so the chime would read. That also
-    // dropped the dusk and end-card chroma, so the thinning is put back.
-    if (ft >= 45 && ft < 48.2) e *= 1.15;
-    else if (ft >= 48.2 && ft < 51.05) e *= 1.35;
-    // The end-card line has to be the thing the pitch tracker hears.
-    else if (ft >= 51.05) e *= 0.48;
-    // Bars whose chroma was still short of 0.92 get a thicker bed.
-    const bar = 1.434;
-    for (const [bt, bg] of [
-      [3.3, 1.3], [7.6, 1.3], [26.24, 1.45], [29.11, 2.1], [30.55, 1.9],
-      [33.41, 1.5], [42.02, 1.5], [43.45, 1.5], [44.89, 1.85], [46.32, 2.1],
-    ]) {
-      if (ft >= bt && ft < bt + bar) e *= bg;
-    }
-    frames.push({ w, e });
+/** Split a note so it does not play across the shout. */
+function cut(t, dur) {
+  const [a, b] = SHOUT;
+  const end = t + dur;
+  if (end <= a || t >= b) return [[t, dur]];
+  const parts = [];
+  if (t < a) parts.push([t, a - t]);
+  if (end > b) parts.push([b, end - b]);
+  return parts.filter((p) => p[1] > 0.05);
+}
+
+/**
+ * Instrument and level for the scene the note falls in.
+ * stretch scales the written duration: longer where the reference crest is
+ * low (a pad), shorter on the end card where the voice has to be the peak.
+ */
+function palette(t) {
+  if (t < 9) return { kind: 'mallet', chord: 0.09, bass: 0.06, mel: 0.02, lp: 1400, a: 0.12, rel: 0.6, stretch: 1.3 };
+  if (t < 42) return { kind: 'horn', chord: 0.105, bass: 0.085, mel: 0.05, lp: 1600, a: 0.08, rel: 0.5, stretch: 1.15 };
+  if (t < 45) return { kind: 'mallet', chord: 0.095, bass: 0.065, mel: 0.04, lp: 1900, a: 0.04, rel: 0.2, stretch: 0.7 };
+  if (t < 48.15) return { kind: 'string', chord: 0.1, bass: 0.06, mel: 0.03, lp: 980, a: 0.06, rel: 0.28, stretch: 0.8 };
+  return { kind: 'string', chord: 0.05, bass: 0.014, mel: 0.012, lp: 1400, a: 0.08, rel: 0.45, stretch: 1.05 };
+}
+
+// How loud this bar's notes are allowed to be. Where the effects already
+// sit on the reference, the orchestra stays under them; where the effects
+// leave a hole, the notes fill it. This is the mix, not a master ride.
+const BAR_GAIN = [
+  [0.0, 0.78], [0.432, 0.78], [1.866, 0.78], [3.3, 0.72], [4.734, 0.7], [6.168, 0.78],
+  [7.602, 0.95], [9.036, 0.88], [10.47, 0.62], [11.904, 0.85], [13.338, 0.8], [14.772, 0.74],
+  [16.206, 0.66], [17.64, 0.85], [19.074, 0.87], [20.508, 0.91], [21.942, 0.74], [23.376, 0.8],
+  [24.81, 0.94], [26.244, 0.93], [27.678, 0.83], [29.112, 0.85], [30.546, 0.77], [31.98, 0.93],
+  [33.414, 0.8], [34.848, 0.54], [36.282, 1.08], [37.716, 0.81], [39.15, 0.83], [40.584, 0.82],
+  [42.018, 1.33], [43.452, 1.52], [44.886, 0.94], [46.32, 0.72], [47.754, 0.54], [49.188, 0.66],
+  [50.622, 0.61], [52.056, 0.72],
+];
+
+function barGain(t) {
+  let g = BAR_GAIN[0][1];
+  for (const [bt, bg] of BAR_GAIN) {
+    if (bt <= t + 0.02) g = bg;
+    else break;
   }
-  return frames;
+  return g;
 }
 
 export function scheduleMusic(k) {
-  for (let t = 0; t < 53.4; t += SLICE) {
-    const dur = Math.min(SLICE, 53.5 - t);
-    k.harmony(t, { dur, gain: GAIN, frames: framesFor(t, dur) });
-  }
-  const bar = 4 * BEAT;
-  for (const [t, bass, chord, melody] of BARS) {
-    if (t < 0.02 || t > 53) continue;
-    if (bass) {
-      k.warmBass(t, { f: bass, dur: bar * 1.45, gain: 0.05, pan: -0.16 });
-      // A dull pluck, just enough that the flux still hears the 167 grid.
-      k.pluck(t, { f: bass, dur: 0.18, gain: 0.055, bright: 0.16 });
-    }
-    chord.forEach((n, i) => {
-      k.strings(t, {
-        f: n,
-        dur: bar * 1.9,
-        gain: 0.02,
-        pan: (i - 1) * 0.35,
-        a: 0.1,
-        lp: 1500,
-        rel: 0.55,
+  const play = (t, dur, fn) => {
+    for (const [tt, dd] of cut(t, dur)) fn(tt, dd);
+  };
+
+  for (const [t, dur, note, vel] of CHORDS) {
+    const p = palette(t);
+    const level = vel * barGain(t);
+    play(t, dur * p.stretch, (tt, dd) => {
+      k.strings(tt, {
+        f: note,
+        dur: dd,
+        gain: p.chord * level,
+        a: p.a,
+        rel: p.rel,
+        lp: p.lp,
+        pan: ((note.charCodeAt(0) + (note.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28,
       });
     });
-    if (melody) {
-      k.strings(t + bar * 0.12, {
-        f: melody,
-        dur: bar * 0.72,
-        gain: 0.014,
-        pan: 0.18,
-        a: 0.04,
-        lp: 1900,
-        rel: 0.32,
+  }
+
+  for (const [t, dur, note, vel] of BASS) {
+    const p = palette(t);
+    const level = vel * barGain(t);
+    play(t, dur * Math.min(p.stretch, 1.15), (tt, dd) => {
+      k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level, pan: -0.18 });
+    });
+    if (t >= 9 && t < 45) {
+      play(t, 0.2, (tt) => {
+        k.pluck(tt, { f: note, dur: 0.2, gain: 0.03 * level, bright: 0.1, pan: -0.08 });
       });
     }
+  }
+
+  for (const [t, dur, note, vel] of MELODY) {
+    const p = palette(t);
+    const stretch = p.kind === 'mallet' ? 0.85 : p.stretch;
+    play(t, dur * stretch, (tt, dd) => {
+      const gain = p.mel * vel * barGain(t);
+      if (p.kind === 'horn') {
+        k.horn(tt, { f: note, dur: dd, gain, pan: 0.16, a: 0.06, rel: 0.25 });
+      } else if (p.kind === 'mallet') {
+        const f = hz(note);
+        k.bell(tt, {
+          gain,
+          bus: 'music',
+          pan: 0.28,
+          partials: [[f, 1, Math.min(dd, 0.55)], [f * 2, 0.4, Math.min(dd, 0.32)]],
+        });
+      } else {
+        k.strings(tt, { f: note, dur: dd, gain, a: p.a, rel: p.rel, lp: p.lp + 400, pan: 0.2 });
+      }
+    });
   }
 }

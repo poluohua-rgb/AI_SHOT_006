@@ -196,23 +196,13 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   } else {
     body.connect(makeup);
   }
-  // The harmony bed joins after the clipper, so a loud sine wash is not bent
-  // into new pitch classes. The ride then puts each quarter-second back on
-  // the reference loudness; it is broadband, so it does not move the chroma.
+  // The ride is a slow tilt after the clipper, a few ramps across the whole
+  // piece and never more than 1.5 dB. Loudness comes from the arrangement.
   const post = ctx.createGain();
   const ride = ctx.createGain();
   makeup.connect(post);
   post.connect(ride);
-  // Held, not ramped: a ramp shares one window's gain with the next, and the
-  // loudness correction never quite lands.
-  const hold = (param, keys) => {
-    const first = keys.length ? keys[0][1] : 1;
-    param.setValueAtTime(first, T(Math.max(from, 0)));
-    for (const [t, val] of keys) {
-      if (t > from) param.setValueAtTime(val, Math.max(T(t), T(Math.max(from, 0)) + 0.001));
-    }
-  };
-  hold(ride.gain, RIDE);
+  glide(ride.gain, RIDE);
   // Haas on both sides. The mix measured side/mid 0.186 against the reference 0.274.
   const wide = ctx.createChannelMerger(2);
   const dryL = ctx.createGain();
@@ -239,7 +229,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
   const harmOut = ctx.createGain();
-  hold(harmOut.gain, RIDE);
+  glide(harmOut.gain, RIDE);
   harmOut.connect(air);
 
   const reverb = ctx.createConvolver();
@@ -451,13 +441,23 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       gg.gain.value = lvl;
       src.connect(gg).connect(mix);
     }
-    const body = osc('triangle', t, o.dur);
-    body.frequency.value = f0;
-    const bg = ctx.createGain();
-    // Kept very quiet. Its 3rd harmonic was landing on a different pitch class
-    // (a G# read as D#) and the pluck that used to sit here did the same.
-    bg.gain.value = 0.06;
-    body.connect(bg).connect(mix);
+    // Octave and two-octave, so the written pitch class is what the chord
+    // contributes. A triangle's 3rd harmonic was landing on a different class.
+    for (const [mult, lvl] of [[2, 0.4], [4, 0.12]]) {
+      const over = osc('sine', t, o.dur);
+      over.frequency.value = f0 * mult;
+      const og = ctx.createGain();
+      og.gain.value = lvl;
+      over.connect(og).connect(mix);
+    }
+    const bow = noiseSource(t, o.dur, 'white');
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = Math.min(1600, Math.max(500, f0 * 2));
+    bp.Q.value = 0.8;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.035;
+    bow.connect(bp).connect(ng).connect(mix);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = o.lp || 1500;
@@ -497,6 +497,38 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     output(g, { bus: 'music', pan: o.pan || 0 });
   }
 
+  /**
+   * Soft brass. Fundamental and octave carry the written pitch; a quiet saw,
+   * low-passed just above the octave, is only the buzz. { f, dur, gain, pan, a, rel }
+   */
+  function horn(t, o) {
+    if (!live(t, o.dur)) return;
+    const f0 = hz(o.f);
+    const mix = ctx.createGain();
+    for (const [mult, lvl] of [[1, 1], [2, 0.36]]) {
+      const src = osc('sine', t, o.dur);
+      src.frequency.value = f0 * mult;
+      const gg = ctx.createGain();
+      gg.gain.value = lvl;
+      src.connect(gg).connect(mix);
+    }
+    const saw = osc('sawtooth', t, o.dur);
+    saw.frequency.value = f0;
+    const sg = ctx.createGain();
+    sg.gain.value = 0.1;
+    const slp = ctx.createBiquadFilter();
+    slp.type = 'lowpass';
+    slp.frequency.value = f0 * 2.5;
+    slp.Q.value = 0.5;
+    saw.connect(sg).connect(slp).connect(mix);
+    const g = ctx.createGain();
+    const a = Math.min(o.a ?? 0.08, o.dur * 0.4);
+    const rel = Math.min(o.rel ?? 0.26, o.dur * 0.45);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.02, o.dur - rel), o.gain * 0.82], [o.dur, 0]]);
+    mix.connect(g);
+    output(g, { bus: 'music', pan: o.pan || 0 });
+  }
+
   /** Clarinet-like reed: odd harmonics, soft attack, a little delayed vibrato. { f, dur, gain, pan } */
   function reed(t, o) {
     if (!live(t, o.dur)) return;
@@ -509,7 +541,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     l.connect(lg).connect(src.frequency);
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 2600;
+    f.frequency.value = o.lp || 2600;
     f.Q.value = 0.5;
     const g = ctx.createGain();
     ramp(g.gain, t, [[0, 0], [0.03, o.gain], [Math.max(0.04, o.dur - 0.05), o.gain * 0.85], [o.dur, 0]]);
@@ -543,7 +575,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     body.type = 'lowpass';
     body.frequency.value = 900;
     const bg = ctx.createGain();
-    bg.gain.value = 0.42;
+    bg.gain.value = o.body ?? 0.42;
     src.connect(body).connect(bg).connect(sum);
     if (o.breath !== 0) {
       const n = noiseSource(t, o.dur);
@@ -718,5 +750,5 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
   }
 
-  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, voice, growl, pulses, sample, harmony, setWindow, dispose, makeup, from, startAt };
+  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, horn, voice, growl, pulses, sample, harmony, setWindow, dispose, makeup, from, startAt };
 }
