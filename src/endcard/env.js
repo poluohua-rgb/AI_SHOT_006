@@ -831,8 +831,8 @@ function barkTexture() {
 function buildLog() {
   const group = new THREE.Group();
   const barkMap = barkTexture();
-  const bark = new THREE.MeshLambertMaterial({ color: '#d4ccc4', map: barkMap });
-  const barkDark = new THREE.MeshLambertMaterial({ color: '#a8968c', map: barkMap });
+  const bark = new THREE.MeshLambertMaterial({ color: '#e8f8ff', map: barkMap });
+  const barkDark = new THREE.MeshLambertMaterial({ color: '#c4ccd0', map: barkMap });
   const cut = new THREE.MeshLambertMaterial({ color: '#b27444' });
   const L = 2.0;
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, L, 10, 5), bark);
@@ -885,8 +885,8 @@ function buildLog() {
     new THREE.MeshBasicMaterial({ vertexColors: true })
   );
   group.add(rock);
-  group.position.set(-2.45, 0.12, 13.55);
-  group.rotation.y = 0.45;
+  group.position.set(-2.9, 0.12, 13.5);
+  group.rotation.y = 0.75;
   group.rotation.z = 0.04;
   return group;
 }
