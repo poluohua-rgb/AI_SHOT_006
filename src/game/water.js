@@ -94,7 +94,7 @@ const LATE = new THREE.Vector3(1.27, 0.94, 1.0);
 const NEAR = new THREE.Vector3(1.21, 0.94, 0.89);
 const FAR = new THREE.Vector3(0.92, 1.13, 1.06);
 const RING = new THREE.Vector3(1.16, 0.93, 0.91);
-const NEAR_LOBE = new THREE.Vector3(0.96, 0.92, 0.97);
+const NEAR_LOBE = new THREE.Vector3(0.92, 0.86, 0.96);
 const OPEN_NEAR = new THREE.Vector3(0.86, 1.0, 0.97);
 const OPEN_FAR = new THREE.Vector3(1.35, 1.25, 1.08);
 
