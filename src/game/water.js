@@ -71,14 +71,14 @@ void main() {
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
   col = mix(col, uLight, glint * 0.08);
   // slightly see-through so submerged bodies, tails and post feet read tinted under the surface
-  gl_FragColor = vec4(col, 0.9);
+  gl_FragColor = vec4(col, 0.88);
   #include <colorspace_fragment>
 }`;
 
 export function createWater() {
   const material = new THREE.ShaderMaterial({
     transparent: true,
-    depthWrite: false,
+    depthWrite: true,
     vertexShader: vert,
     fragmentShader: frag,
     uniforms: {
