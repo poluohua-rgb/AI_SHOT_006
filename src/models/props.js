@@ -868,9 +868,9 @@ export function makeDeadTree(variant = 0) {
   const H = [3.75, 3.25, 4.3, 4.0][v];
   const leanX = [0.07, -0.05, 0.04, -0.08][v];
   const leanZ = [-0.03, 0.02, -0.05, 0.03][v];
-  const r0 = [0.22, 0.2, 0.23, 0.21][v];
+  const r0 = [0.25, 0.23, 0.26, 0.24][v];
   const at = (u) => [leanX * H * u * (0.6 + 0.4 * u) + Math.sin(u * 4 + v) * 0.04 * u, H * u, leanZ * H * u];
-  const geo = new THREE.CylinderGeometry(r0 * 0.28, r0, H, 7, 10);
+  const geo = new THREE.CylinderGeometry(r0 * 0.14, r0, H, 7, 10);
   geo.translate(0, H / 2, 0);
   geo.rotateY(0.3 + v * 0.4);
   const p = geo.attributes.position;
@@ -880,7 +880,7 @@ export function makeDeadTree(variant = 0) {
   for (let i = 0; i < p.count; i++) {
     const u = p.getY(i) / H;
     const ang = Math.atan2(p.getZ(i), p.getX(i));
-    const flare = 1 + 0.35 * Math.max(0, 1 - u * 8) + 0.06 * Math.sin(ang * 3 + u * 9 + v);
+    const flare = 1 + 0.5 * Math.max(0, 1 - u * 6) ** 1.5 + 0.06 * Math.sin(ang * 3 + u * 9 + v);
     const [ox, , oz] = at(u);
     p.setXYZ(i, p.getX(i) * flare + ox, p.getY(i), p.getZ(i) * flare + oz);
     // vertical bark furrows and a few darker rings
