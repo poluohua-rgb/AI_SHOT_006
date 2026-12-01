@@ -853,7 +853,7 @@ function poseKing(j, anim, t, opts) {
 
 const TEAMS = {
   red: { main: '#ea1c3c', dark: '#a80e26', line: '#7c0a18', cloak: '#d41432', crest: '#f02a48' },
-  blue: { main: '#4cb6ff', dark: '#1f62d0', line: '#0e3f9e', cloak: '#2f7ae8', crest: '#1c5ccc' },
+  blue: { main: '#2a70d0', dark: '#1f62d0', line: '#0e3f9e', cloak: '#286ccc', crest: '#1c5ccc', glow: '#3a9ef8' },
 };
 
 const SOLDIER_HIP = 0.3;
@@ -861,6 +861,7 @@ const SOLDIER_HIP = 0.3;
 /** Stubby armoured knight, team 'red' | 'blue'. About 1.5 tall, roughly 800 triangles. */
 export function makeSoldier(team = 'red') {
   const col = TEAMS[team] || TEAMS.red;
+  const main = col.glow ? mat(col.main, { emissive: col.glow, emissiveIntensity: 0.6 }) : col.main;
   const g = new THREE.Group();
   const rig = group(g);
   const hips = group(rig, 0, SOLDIER_HIP, 0);
@@ -868,12 +869,12 @@ export function makeSoldier(team = 'red') {
   for (const s of [1, -1]) {
     const leg = group(hips, s * 0.14, 0.02, 0);
     leg.add(box(0.17, 0.2, 0.2, '#4a2f2c', { pos: [0, -0.1, 0] }));
-    leg.add(rbox(0.21, 0.14, 0.3, 0.05, col.main, { k: 1, pos: [0, -0.24, 0.03] }));
+    leg.add(rbox(0.21, 0.14, 0.3, 0.05, main, { k: 1, pos: [0, -0.24, 0.03] }));
     j.legs.push(leg);
   }
   const body = group(hips);
   j.body = body;
-  body.add(rbox(0.6, 0.52, 0.46, 0.14, col.main, { pos: [0, 0.25, 0] }));
+  body.add(rbox(0.6, 0.52, 0.46, 0.14, main, { pos: [0, 0.25, 0] }));
   body.add(box(0.5, 0.07, 0.48, col.dark, { pos: [0, 0.06, 0], cast: false }));
 
   // short cloak from the shoulders instead of a back shield
@@ -882,25 +883,26 @@ export function makeSoldier(team = 'red') {
   cloak.rotation.x = 0.28;
   const cw = team === 'blue' ? 0.46 : 0.6;
   const ch = team === 'blue' ? 0.42 : 0.62;
-  cloak.add(rbox(cw, ch, 0.07, 0.03, col.cloak, { k: 1, pos: [0, -ch / 2, -0.03] }));
+  cloak.add(rbox(cw, ch, 0.07, 0.03, col.glow ? mat(col.cloak, { emissive: col.glow, emissiveIntensity: 0.58 }) : col.cloak, { k: 1, pos: [0, -ch / 2, -0.03] }));
   cloak.add(box(cw + 0.02, 0.06, 0.09, col.dark, { pos: [0, -0.01, -0.03] }));
   // rounded pauldrons with a dark rim
   for (const s of [-1, 1]) {
-    body.add(sphere(0.17, col.main, { pos: [s * 0.33, 0.46, 0], scale: [1, 0.7, 1.05], seg: 10 }));
+    body.add(sphere(0.17, main, { pos: [s * 0.33, 0.46, 0], scale: [1, 0.7, 1.05], seg: 10 }));
     body.add(cyl(0.165, 0.165, 0.035, col.dark, { seg: 10, pos: [s * 0.33, 0.41, 0], cast: false }));
   }
 
   // dome helmet: crest ridge over the top, visor with grille slits, face showing underneath
   const head = group(body, 0, 0.48, 0.02);
   j.head = head;
-  head.add(sphere(0.43, col.main, { pos: [0, 0.34, -0.02], scale: [0.95, 0.82, 0.95], seg: 14 }));
+  head.add(sphere(0.43, main, { pos: [0, 0.34, -0.02], scale: [0.95, 0.82, 0.95], seg: 14 }));
   head.add(cyl(0.4, 0.4, 0.08, col.dark, { seg: 14, pos: [0, 0.16, -0.02], cast: false }));
   // blue: thin dark ridge; red: a tall plume sweeping back
   const crest = team === 'red'
     ? mesh(cached('plume', () => new THREE.TorusGeometry(0.36, 0.11, 6, 14, Math.PI * 0.85).rotateZ(Math.PI * 0.08).rotateY(HALF_PI)), col.crest, { pos: [0, 0.44, -0.1], scale: [1, 1.2, 1.1] })
     : mesh(cached('crest', () => new THREE.TorusGeometry(0.33, 0.065, 6, 14, Math.PI).rotateY(HALF_PI)), col.crest, { pos: [0, 0.4, -0.04] });
   head.add(crest);
-  head.add(rbox(0.5, 0.2, 0.16, 0.05, col.main, { k: 1, pos: [0, 0.36, 0.34] }));
+  if (team === 'blue') for (const s of [-1, 1]) head.add(mesh(cached('crest', () => null), col.crest, { pos: [s * 0.17, 0.37, -0.04], rot: [0, 0, s * 0.42], scale: [1, 0.9, 0.9], cast: false }));
+  head.add(rbox(0.5, 0.2, 0.16, 0.05, main, { k: 1, pos: [0, 0.36, 0.34] }));
   for (const y of [0.31, 0.36, 0.41]) head.add(box(0.36, 0.022, 0.02, col.line, { pos: [0, y, 0.425], cast: false }));
   head.add(rbox(0.46, 0.2, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.18, 0.3] }));
   for (const s of [-1, 1]) {
@@ -912,7 +914,7 @@ export function makeSoldier(team = 'red') {
   j.arms = [];
   for (const s of [1, -1]) {
     const arm = group(body, s * 0.35, 0.36, 0.02);
-    arm.add(rbox(0.18, 0.34, 0.2, 0.06, col.main, { k: 1, pos: [0, -0.12, 0] }));
+    arm.add(rbox(0.18, 0.34, 0.2, 0.06, main, { k: 1, pos: [0, -0.12, 0] }));
     j.arms.push(arm);
   }
   const lance = group(body, -0.4, 0.14, 0.1);
@@ -920,11 +922,11 @@ export function makeSoldier(team = 'red') {
   if (team === 'blue') {
     // long pale spear with a silver head
     lance.add(cyl(0.045, 0.045, 1.0, '#e2ecf8', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
-    for (const z of [-0.2, 0.3]) lance.add(cyl(0.055, 0.055, 0.06, col.main, { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, z], cast: false }));
+    for (const z of [-0.2, 0.3]) lance.add(cyl(0.055, 0.055, 0.06, main, { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, z], cast: false }));
     lance.add(mesh(cached('spearhead', () => new THREE.ConeGeometry(0.1, 0.5, 8).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.86] }));
   } else {
     lance.add(mesh(cached('lance', () => new THREE.ConeGeometry(0.14, 0.84, 10).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.58] }));
-    lance.add(cyl(0.19, 0.19, 0.1, col.main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
+    lance.add(cyl(0.19, 0.19, 0.1, main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
     lance.add(cyl(0.06, 0.06, 0.3, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, -0.06] }));
   }
 
