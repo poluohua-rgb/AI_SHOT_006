@@ -30,7 +30,7 @@ function paintAtlas(band) {
 
   // side grain (canvas y grows down, texture v grows up: side occupies the bottom half)
   const top = S;
-  g.fillStyle = '#ad7a60';
+  g.fillStyle = '#c48c6c';
   g.fillRect(0, top, S, S);
   for (let i = 0; i < 140; i++) {
     const x = rnd() * S;
@@ -79,17 +79,17 @@ function paintAtlas(band) {
   const cx = S / 2;
   const cy = S / 2;
   const rad = S / 2;
-  g.fillStyle = '#ecd3c0';
+  g.fillStyle = '#bda99a';
   g.fillRect(0, 0, S, S);
   const rg = g.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
-  rg.addColorStop(0, 'rgba(250,232,218,1)');
-  rg.addColorStop(0.75, 'rgba(240,214,196,1)');
-  rg.addColorStop(1, 'rgba(214,170,146,1)');
+  rg.addColorStop(0, 'rgba(200,186,174,1)');
+  rg.addColorStop(0.75, 'rgba(192,171,157,1)');
+  rg.addColorStop(1, 'rgba(171,136,117,1)');
   g.fillStyle = rg;
   g.fillRect(0, 0, S, S);
   const rings = [0.12, 0.27, 0.42, 0.58, 0.72];
   for (const r of rings) {
-    g.strokeStyle = `rgba(170,150,150,${0.42 + rnd() * 0.15})`;
+    g.strokeStyle = `rgba(136,120,120,${0.42 + rnd() * 0.15})`;
     g.lineWidth = 7 + rnd() * 4;
     g.beginPath();
     for (let a = 0; a <= 48; a++) {
