@@ -454,8 +454,8 @@ function buildGroundTexture() {
     const x = lerp(GROUND.x0, GROUND.x1, rng());
     const z = lerp(GROUND.z0, GROUND.z1, rng());
     const r = 0.6 + rng() * 1.4;
-    if (rng() < 0.5) blob(x, z, r * 1.5, r, '8,104,38', 0.18 + rng() * 0.14);
-    else blob(x, z, r * 1.5, r, '58,206,88', 0.14 + rng() * 0.12);
+    if (rng() < 0.5) blob(x, z, r * 1.5, r, '8,104,38', 0.09 + rng() * 0.07);
+    else blob(x, z, r * 1.5, r, '58,206,88', 0.07 + rng() * 0.06);
   }
   // sunlit banks either side of the path and around the castle
   const lit = [
@@ -488,8 +488,12 @@ function buildGroundTexture() {
     }
     g.globalAlpha = 1;
   };
-  strokes(4000, 0.4, 1.4, ['#129238', '#15983a', '#0f8834', '#1aa03e'], 0.16);
-  strokes(4000, 0.4, 1.4, ['#3fd05a', '#52da68', '#34c652', '#62e276'], 0.16);
+  strokes(4000, 0.4, 1.4, ['#129238', '#15983a', '#0f8834', '#1aa03e'], 0.1);
+  strokes(4000, 0.4, 1.4, ['#3fd05a', '#52da68', '#34c652', '#62e276'], 0.1);
+  // the ref meadow is a soft painterly mottle, so soften the grass layers once before the path goes on
+  g.filter = 'blur(1.2px)';
+  g.drawImage(c, 0, 0);
+  g.filter = 'none';
 
   // dirt path
   const pathShape = (grow) => {
@@ -974,7 +978,7 @@ function buildTufts() {
     items.push([x, z, s, ci]);
   };
   // scattered over the visible meadow, denser near the camera
-  for (let i = 0; i < 620; i++) {
+  for (let i = 0; i < 220; i++) {
     const z = lerp(-14, 21, rng() ** 0.8);
     const span = 6 + (25 - z) * 0.62;
     const x = -0.4 + (rng() * 2 - 1) * span;
