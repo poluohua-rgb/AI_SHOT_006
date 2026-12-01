@@ -144,7 +144,7 @@ export function createWater() {
       if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
       else tint.set(1, 1, 1).lerp(LATE, ramp(470, 540));
       const u = material.uniforms;
-      if (f < 95) {
+      if (f < 70) {
         // opening shots: the far water is lighter turquoise, the near water a touch less red
         u.uNear.value.copy(OPEN_NEAR);
         u.uFar.value.copy(OPEN_FAR);
@@ -152,7 +152,7 @@ export function createWater() {
       } else {
         u.uNear.value.copy(NEAR).lerp(NEAR_LOBE, ramp(630, 645) * (1 - ramp(1300, 1340)));
         u.uFar.value.copy(FAR);
-        u.uGradK.value = ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
+        u.uGradK.value = ramp(70, 72) * (1 - ramp(88, 94)) + ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
       }
     },
   };
