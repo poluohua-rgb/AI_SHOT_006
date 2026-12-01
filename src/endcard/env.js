@@ -217,12 +217,12 @@ function buildRays() {
   const k = ((Z / FOCAL) * CW) / PW;
   g.setTransform(k, 0, 0, k, CW / 2 - 640 * k, CH / 2 - 360 * k);
   const rng = mulberry32(5);
-  const sx = 760;
+  const sx = 580;
   const sy = -330;
-  g.filter = 'blur(5px)';
+  g.filter = 'blur(2.5px)';
   const shafts = [
-    [112.5, 9, 0.22], [109.2, 5, 0.3], [106.4, 6, 0.18], [103.3, 3.5, 0.3], [100.6, 4.5, 0.2], [97.8, 3, 0.26], [95.5, 5, 0.16],
-    [92.6, 2.5, 0.22], [116.5, 4, 0.16], [119.5, 6, 0.12], [89.5, 3, 0.14], [86, 4, 0.1],
+    [119, 2.6, 0.2], [114.5, 1.4, 0.26], [111, 3, 0.2], [107.5, 1.2, 0.26], [104, 2.2, 0.2], [100, 1.4, 0.24], [96, 2.6, 0.16],
+    [92, 1.2, 0.18], [88, 2, 0.12],
   ];
   for (const [deg, wdeg, a] of shafts) {
     const a0 = THREE.MathUtils.degToRad(deg - wdeg / 2);
@@ -230,8 +230,8 @@ function buildRays() {
     const L = 1250 + rng() * 150;
     const grad = g.createRadialGradient(sx, sy, 330, sx, sy, L);
     grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.18, `rgba(255,255,255,${a})`);
-    grad.addColorStop(0.62, `rgba(250,252,255,${a * 0.8})`);
+    grad.addColorStop(0.18, `rgba(255,252,244,${a})`);
+    grad.addColorStop(0.62, `rgba(255,250,240,${a * 0.8})`);
     grad.addColorStop(0.86, `rgba(250,252,255,${a * 0.25})`);
     grad.addColorStop(1, 'rgba(250,252,255,0)');
     g.fillStyle = grad;
