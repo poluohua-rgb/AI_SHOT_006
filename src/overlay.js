@@ -46,34 +46,40 @@ function roundRect(ctx, x, y, w, h, r) {
 export function drawCoinIcon(ctx, x, y, r) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = '#b86a00';
-  ctx.beginPath();
-  ctx.arc(0, 1.5, r, 0, Math.PI * 2);
-  ctx.fill();
-  const g = ctx.createLinearGradient(0, -r, 0, r);
-  g.addColorStop(0, '#ffe25a');
-  g.addColorStop(1, '#f5a800');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#e08f00';
-  ctx.lineWidth = r * 0.16;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = '#fff3a8';
-  const s = r * 0.5;
-  ctx.beginPath();
-  ctx.moveTo(-s, s * 0.62);
-  ctx.lineTo(-s, -s * 0.55);
-  ctx.lineTo(-s * 0.45, -s * 0.05);
-  ctx.lineTo(0, -s * 0.7);
-  ctx.lineTo(s * 0.45, -s * 0.05);
-  ctx.lineTo(s, -s * 0.55);
-  ctx.lineTo(s, s * 0.62);
-  ctx.closePath();
-  ctx.fill();
+  r *= 1.08;
+  const disc = (rad, fill) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  disc(r * 1.13, '#3a1c0a');
+  // embossed gold rim, lit from the top
+  const rim = ctx.createLinearGradient(0, -r, 0, r);
+  rim.addColorStop(0, '#fff27a');
+  rim.addColorStop(0.45, '#ffdc10');
+  rim.addColorStop(1, '#e48e00');
+  disc(r * 1.04, rim);
+  disc(r * 0.82, '#c07a08');
+  const well = ctx.createRadialGradient(0, -r * 0.2, r * 0.1, 0, 0, r * 0.78);
+  well.addColorStop(0, '#9c5614');
+  well.addColorStop(1, '#6a3408');
+  disc(r * 0.76, well);
+  // crenellated crown with a drop shadow
+  const crown = (dx, dy, fill) => {
+    const w = r * 0.5;
+    const pts = [[-w, 0.4], [-w * 1.08, -0.5], [-w * 0.66, -0.5], [-w * 0.34, -0.1], [-w * 0.26, -0.54], [w * 0.26, -0.54], [w * 0.34, -0.1], [w * 0.66, -0.5], [w * 1.08, -0.5], [w, 0.4]];
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, px + dx, py * r + dy));
+    ctx.closePath();
+    ctx.fill();
+  };
+  crown(r * 0.06, r * 0.08, '#4a2406');
+  const cg = ctx.createLinearGradient(0, -r * 0.54, 0, r * 0.4);
+  cg.addColorStop(0, '#ffe884');
+  cg.addColorStop(1, '#f0aa1c');
+  crown(0, 0, cg);
   ctx.restore();
 }
 
