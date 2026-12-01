@@ -6,6 +6,7 @@ import * as B from '../models/buildings.js';
 import * as P from '../models/props.js';
 import * as C from '../models/chars.js';
 import { makeCroc } from '../models/croc.js';
+import { POST_TOP, BROKEN_TOP } from '../models/post.js';
 import { clamp, lerp, hash, easeOutBack, easeOut, smooth, seg, W } from '../core/util.js';
 import { hub1At, hub2, hub3, lobeBPath, lobeCPath, hubsAt } from './layout.js';
 import * as FX from './fx.js';
@@ -773,7 +774,7 @@ export function createStory({ scene, camera, fence }) {
       ctx.shadowBlur = 7;
       ctx.lineJoin = 'round';
       for (const p of hl) {
-        const a = project(p.x, f >= p.broken ? 1.25 : 1.52, p.z);
+        const a = project(p.x, f >= p.broken ? BROKEN_TOP + 0.45 : POST_TOP + 0.02, p.z);
         const b = project(p.x, 0, p.z);
         const w = Math.abs(project(p.x + 0.27, 0, p.z).x - b.x);
         ctx.beginPath();
