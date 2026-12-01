@@ -740,7 +740,7 @@ function coinBodyGeo(bothCaps = false) {
   const side = new THREE.CylinderGeometry(r, r, h, 16, 1, true).toNonIndexed();
   const p = side.attributes.position;
   const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) col.fill(p.getY(i) > 0 ? 1.12 : 0.86, i * 3, i * 3 + 3);
+  for (let i = 0; i < p.count; i++) col.fill(p.getY(i) > 0 ? 1.24 : 0.98, i * 3, i * 3 + 3);
   side.setAttribute('color', new THREE.BufferAttribute(col, 3));
   side.deleteAttribute('uv');
   const caps = [];
@@ -770,13 +770,15 @@ function coinFaceMesh() {
 export function makeCoin() {
   const g = new THREE.Group();
   g.name = 'coin';
-  g.add(mesh(coinBodyGeo(true), mat(COIN_RIM, { vertexColors: true })));
+  // loose coins read copper-orange in the air, darker than the lit depot stacks
+  g.add(mesh(coinBodyGeo(true), mat(0xe8843a, { vertexColors: true })));
   const top = coinFaceMesh();
   top.position.y = COIN.height / 2 + 0.003;
   const bottom = coinFaceMesh();
   bottom.rotation.x = Math.PI / 2;
   bottom.position.y = -COIN.height / 2 - 0.003;
   g.add(top, bottom);
+  addOutlines(g, { color: 0x7a3a12, scale: 0.8 });
   return g;
 }
 
