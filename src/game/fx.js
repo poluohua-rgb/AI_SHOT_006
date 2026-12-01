@@ -447,6 +447,13 @@ export function drawImpact(ctx, x, y, r, alpha = 1, rot = 0, style = 'gold') {
       ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d * 0.72, r * 0.028, r * 0.055, a, 0, TAU);
       ctx.fill();
     }
+  } else if (style === 'ice') {
+    burst(10, 'rgba(186,236,255,0.95)', 0.28);
+    burst(8, '#ffffff', 0.12);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.16, 0, TAU);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
   } else if (style === 'orange') {
     burst(11, '#ff8c20', 0.46);
     burst(11, '#fff4a0', 0.2);
@@ -669,12 +676,17 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
 export function drawVignette(ctx, alpha) {
   if (alpha <= 0) return;
   ctx.save();
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 1.05);
-  g.addColorStop(0, 'rgba(255,30,70,0)');
-  g.addColorStop(0.42, `rgba(255,30,88,${0.16 * alpha})`);
-  g.addColorStop(1, `rgba(255,20,70,${0.62 * alpha})`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  const band = (x, y, w, h, x0, y0, x1, y1) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, `rgba(214,18,78,${0.78 * alpha})`);
+    g.addColorStop(1, 'rgba(214,18,78,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+  };
+  band(0, 0, W, 78, 0, 0, 0, 78);
+  band(0, H - 96, W, 96, 0, H, 0, H - 96);
+  band(0, 0, 72, H, 0, 0, 72, 0);
+  band(W - 84, 0, 84, H, W, 0, W - 84, 0);
   ctx.restore();
 }
 
@@ -699,12 +711,12 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
   ctx.stroke();
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.15;
-    const px = x + Math.cos(a) * w * 0.48;
-    const py = y + Math.sin(a) * h * 0.07;
+    const px = x + Math.cos(a) * w * 0.46;
+    const py = y + Math.sin(a) * Math.max(28, h * 0.2);
     const ww = 6 + (i % 5) * 4;
     const g = ctx.createLinearGradient(px, py - h, px, py);
     g.addColorStop(0, 'rgba(230,250,255,0)');
-    g.addColorStop(0.12, 'rgba(255,255,255,0.98)');
+    g.addColorStop(0.12, 'rgba(220,248,255,0.55)');
     g.addColorStop(0.4, 'rgba(186,236,255,0.9)');
     g.addColorStop(0.78, 'rgba(140,210,255,0.45)');
     g.addColorStop(1, 'rgba(184,168,255,0.08)');

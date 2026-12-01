@@ -10,9 +10,7 @@ const FWD = new THREE.Vector3(0, -Math.sin(PITCH), -Math.cos(PITCH));
 /** Camera sample at clip time t: ground point looked at and pixels per world unit there. */
 export function sampleCamera(t) {
   const time = t * FPS;
-  // The return from the camp starts late: at f=1344 the reference is already on the hall.
-  const looked = time >= 1334 && time < 1348 ? Math.min(time + 4, CAMERA_SAMPLES.length - 1) : time;
-  const f = clamp(looked, 0, CAMERA_SAMPLES.length - 1);
+  const f = clamp(time, 0, CAMERA_SAMPLES.length - 1);
   const i = Math.floor(f);
   const j = Math.min(i + 1, CAMERA_SAMPLES.length - 1);
   const u = f - i;

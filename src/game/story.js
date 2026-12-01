@@ -127,7 +127,7 @@ const KING_KEYS = [
   [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
   [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
   [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
-  [1204, 10.2, -6.4], [1212, 13.4, -8.4], [1220, 15.6, -10.0], [1228, 17.2, -11.4], [1240, 18.6, -12.8], [1262, 21.0, -14.8],
+  [1199, 10.2, -6.4], [1207, 13.4, -8.4], [1215, 15.6, -10.0], [1223, 17.2, -11.4], [1235, 18.6, -12.8], [1257, 21.0, -14.8],
   [1341, 15.2, -12.6], [1350, 16.4, -13.2], [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
 ];
 function kingPos(f) {
@@ -220,10 +220,10 @@ const RED_DEATH = [1249, 1250, 1247, 1262, 1246, 1264, 1248, 1266];
 const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 
 // --- the king's soldiers
-const BLUE_SPAWN = (i) => (i < 8 ? 1210 : 1226);
-// Out the uphill side of the barracks, then straight toward the camp. The old first
-// point at the world origin dropped the phalanx off the bottom of the frame.
-const BLUE_ROUTE = [[1216, 9.6, -8.2], [1222, 14.2, -10.6], [1227, 16.4, -12.2], [1233, 18.0, -13.4], [1240, 19.4, -14.4], [1246, 20.8, -15.4], [1252, 22.4, -16.8], [1259, 23.8, -18.4], [1265, 25.0, -19.6]];
+const BLUE_SPAWN = (i) => (i < 8 ? 1202 : 1218);
+// Out the uphill side of the barracks, then straight toward the camp. The phalanx was
+// waiting at the door until f=1222, about five frames behind the reference.
+const BLUE_ROUTE = [[1206, 9.6, -8.2], [1216, 14.2, -10.6], [1221, 16.4, -12.2], [1227, 18.0, -13.4], [1234, 19.4, -14.4], [1240, 20.8, -15.4], [1246, 22.4, -16.8], [1253, 23.8, -18.4], [1259, 25.0, -19.6]];
 const BLUE_N = 16;
 function blueKeys(i) {
   // Two waves of eight, each a 2×4 phalanx. Columns across, two ranks deep.
@@ -233,14 +233,14 @@ function blueKeys(i) {
   const rank = Math.floor(n / 4);
   const door = [7.6, -7.2];
   const sp = BLUE_SPAWN(i);
-  const delay = sp - 1210;
+  const delay = sp - 1202;
   // A diagonal 2×4: each rank steps sideways as well as back, so the block reads as a phalanx.
   const slot = (x, z, spread = 1) => [
     x + ((col - 1.5) * 1.28 + (rank - 0.5) * 1.15) * spread,
     z + ((rank - 0.5) * 1.45 + (col - 1.5) * 0.35) * spread - wave * 2.8,
   ];
   const keys = [[sp, ...slot(door[0], door[1])]];
-  for (let k = 1; k < BLUE_ROUTE.length; k++) {
+  for (let k = 0; k < BLUE_ROUTE.length; k++) {
     const [ff, x, z] = BLUE_ROUTE[k];
     keys.push([ff + delay, ...slot(x, z)]);
   }
@@ -269,7 +269,7 @@ const WALLS = [
   [[1100, 7.2, -9.8], [1160, 7.3, -9.9], [1190, 9.6, -10.7], [1200, 12.0, -11.4], [1210, 14.6, -12.2], [1220, 17.2, -13.0], [1228, 18.8, -13.5], [1400, 18.8, -13.5]],
   [[1100, 12.6, -9.2], [1160, 12.8, -9.4], [1190, 12.9, -10.4], [1200, 14.2, -11.6], [1210, 16.6, -13.0], [1220, 19.2, -14.2], [1228, 20.6, -14.8], [1400, 20.6, -14.8]],
 ];
-const WALL_BREAK = [1242, 1246];
+const WALL_BREAK = [1236, 1240];
 
 // --- crocodile: [f, x, z, heading in degrees (180 = up the screen, 360 = toward the camera)]
 const CROC_KEYS = [
@@ -295,7 +295,7 @@ const CROC_TAIL = [
   [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.4], [49, 1.0], [53, 0.9], [62, 0.1], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
   [226, -0.3], [229, 1.0], [236, 0.9], [286, 0.85], [293, 0.0], [300, -0.5], [312, 0], [430, 0],
 ];
-const CROC_FLASH = [[375, 377], [387, 390], [395, 397], [410, 412]];
+const CROC_FLASH = [[375, 378], [387, 394], [395, 398], [405, 408], [410, 413]];
 const CROC_GONE = 428;
 // Bolt frames are one ahead of the brightness spike measured in the reference (375, 387, 395, 410).
 const crocHits = [374, 386, 394, 409];
@@ -432,7 +432,7 @@ export function createStory({ scene, camera, fence }) {
   const BURST_N = 36;
   const BURST = Array.from({ length: BURST_N }, (_, i) => {
     const a = (i / BURST_N) * Math.PI * 2 * 2.6 + hash(i, 61) * 0.9;
-    const r = 1.1 + Math.sqrt((i + 0.5) / BURST_N) * 5.5;
+    const r = 0.35 + Math.sqrt((i + 0.5) / BURST_N) * 2.05;
     return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.85, h: 1.4 + hash(i, 63) * 1.6, land: 448 + hash(i, 64) * 7, go: 456 + (i % 8) * 0.55, spin: hash(i, 65) * 6 };
   });
 
@@ -507,7 +507,7 @@ export function createStory({ scene, camera, fence }) {
       b.position.set(p[0], 0, p[1]);
     });
     debris.forEach((d, i) => {
-      d.visible = f >= 1242 + i * 2;
+      d.visible = f >= 1236 + i * 2;
     });
   }
 
@@ -526,6 +526,7 @@ export function createStory({ scene, camera, fence }) {
     else if (circle) king.userData.pose('swim', t, { horse: false });
     else if (water) king.userData.pose('swim', t);
     else if (f >= 556 && f < 574) king.userData.pose('work', (f - 556) / 30, { period: 0.3 });
+    else if (f >= 1058 && f < 1088) king.userData.pose('scream', t);
     else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1) });
     else king.userData.pose('idle', t);
     carry.userData.setCount(lin1(f, CARRY_KEYS));
@@ -548,7 +549,7 @@ export function createStory({ scene, camera, fence }) {
     } else if (f < 126) {
       // Chest-deep in the open water beside the fence (screen ~605, 380), not in the posts.
       const u = easeOut(seg(f, 108, 116));
-      place(villager0, lerp(hub[0] + 0.45, -7.6, u), lerp(hub[1] - 2.05, -6.4, u), yawTo(0.15, 1), lerp(0.78, 0.55, u));
+      place(villager0, lerp(hub[0] + 0.45, -6.5, u), lerp(hub[1] - 2.05, -4.8, u), yawTo(0.15, 1), lerp(0.78, 0.72, u));
       villager0.userData.pose('tread', t);
     } else {
       const pf = (ff) => lin(ff, VILLAGER_SWIM);
@@ -683,7 +684,9 @@ export function createStory({ scene, camera, fence }) {
   }
 
   function crocState(f) {
-    const [x, z, deg] = lin(f, CROC_KEYS);
+    let [x, z, deg] = lin(f, CROC_KEYS);
+    // Opening heading was about 40° counter-clockwise of the reference, tail sweeping right.
+    if (f < 160) deg -= 40;
     let flash = 0;
     for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 1;
     return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail: lin1(f, CROC_TAIL), flash };
@@ -900,7 +903,7 @@ export function createStory({ scene, camera, fence }) {
     }
 
     // -- danger vignette during the raid
-    FX.drawVignette(ctx, clamp((f - 1015) / 6) * clamp((1100 - f) / 5));
+    FX.drawVignette(ctx, clamp((f - 1004) / 6) * clamp((1112 - f) / 8));
 
     // -- opening: whistling villager, surprise, tail slap, crying
     const hubP = hub1At(Math.min(f, 296)).pos;
@@ -928,35 +931,17 @@ export function createStory({ scene, camera, fence }) {
             const su = (f - 48) / 3;
             FX.drawImpact(ctx, p.x, p.y, 72 * zk * (0.8 + su * 0.2), clamp(1 - su * 0.7), 0.2, 'gold');
           }
-          if (f >= 50) {
+          if (f >= 50 && f < 57) {
             const s = crocState(f);
             const cp = project(s.x + 0.2, 0.15, s.z + 1.1);
             cp.x += 14;
-            cp.y += 112;
-            const cu = (f - 50) / 6;
+            cp.y += 78;
+            const cu = (f - 50) / 7;
+            const fade = f < 54 ? 1 : clamp((57 - f) / 3);
             ctx.save();
-            ctx.globalAlpha = clamp((1 - cu) * 1.3);
-            ctx.fillStyle = 'rgba(255,255,255,0.95)';
-            ctx.beginPath();
-            ctx.ellipse(cp.x, cp.y + 8, 70 + cu * 40, 36 + cu * 10, 0, 0, Math.PI * 2);
-            ctx.fill();
-            for (let i = 0; i < 16; i++) {
-              const a = -2.4 + (i / 15) * 4.8;
-              const rad = 28 + cu * (70 + (i % 4) * 16);
-              const lift = Math.sin(Math.min(1, cu * 1.2) * Math.PI) * 36;
-              ctx.beginPath();
-              ctx.ellipse(cp.x + Math.cos(a) * rad, cp.y - lift + Math.sin(a) * rad * 0.45, 14, 8, a, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.strokeStyle = 'rgba(255,220,80,0.9)';
-            ctx.lineWidth = 3;
-            for (let i = 0; i < 8; i++) {
-              const a = i * 0.78 - 0.4;
-              ctx.beginPath();
-              ctx.moveTo(cp.x, cp.y);
-              ctx.lineTo(cp.x + Math.cos(a) * (50 + cu * 80), cp.y + Math.sin(a) * (30 + cu * 40));
-              ctx.stroke();
-            }
+            ctx.translate(cp.x, cp.y);
+            ctx.scale(2.3, 1.55);
+            FX.drawSplash(ctx, 0, 0, 0.05 + cu * 0.4, fade, 2.2);
             ctx.restore();
           }
         } else if (big) {
@@ -1065,7 +1050,7 @@ export function createStory({ scene, camera, fence }) {
       [1058, 1088, 'scream', 50], [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
-      if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
+      if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y + (kind === 'shock' ? 58 : 0), kind, r * bubbleScale(f, a, b), 1, t);
     }
     // -- tower pops up
     if (f >= 344 && f < 361) {
@@ -1073,17 +1058,17 @@ export function createStory({ scene, camera, fence }) {
       const a = clamp(Math.min((f - 343) / 2, (361 - f) / 4));
       FX.drawGlow(ctx, base.x, base.y, 70, a * 0.85, '186,236,255');
       FX.drawGlow(ctx, base.x, base.y - 55, 28, a * 0.7, '255,255,255');
+      // Cyan streaks down the stone sides. A full-width white curtain covered the front wood.
       ctx.save();
-      ctx.globalAlpha = a * 0.85;
-      for (let i = 0; i < 11; i++) {
-        const x = base.x - 48 + i * 9;
-        const g = ctx.createLinearGradient(x, base.y - 168, x, base.y + 10);
-        g.addColorStop(0, 'rgba(255,255,255,0)');
-        g.addColorStop(0.22, 'rgba(255,255,255,0.95)');
-        g.addColorStop(0.55, 'rgba(190,236,255,0.85)');
-        g.addColorStop(1, 'rgba(170,220,255,0.12)');
+      ctx.globalAlpha = a * 0.5;
+      for (const side of [-1, 1]) {
+        const x = base.x + side * 46;
+        const g = ctx.createLinearGradient(x, base.y - 70, x, base.y + 6);
+        g.addColorStop(0, 'rgba(210,250,255,0)');
+        g.addColorStop(0.35, 'rgba(170,235,255,0.7)');
+        g.addColorStop(1, 'rgba(150,210,255,0)');
         ctx.fillStyle = g;
-        ctx.fillRect(x, base.y - 168, 7, 178);
+        ctx.fillRect(x - 10, base.y - 70, 20, 76);
       }
       ctx.restore();
     }
@@ -1127,40 +1112,17 @@ export function createStory({ scene, camera, fence }) {
         }
       }
     }
-    // White body flash on each hit, including the f=390 shot, and a splash halo on the legs.
-    if (f >= 375 && f < 420) {
+    // Icy snout burst and a short splash at the legs. The body itself flashes white in the material.
+    for (const hit of [375, 387, 390, 395, 405, 410]) {
+      if (f < hit || f >= hit + 4) continue;
       const s = crocState(f);
-      const feet = project(s.x, 0.08, s.z + 0.9);
-      const pulse = 0.45 + 0.25 * Math.sin(f * 0.8);
-      FX.drawFoam(ctx, feet.x, feet.y, 54, 20, pulse, 4);
-      for (const hit of [375, 387, 390, 395, 405, 410]) {
-        if (f >= hit && f < hit + 2) {
-          const body = project(s.x, 1.05, s.z + 0.4);
-          FX.drawGlow(ctx, body.x, body.y, 90, 0.9, '255,255,255');
-        }
+      const u = (f - hit) / 4;
+      const feet = project(s.x, 0.15, s.z + 0.6);
+      FX.drawSplash(ctx, feet.x, feet.y + 18, u * 0.7, 0.85, hit);
+      if (hit === 390 || hit === 405) {
+        const snout = project(s.x + 0.15, 1.35, s.z + 1.6);
+        FX.drawImpact(ctx, snout.x, snout.y, 64 * (1 - u * 0.2), clamp((1 - u) * 1.3), 0.2, 'ice');
       }
-    }
-    // Snout starburst and the splash halo around the legs, held through f=393.
-    if (f >= 389 && f < 394) {
-      const s = crocState(f);
-      const snout = project(s.x + 0.5, 1.15, s.z + 1.4);
-      const u = (f - 389) / 5;
-      FX.drawImpact(ctx, snout.x, snout.y - 8, 78 * (1 - u * 0.25), clamp((1 - u) * 1.4), 0.4, 'gold');
-      ctx.save();
-      ctx.globalAlpha = clamp((1 - u) * 1.2);
-      ctx.strokeStyle = 'rgba(210,236,255,0.9)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(snout.x, snout.y + 28, 36 + u * 28, 14 + u * 6, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      for (let i = 0; i < 8; i++) {
-        const a = i * 0.8;
-        ctx.beginPath();
-        ctx.ellipse(snout.x + Math.cos(a) * (20 + u * 24), snout.y + 16 + Math.sin(a) * 10, 6, 4, a, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
     }
     // croc bursts into coins
     if (f >= 428 && f < 448) {
@@ -1228,8 +1190,14 @@ export function createStory({ scene, camera, fence }) {
       FX.drawGlow(ctx, p.x, p.y, 70, clamp(1 - (f - 1183) / 5) * 0.35);
     }
     puffs(ctx, f, 1182, POS.barracks[0], 0.3, POS.barracks[1], 5, 2.0, 30, 8, 5);
-    // Four large construction clouds and a pink-purple pad glow. The lime burst is the pay pad flashing.
-    puffs(ctx, f, 1184, POS.barracks[0], 2.2, POS.barracks[1], 4, 2.4, 64, 16, 9);
+    // Four large opaque clouds at the corners, already full size on the first frame.
+    if (f >= 1183 && f < 1192) {
+      const u = (f - 1183) / 9;
+      for (const [dx, dz] of [[-1.3, -0.7], [1.4, -0.5], [-0.9, 1.2], [1.3, 1.1]]) {
+        const p = project(POS.barracks[0] + dx, 1.15, POS.barracks[1] + dz);
+        FX.drawPuff(ctx, p.x, p.y, 78 * (1 - u * 0.25), clamp((1 - u) * 1.5));
+      }
+    }
     if (f >= 1168 && f < 1176) {
       const pad = project(POS.swordPad[0], 0.2, POS.swordPad[1]);
       FX.drawGlow(ctx, pad.x, pad.y, 48, clamp((1176 - f) / 6), '150,255,120');
@@ -1241,6 +1209,10 @@ export function createStory({ scene, camera, fence }) {
     if (f >= 878 && f < 900) {
       const post = project(11.4, 1.3, -2.6);
       FX.drawGlow(ctx, post.x, post.y, 40, clamp(Math.min((f - 877) / 3, (900 - f) / 4)) * 0.75, '255,210,80');
+    }
+    if (f >= 888 && f < 1040 && f % 5 < 2) {
+      const p = project(POS.mine[0] + ((f % 7) - 3) * 0.4, 1.3, POS.mine[1] + ((f % 5) - 2) * 0.35);
+      FX.drawSpark(ctx, p.x, p.y, 8, 0.9, f * 0.25, '#ffe38a');
     }
     if (f >= 1064 && f < 1088) {
       plankBurst(ctx, f, 1064, POS.woodPad[0], POS.woodPad[1], 21);
@@ -1279,7 +1251,7 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 110, 100, 12, 4.4], [1296, POS.campBarracks2, 110, 100, 12, 4.4], [1326, POS.campHall, 160, 88, 18, 5.2]]) {
+    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 130, 150, 14, 0.2], [1296, POS.campBarracks2, 130, 150, 14, 0.2], [1326, POS.campHall, 180, 140, 18, 0.4]]) {
       if (f >= f0 && f < f0 + 22) {
         const p = project(pos[0], 0.02, pos[1] + dz);
         const u = seg(f, f0 - 1, f0 + 4);

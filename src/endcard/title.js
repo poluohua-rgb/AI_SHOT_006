@@ -87,15 +87,15 @@ export function createTitle() {
     if (frame >= 1545 && frame < 1605) {
       const spots = [[478, 96], [560, 68], [648, 108], [736, 72], [812, 98]];
       spots.forEach(([x, y], i) => {
-        const ph = (frame * 0.42 + i * 1.9) % 7;
-        const a = ph < 1.4 ? Math.sin((ph / 1.4) * Math.PI) : 0;
-        if (a < 0.08) return;
+        const ph = (frame * 0.55 + i * 1.7) % 5;
+        const a = ph < 2.2 ? Math.sin((ph / 2.2) * Math.PI) : 0;
+        if (a < 0.05) return;
         ctx.save();
-        ctx.fillStyle = `rgba(255, 232, 160, ${a.toFixed(3)})`;
+        ctx.fillStyle = `rgba(255, 244, 210, ${a.toFixed(3)})`;
         ctx.translate(x, y);
         ctx.rotate(0.5);
-        ctx.fillRect(-8, -1.5, 16, 3);
-        ctx.fillRect(-1.5, -8, 3, 16);
+        ctx.fillRect(-16, -2.5, 32, 5);
+        ctx.fillRect(-2.5, -16, 5, 32);
         ctx.restore();
       });
     }

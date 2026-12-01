@@ -811,6 +811,11 @@ function poseKing(j, anim, t, opts) {
     capeA = 0.78 + 0.25 * b;
     capeCurl = -0.6;
     capeWave = 0.1;
+  } else if (anim === 'scream') {
+    armL.rotation.set(-2.2, 0.55, 1.05);
+    armR.rotation.set(-2.2, -0.55, -1.05);
+    head.rotation.x = -0.28;
+    body.rotation.x = -0.08;
   } else if (anim === 'swim' || anim === 'push') {
     const pushing = anim === 'push';
     const w = t * TAU * 1.6;
