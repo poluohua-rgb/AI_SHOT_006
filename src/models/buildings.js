@@ -593,12 +593,12 @@ function brazier(color = 0x6f7f9c) {
   return g;
 }
 
-function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65 } = {}) {
+function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65, roofH = 1.3, shield = 1.25, porchH = 1.3, sideRoof = 0.72, leanH = 1.5 } = {}) {
   const b = new Batch();
   const T = teamMat;
   // hw = half width (X, along the ridge), hd = half depth (Z)
   const eaveY = floorY + wallH;
-  const ridgeY = eaveY + 1.3;
+  const ridgeY = eaveY + roofH;
   const STILT = 0x9c6257;
   const BOARD = 0xf1cfa0;
   const RIDGE = 0xcfa07a;
@@ -624,7 +624,7 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
 
   // window on the front (+Z) wall, crown shield on the -X gable
   addWindow(b, 0.12, floorY + wallH * 0.62, hd + 0.03, 0.62, 0.68, 0, 0x8a8078, 0xf3ede6);
-  addCrownShield(b, -hw - 0.05, floorY + wallH * 0.76, 0.0, 1.25, -Math.PI / 2);
+  addCrownShield(b, -hw - 0.05, floorY + wallH * 0.76, 0.0, shield, -Math.PI / 2);
 
   // stilts and nailed-on cross boards
   const sx0 = hw + 0.03;
@@ -637,9 +637,9 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
   // -X side: platform under a small gabled roof whose ridge board points away from the wall
   const px = -hw - 0.72;
   b.box(1.4, 0.1, 1.7, STILT, { pos: [px, floorY - 0.03, 0.05] });
-  for (const z of [-0.7, 0.8]) b.box(0.15, floorY + 0.85, 0.15, STILT, { pos: [px - 0.6, (floorY + 0.85) / 2, z] });
+  for (const z of [-0.7, 0.8]) b.box(0.15, floorY + porchH - 0.45, 0.15, STILT, { pos: [px - 0.6, (floorY + porchH - 0.45) / 2, z] });
   b.beam([px - 0.72, 0.85, 0.9], [px - 0.72, 1.15, -0.6], 0.07, 0.2, BOARD);
-  const porchTop = V(px, floorY + 1.3, 0.05);
+  const porchTop = V(px, floorY + porchH, 0.05);
   for (const s of [-1, 1]) {
     b.add(placeSlope(plankSlopeGeo({ width: 1.45, length: 1.05, planks: 3, seed: 31 + s }), porchTop, V(0, -0.62, s * 0.85), V(1, 0, 0)), T);
   }
@@ -649,11 +649,11 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
   const lx = 0.4;
   const landY = floorY - 0.3;
   b.box(1.3, 0.1, 1.05, STILT, { pos: [lx, landY, hd + 0.55] });
-  for (const x of [lx - 0.58, lx + 0.58]) b.box(0.14, landY + 0.85, 0.14, STILT, { pos: [x, (landY + 0.85) / 2, hd + 1.0] });
-  b.add(placeSlope(plankSlopeGeo({ width: 1.45, length: 1.3, planks: 4, seed: 41 }), V(lx, landY + 1.5, hd + 0.02), V(0, -0.58, 1.12), V(1, 0, 0)), T);
+  for (const x of [lx - 0.58, lx + 0.58]) b.box(0.14, landY + leanH - 0.65, 0.14, STILT, { pos: [x, (landY + leanH - 0.65) / 2, hd + 1.0] });
+  b.add(placeSlope(plankSlopeGeo({ width: 1.45, length: 1.3, planks: 4, seed: 41 }), V(lx, landY + leanH, hd + 0.02), V(0, -0.58, 1.12), V(1, 0, 0)), T);
 
   // +X side: small roof high on the gable
-  b.add(placeSlope(plankSlopeGeo({ width: 1.3, length: 0.85, planks: 3, seed: 51 }), V(hw + 0.02, floorY + wallH * 0.72, -0.1), V(0.72, -0.5, 0), V(0, 0, 1)), T);
+  b.add(placeSlope(plankSlopeGeo({ width: 1.3, length: 0.85, planks: 3, seed: 51 }), V(hw + 0.02, floorY + wallH * sideRoof, -0.1), V(0.72, -0.5, 0), V(0, 0, 1)), T);
 
   // plank ramp from the ground up to the landing
   const rampA = [lx + 0.45, 0.03, hd + 2.55];
@@ -900,7 +900,7 @@ export function makeTownHall(stage = 2) {
   if (stage === 1) {
     body.rotation.y = -58 * DEG;
     body.scale.x = -1;
-    stiltHouse(teamMat, { hw: 0.8, hd: 0.8, floorY: 1.65, wallH: 3.25 }).build(body);
+    stiltHouse(teamMat, { hw: 0.95, hd: 0.9, floorY: 1.2, wallH: 2.6, roofH: 0.95, shield: 0.95, porchH: 0.95, sideRoof: 0.42, leanH: 1.15 }).build(body);
     const br = brazier();
     br.position.set(2.5, 0, 1.3);
     g.add(br);
