@@ -335,7 +335,9 @@ export function makeTower() {
   const y0 = baseH;
   const deckY = 4.0;
   const y1 = deckY - 0.22;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.rbox(0.4, y1 - y0 + 0.1, 0.4, WOOD, { pos: [sx * L, (y0 + y1) / 2, sz * L], r: 0.05 });
+  // the ref's tower frame is a paler, less orange tan than the shared timber
+  const TW = 0xf6c08e;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.rbox(0.4, y1 - y0 + 0.1, 0.4, TW, { pos: [sx * L, (y0 + y1) / 2, sz * L], r: 0.05 });
   const ym = (y0 + y1) / 2 + 0.05;
   const sides = [
     [[-L, 0, L], [L, 0, L]],
@@ -345,14 +347,14 @@ export function makeTower() {
   ];
   for (const [a, c] of sides) {
     const at = (p, y) => [p[0] * 0.98, y, p[2] * 0.98];
-    b.beam(at(a, ym), at(c, ym), 0.16, 0.24, WOOD);
-    b.beam(at(a, y0 + 0.12), at(c, ym - 0.1), 0.1, 0.16, 0xe09a5e);
-    b.beam(at(c, y0 + 0.12), at(a, ym - 0.1), 0.1, 0.16, 0xd58f56);
-    b.beam(at(a, ym + 0.12), at(c, y1 - 0.12), 0.1, 0.16, 0xe09a5e);
+    b.beam(at(a, ym), at(c, ym), 0.16, 0.24, TW);
+    b.beam(at(a, y0 + 0.12), at(c, ym - 0.1), 0.1, 0.16, 0xecb27e);
+    b.beam(at(c, y0 + 0.12), at(a, ym - 0.1), 0.1, 0.16, 0xe2a874);
+    b.beam(at(a, ym + 0.12), at(c, y1 - 0.12), 0.1, 0.16, 0xecb27e);
   }
 
   // deck: four planks along X on two joists
-  for (const sx of [-1, 1]) b.box(0.2, 0.16, 1.5, WOOD, { pos: [sx * L, y1 + 0.02, 0] });
+  for (const sx of [-1, 1]) b.box(0.2, 0.16, 1.5, TW, { pos: [sx * L, y1 + 0.02, 0] });
   for (let i = 0; i < 4; i++) {
     const len = 1.66 + hash(i, 71) * 0.16;
     b.rbox(len, 0.2, 0.41, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.1, deckY - 0.1, (i - 1.5) * 0.42], r: 0.05 });
