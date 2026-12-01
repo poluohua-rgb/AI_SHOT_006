@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mat, mesh, box, cyl, sphere } from '../core/mat.js';
 import { clamp, lerp, smooth } from '../core/util.js';
+import { addOutlines } from '../core/outline.js';
 
 const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
@@ -16,6 +17,7 @@ const C = {
   goldDark: '#7a4a22',
   royal: '#35a2f6',
   royalDeep: '#1c66d6',
+  cape: '#1d62e2',
   steel: '#9a9299',
   steelLight: '#d9d3d3',
   steelDark: '#443940',
@@ -90,6 +92,15 @@ function group(parent, x = 0, y = 0, z = 0) {
 
 const fract = (x) => x - Math.floor(x);
 
+const OUTLINE = 0x2a1c1e;
+/** Toon outline on the body parts; small unshadowed details (eyes, brows, trims) stay flat. */
+function outline(g, color = OUTLINE) {
+  g.traverse((o) => {
+    if (o.isMesh && !o.castShadow) o.userData.noOutline = true;
+  });
+  return addOutlines(g, { color, scale: 0.85 });
+}
+
 /** Swing curve for chopping: 0 = raised, 1 = struck. Strike lands at phase 0.6. */
 function strike(p) {
   if (p < 0.42) return 1 - smooth(p / 0.42);
@@ -102,11 +113,62 @@ function strike(p) {
  * a0 = angle from straight down toward the back at the top, curl = extra angle reached at the hem,
  * wave = flutter amplitude (radians) travelling down the cloth.
  */
+const capeTex = new Map();
+/** Cloth shading for a cape: soft vertical fold bands, darker toward the hem, a deeper lining edge. */
+function capeTexture(color) {
+  if (capeTex.has(color)) return capeTex.get(color);
+  const W = 128;
+  const H = 128;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = color;
+  x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) {
+    const cx = ((i + 0.5) / 7) * W;
+    const gr = x.createLinearGradient(cx - 10, 0, cx + 10, 0);
+    gr.addColorStop(0, 'rgba(0,20,80,0)');
+    gr.addColorStop(0.5, i % 2 ? 'rgba(0,20,90,0.22)' : 'rgba(255,255,255,0.1)');
+    gr.addColorStop(1, 'rgba(0,20,80,0)');
+    x.fillStyle = gr;
+    x.fillRect(cx - 10, H * 0.15, 20, H);
+  }
+  const v = x.createLinearGradient(0, 0, 0, H);
+  v.addColorStop(0, 'rgba(255,255,255,0.12)');
+  v.addColorStop(0.5, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,15,70,0.25)');
+  x.fillStyle = v;
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(0,25,90,0.45)';
+  x.fillRect(0, H - 6, W, 6);
+  x.fillRect(0, 0, 4, H);
+  x.fillRect(W - 4, 0, 4, H);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  capeTex.set(color, t);
+  return t;
+}
+
+const capeMats = new Map();
+function capeMaterial(color) {
+  if (!capeMats.has(color)) capeMats.set(color, mat('#ffffff', { unique: true, side: THREE.DoubleSide, map: capeTexture(color) }));
+  return capeMats.get(color);
+}
+
 function makeCape(wTop, wBot, len, color, { rows = 6, cols = 4, wrap = 0.1, folds = 0 } = {}) {
   const n = (rows + 1) * (cols + 1);
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const uv = new Float32Array(n * 2);
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j <= cols; j++) {
+      uv[(i * (cols + 1) + j) * 2] = j / cols;
+      uv[(i * (cols + 1) + j) * 2 + 1] = 1 - i / rows;
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const idx = [];
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
@@ -119,7 +181,7 @@ function makeCape(wTop, wBot, len, color, { rows = 6, cols = 4, wrap = 0.1, fold
   }
   geo.setIndex(idx);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), len * 1.4);
-  const m = mesh(geo, mat(color, { side: THREE.DoubleSide }));
+  const m = mesh(geo, capeMaterial(color));
   m.userData.set = (a0, curl, wave, t, billow = 0) => {
     let y = 0;
     let z = 0;
@@ -184,16 +246,22 @@ const HIP = 0.36;
 function addFace(head, cfg) {
   const z = 0.325;
   for (const s of [-1, 1]) {
-    head.add(box(0.07, 0.09, 0.03, C.eye, { pos: [s * 0.15, 0.36, z], cast: false }));
-    if (cfg.brows) head.add(box(0.17, 0.045, 0.04, cfg.brows, { pos: [s * 0.15, 0.45, z + 0.005], rot: [0, 0, s * 0.25], cast: false }));
+    if (cfg.brows) {
+      head.add(box(0.13, 0.095, 0.02, '#fbf3ee', { pos: [s * 0.15, 0.4, z - 0.004], cast: false }));
+      head.add(box(0.065, 0.085, 0.03, C.eye, { pos: [s * 0.135, 0.395, z], cast: false }));
+      head.add(box(0.21, 0.065, 0.04, cfg.brows, { pos: [s * 0.15, 0.485, z + 0.005], rot: [0, 0, s * 0.3], cast: false }));
+    } else {
+      head.add(box(0.07, 0.09, 0.03, C.eye, { pos: [s * 0.15, 0.36, z], cast: false }));
+    }
+    head.add(box(0.022, 0.022, 0.02, '#ffffff', { pos: [s * 0.15 + 0.012, cfg.brows ? 0.415 : 0.37, z + 0.012], cast: false }));
   }
   if (cfg.beard) {
-    head.add(rbox(0.6, 0.3, 0.2, 0.08, cfg.beard, { pos: [0, 0.14, 0.25] }));
-    head.add(rbox(0.7, 0.26, 0.3, 0.08, cfg.beard, { k: 1, pos: [0, 0.16, 0.1] }));
-    head.add(box(0.2, 0.05, 0.03, '#3c211f', { pos: [0, 0.17, 0.352], cast: false }));
+    head.add(rbox(0.62, 0.34, 0.2, 0.09, cfg.beard, { pos: [0, 0.15, 0.25] }));
+    head.add(rbox(0.72, 0.28, 0.32, 0.09, cfg.beard, { k: 1, pos: [0, 0.16, 0.1] }));
+    head.add(rbox(0.42, 0.13, 0.1, 0.05, '#4e281f', { k: 1, pos: [0, 0.26, 0.345] }));
   }
   if (cfg.moustache) head.add(rbox(0.4, 0.13, 0.1, 0.05, cfg.moustache, { k: 1, pos: [0, 0.19, 0.33] }));
-  if (cfg.nose !== false) head.add(rbox(0.1, 0.09, 0.08, 0.035, C.skinDark, { k: 1, pos: [0, 0.29, 0.34], cast: false }));
+  if (cfg.nose !== false) head.add(rbox(cfg.beard ? 0.13 : 0.1, cfg.beard ? 0.11 : 0.09, 0.08, 0.04, C.skinDark, { k: 1, pos: [0, cfg.brows ? 0.33 : 0.29, 0.345], cast: false }));
 }
 
 function addHair(head, style, color, cfg) {
@@ -203,9 +271,10 @@ function addHair(head, style, color, cfg) {
     head.add(rbox(0.77, 0.36, 0.74, 0.14, color, { pos: [0, 0.52, -0.01] }));
     head.add(rbox(0.75, 0.42, 0.34, 0.1, color, { pos: [0, 0.32, -0.19] }));
   } else if (style === 'bun') {
-    head.add(rbox(0.76, 0.46, 0.66, 0.16, color, { pos: [0, 0.47, -0.05] }));
+    head.add(rbox(0.76, 0.46, 0.68, 0.22, color, { k: 3, pos: [0, 0.47, -0.05] }));
     head.add(rbox(0.74, 0.5, 0.3, 0.1, color, { pos: [0, 0.28, -0.2] }));
-    head.add(ball(0.16, cfg.bun || color, { pos: [0, 0.74, -0.18] }));
+    if (cfg.bun) head.add(ball(0.13, cfg.bun, { pos: [0, 0.72, -0.2], scale: [1.3, 0.8, 0.9] }));
+    else head.add(ball(0.16, color, { pos: [0, 0.74, -0.18] }));
   } else if (style === 'fluffy') {
     head.add(ball(0.43, color, { pos: [0, 0.45, -0.05], scale: [1, 0.86, 1] }));
     head.add(ball(0.17, color, { pos: [0, 0.74, -0.22] }));
@@ -254,7 +323,7 @@ function makeHuman(cfg) {
   }
 
   const head = group(body, 0, 0.5, 0);
-  head.add(rbox(0.68, 0.62, 0.64, 0.17, cfg.skin || C.skin, { k: 3, pos: [0, 0.33, 0] }));
+  head.add(rbox(0.68, 0.62, 0.64, 0.21, cfg.skin || C.skin, { k: 3, pos: [0, 0.33, 0] }));
   if (cfg.hair) addHair(head, cfg.hair, cfg.hairColor, cfg);
   addFace(head, cfg);
   j.head = head;
@@ -270,6 +339,7 @@ function makeHuman(cfg) {
     body.add(j.cape);
   }
 
+  outline(g);
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseHuman(j, cfg, anim, time, opts);
   g.userData.pose('idle', 0);
@@ -456,7 +526,7 @@ const HUMAN_ANIMS = ['idle', 'run', 'panic', 'cling', 'swim', 'tread', 'lie', 's
 
 const VILLAGERS = [
   { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#4a2b26' },
-  { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', bun: '#f7e6c4', shoes: '#6b4632' },
+  { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', bun: '#f2b9c0', shoes: '#6b4632', scale: 0.86 },
   { shirt: '#dcc5b8', vest: '#573330', trim: '#c9ac9c', pants: '#46292a', hair: 'bun', hairColor: '#40282b', shoes: '#2e1c1d' },
   { shirt: '#93796a', vest: '#5d4338', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#55342a', brows: '#55342a' },
 ];
@@ -619,15 +689,17 @@ export function makeKing() {
     head.add(box(0.14, 0.04, 0.04, '#59301f', { pos: [s * 0.13, 0.315, 0.26], rot: [0, 0, s * 0.2], cast: false }));
   }
   const crown = makeCrown();
-  crown.position.set(0, 0.23, -0.01);
+  crown.scale.setScalar(0.84);
+  crown.position.set(0, 0.24, -0.01);
   head.add(crown);
 
-  j.cape = makeCape(0.74, 1.04, 1.0, C.royal, { rows: 7, cols: 6, wrap: 0.16, folds: 0.05 });
+  j.cape = makeCape(0.86, 1.36, 1.12, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06 });
   j.cape.position.set(0, 0.52, -0.26);
   body.add(j.cape);
 
   const carryAnchor = group(body, 0, 0.06, -0.5);
   g.userData.carryAnchor = carryAnchor;
+  outline(g);
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseKing(j, anim, time, opts);
   g.userData.pose('idle', 0);
@@ -798,10 +870,15 @@ export function makeSoldier(team = 'red') {
   const head = group(body, 0, 0.48, 0.02);
   j.head = head;
   head.add(rbox(0.78, 0.66, 0.74, 0.29, col.main, { pos: [0, 0.31, -0.02] }));
-  head.add(rbox(0.1, 0.16, 0.66, 0.04, col.dark, { k: 1, pos: [0, 0.6, -0.04] }));
-  head.add(box(0.8, 0.05, 0.6, col.dark, { pos: [0, 0.4, -0.08], cast: false }));
-  head.add(rbox(0.46, 0.24, 0.1, 0.04, C.skin, { k: 1, pos: [0, 0.2, 0.31] }));
-  head.add(box(0.3, 0.05, 0.03, C.eye, { pos: [0, 0.24, 0.365], cast: false }));
+  head.add(rbox(0.13, 0.3, 0.74, 0.06, col.main, { k: 1, pos: [0, 0.66, -0.1], rot: [-0.12, 0, 0] }));
+  head.add(rbox(0.13, 0.36, 0.2, 0.06, col.main, { k: 1, pos: [0, 0.6, -0.46], rot: [0.5, 0, 0] }));
+  head.add(box(0.8, 0.05, 0.6, col.dark, { pos: [0, 0.42, -0.08], cast: false }));
+  head.add(rbox(0.54, 0.3, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.21, 0.31] }));
+  for (const s of [-1, 1]) {
+    head.add(box(0.06, 0.08, 0.03, C.eye, { pos: [s * 0.12, 0.25, 0.365], cast: false }));
+    head.add(box(0.02, 0.02, 0.02, '#ffffff', { pos: [s * 0.12 + 0.012, 0.265, 0.378], cast: false }));
+  }
+  head.add(box(0.16, 0.035, 0.03, '#b8574a', { pos: [0, 0.135, 0.36], cast: false }));
 
   j.arms = [];
   for (const s of [1, -1]) {
@@ -815,6 +892,7 @@ export function makeSoldier(team = 'red') {
   lance.add(cyl(0.19, 0.19, 0.1, col.main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
   lance.add(cyl(0.06, 0.06, 0.3, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, -0.06] }));
 
+  outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex());
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseSoldier(j, anim, time, opts);
   g.userData.pose('idle', 0);
