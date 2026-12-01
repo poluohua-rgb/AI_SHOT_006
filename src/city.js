@@ -325,12 +325,18 @@ export function createCity() {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   scene.add(hall);
+  // the enemy camp is lamplit at night in the ref: its buildings get their own materials with a warm glow
+  const campMats = [];
   const campBuild = (obj, [x, z, ry, sc]) => {
     obj.position.set(x, 0, z);
     obj.rotation.y = ry;
     obj.scale.setScalar(sc);
     obj.traverse((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;
+      if (o.isMesh && o.material && o.material.emissive && !o.material.vertexColors) {
+        o.material = o.material.clone();
+        campMats.push(o.material);
+      }
     });
     scene.add(obj);
   };
@@ -338,6 +344,23 @@ export function createCity() {
   if (redKeep.userData.setTeam) redKeep.userData.setTeam('red');
   campBuild(redKeep, CAMP_KEEP);
   CAMP_TENTS.forEach((t, i) => campBuild(shared(B.makeBarracks, ['red', 'tiles'], () => new THREE.Mesh(M.houseGeo({ w: 4.4, d: 3.6, roof: M.C.red, emblem: 'x', seed: 42 + i }), vc)), t));
+  // furnace: squat dark dome with a glowing mouth in the middle of the camp
+  const furnace = new THREE.Group();
+  const furnBody = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3e3238 }));
+  furnBody.scale.y = 0.85;
+  const furnBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.1, 0.25, 14), new THREE.MeshLambertMaterial({ color: 0x5a4a4e }));
+  furnBase.position.y = 0.12;
+  const furnMouth = new THREE.Mesh(new THREE.CircleGeometry(0.34, 12), new THREE.MeshBasicMaterial({ color: 0xff5a2a }));
+  furnMouth.position.set(0, 0.42, 0.9);
+  furnMouth.rotation.x = -0.25;
+  const furnTop = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.3, 10), new THREE.MeshBasicMaterial({ color: 0xff7a3a }));
+  furnTop.position.y = 0.88;
+  furnace.add(furnBase, furnBody, furnMouth, furnTop);
+  furnace.position.set(10.2, 0, -43.0);
+  furnace.traverse((o) => {
+    if (o.isMesh) o.castShadow = o.receiveShadow = true;
+  });
+  scene.add(furnace);
 
   const scenery = [];
   if (typeof P.makeDeadTree === 'function') {
@@ -737,6 +760,7 @@ export function createCity() {
     albedo(gu.uWater.value, water, lup);
     albedo(gu.uWaterHi.value, waterHi, lup);
     gu.uNightGlow.value = 0.35 * night;
+    for (const m of campMats) m.emissive.setRGB(0.34, 0.22, 0.2).multiplyScalar(night);
     albedo(gu.uHazeCol.value, [200, 140, 130], lup);
     gu.uHaze.value = (0.26 - 0.2 * night) * smooth(seg(f, 1406, 1414));
     gu.uHazeD.value.set(dist * 1.1, dist * 1.45);
