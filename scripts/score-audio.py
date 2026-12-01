@@ -499,7 +499,42 @@ def music_metrics(ref, cand):
         "pcs_cand": top(cc.sum(0)),
         "crest_ref": round(envelope_crest(whole_r), 3),
         "crest_cand": round(envelope_crest(whole_c), 3),
+        "sections": _sections(ref, cand),
     }
+
+
+def _sections(ref, cand):
+    """Per-scene chroma and crest. Scenes follow the picture: opening, gameplay, city, dusk, end card."""
+    spans = [("opening", 0.0, 9.0), ("gameplay", 9.0, 42.0), ("city", 42.0, 45.0), ("dusk", 45.0, 48.0), ("endcard", 48.0, 53.5)]
+    whole_r = 0.5 * (ref[:, 0] + ref[:, 1])
+    whole_c = 0.5 * (cand[:, 0] + cand[:, 1])
+    hop = 2048
+    out = []
+    for name, a, b in spans:
+        rr = whole_r[int(a * SR) : int(b * SR)]
+        cc = whole_c[int(a * SR) : int(b * SR)]
+        cr = _chroma_frames(rr)
+        ck = _chroma_frames(cc)
+        mf = min(len(cr), len(ck))
+        frame = float(np.mean([_cos(cr[i], ck[i]) for i in range(mf)])) if mf else None
+        period = 0.3585 * 4
+        t = a
+        bars = []
+        while t + period <= b + 0.05 and len(bars) < 40:
+            i0 = max(0, int((t - a) * SR / hop))
+            i1 = min(mf, int((t + period - a) * SR / hop))
+            if i1 > i0 + 1:
+                bars.append(_cos(cr[i0:i1].sum(0), ck[i0:i1].sum(0)))
+            t += period
+        out.append({
+            "name": name,
+            "chroma_frame": round(frame, 3) if frame is not None else None,
+            "chroma_bar_min": round(float(min(bars)), 3) if bars else None,
+            "chroma_bar_mean": round(float(np.mean(bars)), 3) if bars else None,
+            "crest_ref": round(envelope_crest(whole_r, a, b), 3),
+            "crest_cand": round(envelope_crest(whole_c, a, b), 3),
+        })
+    return out
 
 
 def outliers(ref_w, cand_w, limit=4.0):
@@ -590,6 +625,9 @@ def print_report(score, probes, outs, onset_match, worse):
         print(f"  chroma frame {msc['chroma_frame']:.3f}   per bar {msc['chroma_bar']:.3f}   "
               f"pcs ref {' '.join(msc['pcs_ref'])}   cand {' '.join(msc['pcs_cand'])}")
         print(f"  envelope crest 0-9 s  ref {msc['crest_ref']:.2f}   cand {msc['crest_cand']:.2f}")
+        for s in msc.get("sections") or []:
+            print(f"  {s['name']:9} frame {s['chroma_frame']}  bar-min {s['chroma_bar_min']}  "
+                  f"crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
     if worse is not None:
         print(f"\ngate: {len(worse)} windows worse")
         for row in worse[:40]:

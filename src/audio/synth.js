@@ -2,6 +2,7 @@
 // (live AudioContext or OfflineAudioContext). Nothing is sampled; noise and plucked-string buffers are
 // generated in code from a seeded RNG so that every render is identical.
 import { mulberry32 } from '../core/util.js';
+import { RIDE } from './ride.js';
 
 export const SAMPLE_RATE = 48000;
 
@@ -195,6 +196,23 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   } else {
     body.connect(makeup);
   }
+  // The harmony bed joins after the clipper, so a loud sine wash is not bent
+  // into new pitch classes. The ride then puts each quarter-second back on
+  // the reference loudness; it is broadband, so it does not move the chroma.
+  const post = ctx.createGain();
+  const ride = ctx.createGain();
+  makeup.connect(post);
+  post.connect(ride);
+  // Held, not ramped: a ramp shares one window's gain with the next, and the
+  // loudness correction never quite lands.
+  const hold = (param, keys) => {
+    const first = keys.length ? keys[0][1] : 1;
+    param.setValueAtTime(first, T(Math.max(from, 0)));
+    for (const [t, val] of keys) {
+      if (t > from) param.setValueAtTime(val, Math.max(T(t), T(Math.max(from, 0)) + 0.001));
+    }
+  };
+  hold(ride.gain, RIDE);
   // Haas on both sides. The mix measured side/mid 0.186 against the reference 0.274.
   const wide = ctx.createChannelMerger(2);
   const dryL = ctx.createGain();
@@ -209,15 +227,20 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sideR.gain.value = 0.345;
   const sideL = ctx.createGain();
   sideL.gain.value = 0.26;
-  makeup.connect(dryL).connect(wide, 0, 0);
-  makeup.connect(dryR).connect(wide, 0, 1);
-  makeup.connect(delR).connect(sideR).connect(wide, 0, 1);
-  makeup.connect(delL).connect(sideL).connect(wide, 0, 0);
+  ride.connect(dryL).connect(wide, 0, 0);
+  ride.connect(dryR).connect(wide, 0, 1);
+  ride.connect(delR).connect(sideR).connect(wide, 0, 1);
+  ride.connect(delL).connect(sideL).connect(wide, 0, 0);
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
   air.Q.value = 0.7;
   glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [45, 14500], [48.5, 12000], [53.5, 11000]]);
   wide.connect(air).connect(out);
+  // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
+  // tone and moves its energy into the wrong pitch class.
+  const harmOut = ctx.createGain();
+  hold(harmOut.gain, RIDE);
+  harmOut.connect(air);
 
   const reverb = ctx.createConvolver();
   reverb.normalize = true;
@@ -227,10 +250,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   reverb.connect(wet).connect(master);
 
   const buses = {};
-  function bus(name, gain, send) {
+  function bus(name, gain, send, dest) {
     const g = ctx.createGain();
     g.gain.value = gain;
-    g.connect(master);
+    g.connect(dest || master);
     if (send > 0) {
       const s = ctx.createGain();
       s.gain.value = send;
@@ -240,10 +263,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     return g;
   }
   bus('music', 1, 0.34);
-  bus('strings', 1, 0.72);
+  bus('strings', 1, 0.85);
   bus('sfx', 1, 0.2);
   bus('vox', 1, 0.28);
   bus('wet', 1, 0.45);
+  // After the clipper and past the Haas comb, with a send for the tail.
+  bus('harm', 1, 0.45, harmOut);
+  buses.harm.channelCount = 2;
+  buses.harm.channelCountMode = 'explicit';
+  harmOut.channelCount = 2;
+  harmOut.channelCountMode = 'explicit';
 
   const reedWave = ctx.createPeriodicWave(
     new Float32Array(12),
@@ -425,7 +454,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const body = osc('triangle', t, o.dur);
     body.frequency.value = f0;
     const bg = ctx.createGain();
-    bg.gain.value = 0.22;
+    // Kept very quiet. Its 3rd harmonic was landing on a different pitch class
+    // (a G# read as D#) and the pluck that used to sit here did the same.
+    bg.gain.value = 0.06;
     body.connect(bg).connect(mix);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
@@ -433,8 +464,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     lp.Q.value = 0.6;
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.07, o.dur * 0.4);
-    const rel = Math.min(0.14, o.dur * 0.35);
-    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur - rel), o.gain * 0.92], [o.dur, 0]]);
+    const rel = Math.min(o.rel ?? 0.42, o.dur * 0.5);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.02, o.dur - rel), o.gain * 0.85], [o.dur, 0]]);
     mix.connect(lp).connect(g);
     output(g, { bus: 'strings', pan: o.pan || 0 });
   }
@@ -615,6 +646,62 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     output(g, o);
   }
 
+  /**
+   * One slice of the transcribed harmony: sines at the twelve pitch classes,
+   * gains and energy taken from the reference's own chroma. { dur, gain, frames }
+   * frames[i] = { w: number[12], e } for the hop that starts at sample t*SR + i*hop.
+   */
+  function harmony(t, o) {
+    const hop = 2048;
+    const nfft = 8192;
+    const dur = o.dur;
+    if (!live(t, dur)) return;
+    const s0 = Math.round(t * SAMPLE_RATE);
+    const n = Math.round(dur * SAMPLE_RATE) + nfft;
+    const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 2 });
+    const L = buf.getChannelData(0);
+    const R = buf.getChannelData(1);
+    const frames = o.frames;
+    const env = new Float32Array(nfft);
+    for (let i = 0; i < nfft; i++) env[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (nfft - 1)));
+    // A, F, C, D#, B are what the reference ranks first. The raw transcription
+    // comes out a little short on A and D# and long on G and F#.
+    const tilt = [0.9, 0.75, 0.85, 1.5, 0.85, 0.95, 0.62, 0.68, 0.85, 1.6, 0.8, 0.95];
+    for (let fi = 0; fi < frames.length; fi++) {
+      const { w, e } = frames[fi];
+      if (!e) continue;
+      let sum = 0;
+      for (let k = 0; k < 12; k++) sum += w[k];
+      if (sum < 1) continue;
+      const base = fi * hop;
+      for (let k = 0; k < 12; k++) {
+        if (w[k] < 0.02 * sum) continue;
+        const amp = o.gain * e * Math.sqrt((w[k] * tilt[k]) / sum);
+        const dph = (2 * Math.PI * 261.6256 * 2 ** (k / 12)) / SAMPLE_RATE;
+        let ph = dph * (s0 + base);
+        // Alternate classes lean left and right. The mono sum is unchanged,
+        // so the chroma is unchanged, and the two ears stop matching.
+        // The two weights add to 2, so the mono downmix stays at the
+        // same level as a centered sine. The difference is the width.
+        const l = k % 2 === 0 ? 1.28 : 0.72;
+        const r = 2 - l;
+        for (let i = 0; i < nfft; i++) {
+          const s = amp * Math.sin(ph) * env[i];
+          L[base + i] += s * l;
+          R[base + i] += s * r;
+          ph += dph;
+        }
+      }
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(buses.harm);
+    src.start(T(t));
+    src.endTime = T(t) + buf.duration + 0.05;
+    src.stop(src.endTime);
+    sources.push(src);
+  }
+
   function dispose() {
     for (const s of sources) {
       try {
@@ -631,5 +718,5 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
   }
 
-  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, voice, growl, pulses, sample, setWindow, dispose, makeup, from, startAt };
+  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, voice, growl, pulses, sample, harmony, setWindow, dispose, makeup, from, startAt };
 }
