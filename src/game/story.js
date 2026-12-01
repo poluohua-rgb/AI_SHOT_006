@@ -1,0 +1,950 @@
+import { sampleCamera } from './camera.js';
+// Choreography of the gameplay segment (0 – 46.1 s). Everything is a pure function of the
+// reference frame number f (30 fps): props, buildings, characters, flying items and overlay icons.
+import * as THREE from 'three';
+import * as B from '../models/buildings.js';
+import * as P from '../models/props.js';
+import * as C from '../models/chars.js';
+import { makeCroc } from '../models/croc.js';
+import { clamp, lerp, hash, easeOutBack, easeOut, smooth, seg, W } from '../core/util.js';
+import { hub1At, hub2, hub3, lobeBPath, lobeCPath, hubsAt } from './layout.js';
+import * as FX from './fx.js';
+
+const SOLD = 1.0;
+const S = 1.1; // helper models were built for a 0.5-wide post; the tracked world uses 0.56
+const DEG = Math.PI / 180;
+const NEVER = 1e9;
+
+// ------------------------------------------------------------------------------------------ utils
+/** Linear keyframes: keys = [[f, a, b, ...], ...] -> [a, b, ...] at f. */
+function lin(f, keys) {
+  const n = keys.length;
+  if (f <= keys[0][0]) return keys[0].slice(1);
+  if (f >= keys[n - 1][0]) return keys[n - 1].slice(1);
+  let i = 1;
+  while (keys[i][0] < f) i++;
+  const a = keys[i - 1];
+  const b = keys[i];
+  const u = (f - a[0]) / (b[0] - a[0]);
+  const out = [];
+  for (let k = 1; k < a.length; k++) out.push(a[k] + (b[k] - a[k]) * u);
+  return out;
+}
+const lin1 = (f, keys) => lin(f, keys)[0];
+function step(f, keys) {
+  let v = keys[0][1];
+  for (const k of keys) {
+    if (k[0] <= f) v = k[1];
+    else break;
+  }
+  return v;
+}
+const yawTo = (dx, dz) => Math.atan2(dx, dz);
+
+/** Heading from motion, falling back to "look at" targets while standing; averaged so turns are smooth. */
+function headingOf(posFn, faceFn, f, win = 4) {
+  let sx = 0;
+  let sz = 0;
+  for (let k = -win; k <= win; k++) {
+    const ff = f + k * 1.25;
+    const a = posFn(ff - 1.5);
+    const b = posFn(ff + 1.5);
+    let dx = b[0] - a[0];
+    let dz = b[1] - a[1];
+    if (Math.hypot(dx, dz) < 0.07) {
+      const p = posFn(ff);
+      const t = faceFn(ff);
+      dx = t[0] - p[0];
+      dz = t[1] - p[1];
+    }
+    const d = Math.hypot(dx, dz) || 1;
+    sx += dx / d;
+    sz += dz / d;
+  }
+  return Math.atan2(sx, sz);
+}
+const speedOf = (posFn, f) => {
+  const a = posFn(f - 1);
+  const b = posFn(f + 1);
+  return (Math.hypot(b[0] - a[0], b[1] - a[1]) / 2) * 30; // units per second
+};
+
+function place(o, x, z, yaw = 0, y = 0) {
+  o.position.set(x, y, z);
+  o.rotation.y = yaw;
+}
+
+// ------------------------------------------------------------------------------------------ data
+const POS = {
+  towerPad: [-0.9, -8.6],
+  tower: [-0.6, -8.55],
+  innerTree: [3.7, -5.9],
+  trees: [[9.5, -10.7], [11.2, -11.1], [8.3, -12.7], [10.2, -12.9]],
+  woodPad: [6.65, -11.45],
+  swordPad: [6.9, -3.1],
+  coinPad: [9.65, 2.15],
+  mine: [9.5, 7.4],
+  barracks: [4.9, -4.9],
+  townHall: [-2.5, -0.4],
+  campBarracks1: [26.5, -27.4],
+  campBarracks2: [33.0, -17.7],
+  campHall: [35.6, -27.6],
+};
+
+const inWater = (f) => f < 303 || (f >= 614 && f < 685) || (f >= 906 && f < 964);
+
+// --- the king
+const inward = (path, s) => {
+  const d = path.dir(s);
+  return [-d[1], d[0]];
+};
+function pushSpot(path, hub, f, back, side) {
+  const s = hub.sAt(f) + 0.9 - back;
+  const p = path.at(s);
+  const n = inward(path, s);
+  return [p[0] + n[0] * side, p[1] + n[1] * side];
+}
+const hub1Push = (f) => {
+  const h = hub1At(f).pos;
+  return [h[0] + 0.15, h[1] + 1.45];
+};
+const KING_KEYS = [
+  [0, -0.6, 0.2], [88, -0.6, 0.2], [100, -3.4, -2.2], [108, -6.1, -4.4], [114, -6.4, -6.6], [120, -6.0, -8.2],
+  [126, -5.8, -8.6], [132, -5.3, -7.6], [140, -4.5, -4.3], [150, -4.9, -4.2], [205, -4.9, -4.2], [214, -5.9, -5.6],
+  [222, ...hub1Push(222)],
+  [297, ...hub1Push(296.9)],
+  [301, 0.3, -9.0], [310, 1.2, -9.2], [318, 1.3, -8.5], [326, 1.2, -8.0], [345, 1.2, -8.0], [348, 0.7, -7.6],
+  [356, -1.0, -7.2], [366, -2.0, -7.8], [456, -2.0, -7.8], [466, -2.0, -8.2], [476, -3.0, -7.6], [492, -3.2, -7.6],
+  [525, -3.2, -7.6], [530, -2.6, -7.9], [540, 1.0, -7.5], [550, 2.6, -6.6], [556, 2.9, -6.3], [575, 2.9, -6.3],
+  [580, 2.5, -7.0], [590, 2.3, -9.6], [612, 2.2, -10.0],
+  [618, ...pushSpot(lobeBPath, hub2, 618, 1.7, 0.7)],
+  [683, ...pushSpot(lobeBPath, hub2, 682.9, 1.7, 0.7)],
+  [686, 8.8, -1.5], [692, 8.6, -2.6], [700, 8.3, -5.2], [712, 8.5, -7.9], [736, 8.5, -8.1], [745, 10.6, -7.7],
+  [758, 10.6, -7.7], [768, 9.6, -9.0], [810, 9.6, -9.0], [820, 8.0, -10.3], [852, 8.0, -10.2], [862, 10.5, -8.0],
+  [874, 11.2, -2.7], [886, 11.4, -2.8], [902, 11.5, -2.8],
+  [909, ...pushSpot(lobeCPath, hub3, 909, 1.7, 0.7)],
+  [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
+  [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
+  [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
+  [1204, 11.5, -5.2], [1212, 12.8, -5.6], [1220, 12.7, -6.3], [1228, 12.8, -7.0], [1240, 13.3, -9.0], [1262, 14.3, -12.0],
+  [1341, 14.9, -11.7], [1352, 15.1, -12.5], [1360, 18.4, -14.3], [1370, 23.0, -17.6], [1400, 23.0, -17.6],
+];
+function kingPos(f) {
+  if (f >= 222 && f < 297) return hub1Push(f);
+  if (f >= 618 && f < 683) return pushSpot(lobeBPath, hub2, f, 1.7, 0.7);
+  if (f >= 909 && f < 963) return pushSpot(lobeCPath, hub3, f, 1.7, 0.7);
+  return lin(f, KING_KEYS);
+}
+const KING_FACE = [
+  [0, [-6.7, -7.4]], [150, [-6.3, -4.2]], [205, [-6.7, -7.4]], [297, POS.towerPad], [346, [-5, -16]], [456, [-4, -14]],
+  [478, [-5, -12]], [486, [10, -9]], [528, POS.innerTree], [576, [2.4, -11.5]], [684, [9, -9]], [712, [9.4, -8.8]],
+  [745, [11.6, -7.2]], [768, [9.5, -10.7]], [816, POS.woodPad], [860, [12.7, -1.0]], [966, POS.mine], [1098, POS.coinPad],
+  [1156, POS.swordPad], [1186, POS.barracks], [1200, [16, -12]],
+];
+const kingFace = (f) => {
+  if (f >= 222 && f < 297) return hub1At(f).pos;
+  if (f >= 618 && f < 683) return lobeBPath.at(hub2.sAt(f) + 0.9);
+  if (f >= 909 && f < 963) return lobeCPath.at(hub3.sAt(f) + 0.9);
+  return step(f, KING_FACE);
+};
+const kingPushing = (f) => (f >= 222 && f < 297) || (f >= 618 && f < 683) || (f >= 909 && f < 963);
+const CARRY_KEYS = [
+  [0, 0], [557, 0], [574, 12], [596, 12], [611, 0], [819, 0], [850, 22], [874, 22], [902, 0], [1400, 0],
+];
+
+// --- the first villager / helper
+const HELPER_KEYS = [
+  [180, -6.1, -4.2], [208, -6.1, -4.2], [214, -6.5, -5.2], [222, hub1Push(222)[0] - 1.2, hub1Push(222)[1] + 0.6],
+  [297, hub1Push(296.9)[0] - 1.2, hub1Push(296.9)[1] + 0.6], [301, -1.2, -9.0], [310, -0.6, -9.5], [318, -0.4, -9.4],
+  [326, 2.2, -9.2], [345, 2.2, -9.2], [352, 1.9, -8.4], [362, 0.9, -8.0], [366, 0.55, -8.3],
+];
+function helperPos(f) {
+  if (f >= 222 && f < 297) {
+    const k = hub1Push(f);
+    return [k[0] - 1.2, k[1] + 0.6];
+  }
+  return lin(f, HELPER_KEYS);
+}
+const VILLAGER_SWIM = [[126, -7.5, -8.0], [132, -7.7, -6.8], [140, -6.4, -4.3], [150, -6.1, -4.2], [181, -6.1, -4.2]];
+
+// --- workers
+const W1_KEYS = [[733, 9.2, -8.8], [748, 9.3, -9.3], [760, 8.9, -10.0], [772, 9.2, -10.4], [782, 9.65, -10.3], [1058, 9.65, -10.3], [1063, 8.6, -9.6], [1070, 8.5, -7.8], [1078, 8.1, -6.0], [1400, 8.1, -6.0]];
+const W2_KEYS = [[757, 11.6, -7.2], [766, 11.2, -8.2], [790, 11.4, -8.5], [805, 11.8, -9.6], [815, 11.45, -10.7], [1058, 11.45, -10.7], [1063, 10.4, -10.2], [1070, 9.7, -9.6], [1400, 9.7, -9.6]];
+const w1Pos = (f) => lin(f, W1_KEYS);
+const w2Pos = (f) => lin(f, W2_KEYS);
+
+// --- raiders
+const RED_ROUTE = [
+  [1008, 27.5, -17.6], [1014, 25.0, -16.6], [1022, 21.6, -15.3], [1030, 19.2, -13.8], [1040, 17.0, -12.3],
+  [1050, 14.7, -11.0], [1060, 12.9, -10.6], [1068, 11.4, -10.3],
+];
+const RED_OFF = [[0, 0], [-0.9, 0.6], [-0.7, -0.7], [-1.7, 0.1], [-1.9, 0.9], [-2.5, -0.5], [-3.1, 0.4], [-3.6, -0.3]];
+const RED_FIGHT = [[9.0, -6.3], [10.6, -9.4], [9.3, -5.3], [10.6, -10.4], [8.9, -7.3], [11.4, -8.9], [10.1, -6.6], [12.2, -9.7]];
+const RED_LOITER = [[8.0, -9.9], [8.6, -9.3], [13.3, -9.5], [13.9, -8.9], [8.3, -10.6], [13.2, -10.3], [14.3, -9.9], [9.0, -10.2]];
+const RED_HOLD = [[21.3, -15.5], [21.9, -14.6], [21.2, -14.0], [22.5, -15.9], [20.3, -13.3], [22.7, -15.0], [21.9, -13.7], [23.1, -16.3]];
+function redPos(i, f) {
+  if (f < 1068 + i) {
+    const p = lin(f - i * 1.6, RED_ROUTE);
+    const o = RED_OFF[i];
+    // rotate the offset roughly along the corridor direction
+    return [p[0] + o[0] * -0.55 + o[1] * 0.3, p[1] + o[0] * -0.35 - o[1] * 0.6];
+  }
+  const a = lin(1068 + i - i * 1.6, RED_ROUTE);
+  const o = RED_OFF[i];
+  const start = [a[0] + o[0] * -0.55 + o[1] * 0.3, a[1] + o[0] * -0.35 - o[1] * 0.6];
+  const keys = [
+    [1068 + i, ...start], [1076 + i, ...RED_FIGHT[i]], [1098, ...RED_FIGHT[i]], [1108, ...RED_LOITER[i]],
+    [1190 + i * 0.5, ...RED_LOITER[i]], [1228 + i * 0.5, ...RED_HOLD[i]], [1246, ...RED_HOLD[i]],
+  ];
+  keys.push(RED_FLEE[i] ? [1258 + i * 0.4, ...RED_FLEE[i]] : [1400, ...RED_HOLD[i]]);
+  if (RED_FLEE[i]) keys.push([1400, ...RED_FLEE[i]]);
+  return lin(f, keys);
+}
+const RED_DEATH = [1249, 1250, 1247, 1262, 1246, 1264, 1248, 1266];
+const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
+
+// --- the king's soldiers
+const BLUE_SPAWN = (i) => (i < 8 ? 1199 + i * 1.3 : 1212 + (i - 8) * 1.5);
+const BLUE_ROUTE = [[1216, 0, 0], [1222, 12.6, -9.6], [1227, 14.8, -11.3], [1233, 17.2, -12.7], [1240, 18.3, -13.3], [1246, 20.0, -14.5], [1252, 21.8, -16.4], [1259, 23.2, -18.2], [1265, 24.6, -19.2]];
+const BLUE_N = 11;
+function blueKeys(i) {
+  const row = Math.floor(i / 4);
+  const gx = 9.3 + (i % 4) * 0.68 + (row % 2 ? 0.34 : 0);
+  const gz = -7.2 + row * 1.05 + (i % 2) * 0.12;
+  const door = [6.9, -3.6];
+  const sp = BLUE_SPAWN(i);
+  const d = i * 1.1;
+  const lat = ((i % 3) - 1) * 0.55;
+  const keys = [[sp, ...door], [sp + 7, gx, gz], [Math.max(sp + 8, 1215 + d * 0.4), gx, gz]];
+  for (let k = 1; k < BLUE_ROUTE.length; k++) {
+    const [ff, x, z] = BLUE_ROUTE[k];
+    if (i < 4 && ff > 1246) break;
+    keys.push([ff + d, x + lat * 0.45, z + lat * 0.7]);
+  }
+  if (i < 2) {
+    // first squad storms the far barracks and is absorbed by it
+    keys.push([1254 + d, 23.6, -18.6], [1263 + d, 27.0 + i * 0.7, -24.5 + i * 0.5]);
+  } else if (i < 4) {
+    const j = i - 2;
+    keys.push([1255 + d, 24.2, -18.9], [1266 + d, 30.2 + j * 0.2, -19.0 + j * 0.8]);
+  } else {
+    const j = i - 4;
+    const hx = 21.6 + j * 0.75;
+    const hz = -17.6 - j * 0.45 + (j % 2) * 0.9;
+    keys.push([1274 + d, hx, hz], [1298 + j, hx, hz], [1309 + j, 26.6 + j * 0.95, -20.0 + (j % 2) * 0.8],
+      [1319 + j, 31.4 + j * 0.3, -24.2 + (j % 2) * 0.5], [1327 + j * 0.6, 33.0 + j * 0.45, -24.4 + (j % 2) * 0.7]);
+  }
+  keys.push([1400, ...keys[keys.length - 1].slice(1)]);
+  return keys;
+}
+const BLUE_KEYS = Array.from({ length: BLUE_N }, (_, i) => blueKeys(i));
+const bluePos = (i, f) => lin(f, BLUE_KEYS[i]);
+
+// --- plank walls the raiders haul back toward their camp: [f, x, z]
+const WALLS = [
+  [[1100, 7.2, -9.8], [1160, 7.3, -9.9], [1190, 9.6, -10.7], [1200, 12.0, -11.4], [1210, 14.6, -12.2], [1220, 17.2, -13.0], [1228, 18.8, -13.5], [1400, 18.8, -13.5]],
+  [[1100, 12.6, -9.2], [1160, 12.8, -9.4], [1190, 12.9, -10.4], [1200, 14.2, -11.6], [1210, 16.6, -13.0], [1220, 19.2, -14.2], [1228, 20.6, -14.8], [1400, 20.6, -14.8]],
+];
+const WALL_BREAK = [1240, 1246];
+
+// --- crocodile: [f, x, z, heading in degrees (180 = up the screen, 360 = toward the camera)]
+const CROC_KEYS = [
+  [0, -2.8, -13.0, 206], [36, -2.6, -12.8, 206], [44, -2.7, -12.4, 212], [60, -2.6, -12.8, 210], [84, -2.5, -15.0, 197], [112, -2.6, -15.0, 197],
+  [120, -3.0, -13.6, 192], [128, -3.3, -12.4, 188], [134, -3.2, -12.8, 190], [142, -2.8, -14.4, 195], [152, -2.5, -15.0, 197],
+  [214, -2.5, -15.0, 197], [224, -3.0, -13.8, 190], [238, -3.3, -13.2, 185], [286, -3.3, -13.2, 185], [292, -4.0, -14.8, 215],
+  [296, -5.3, -16.4, 255], [300, -7.4, -17.9, 300], [305, -7.4, -18.2, 345], [310, -6.4, -17.7, 364], [314, -6.2, -17.5, 366],
+  [319, -6.9, -14.5, 378], [323, -7.0, -14.9, 380], [327, -6.6, -15.2, 384], [331, -6.2, -14.6, 384], [335, -6.2, -14.3, 382],
+  [342, -6.0, -16.7, 358], [350, -5.0, -17.0, 362], [357, -3.7, -15.7, 364], [362, -4.2, -16.2, 362], [368, -4.6, -16.5, 360],
+  [388, -4.6, -16.5, 360], [396, -2.7, -15.7, 366], [402, -3.6, -16.2, 362], [408, -4.4, -16.4, 360], [416, -4.8, -17.2, 360],
+  [428, -5.0, -18.2, 360],
+];
+const CROC_JAW = [
+  [0, 0], [312, 0], [316, 0.7], [319, 0.1], [322, 0.5], [326, 1], [330, 0.8],
+  [333, 0.7], [336, 0.1], [342, 0.15], [352, 0.6], [357, 0.1], [361, 0.8], [365, 1], [372, 0.9], [380, 0.3], [390, 0.5],
+  [396, 0.1], [401, 0.9], [405, 1], [412, 0.8], [420, 0.9], [428, 0.6],
+];
+const CROC_REAR = [
+  [0, 0], [319, 0], [323, 0.75], [328, 0.6], [332, 0.1], [336, 0], [358, 0], [365, 0.7], [372, 0.6], [380, 0.1], [398, 0], [404, 0.75],
+  [411, 0.5], [418, 0.3], [428, 0.2],
+];
+const CROC_TAIL = [
+  [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.4], [49, 1.0], [53, 0.9], [62, 0.1], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
+  [226, -0.3], [229, 1.0], [236, 0.9], [286, 0.85], [293, 0.0], [300, -0.5], [312, 0], [430, 0],
+];
+const CROC_FLASH = [[373, 380], [393, 399], [409, 415]];
+const CROC_GONE = 428;
+const crocHits = [372, 384, 392, 400, 408];
+
+// ------------------------------------------------------------------------------------------ story
+export function createStory({ scene, camera, fence }) {
+  const project = FX.createProjector(camera);
+  const add = (o, x, z, yaw = 0, scale = S) => {
+    o.scale.setScalar(scale);
+    place(o, x, z, yaw);
+    scene.add(o);
+    return o;
+  };
+
+  // ---- scenery in the water
+  const decor = [
+    ['cactus', 0, -10.8, -12.3], ['cactus', 1, -9.4, -13.4], ['rock', 0, -14.5, -17.5], ['cactus', 0, -10.6, -24.6],
+    ['cactus', 1, -12.6, -21.0], ['cactus', 1, 18.6, -8.0], ['cactus', 1, 19.6, -6.2], ['cactus', 0, 19.75, -4.4],
+    ['cactus', 1, 16.6, 12.2], ['cactus', 1, 8.2, 15.4], ['rock', 2, 21.0, 4.5], ['cactus', 1, 28.5, -7.5],
+    ['cactus', 0, 4.0, -22.5], ['rock', 3, 13.5, -23.0], ['cactus', 1, 45.5, -31.0], ['cactus', 0, 19.0, -32.0],
+    ['rock', 1, 46.5, -15.0], ['cactus', 1, 38.0, -7.0], ['rock', 2, -5.0, 13.5],
+  ];
+  decor.forEach(([kind, v, x, z], i) => {
+    const o = kind === 'cactus' ? P.makeCactus(v) : P.makeRock(v);
+    add(o, x, z, hash(i, 3) * 6.28, S * (kind === 'cactus' ? 1.0 : 1.1));
+  });
+
+  const innerTree = add(P.makeDeadTree(0), ...POS.innerTree, 0.3);
+  innerTree.scale.set(S * 0.72, S * 1.15, S * 0.72);
+  POS.trees.forEach((p, i) => add(P.makeDeadTree(i), p[0], p[1], i * 1.7).scale.set(S * 0.85, S * 1.15, S * 0.85));
+
+  // ---- pads, piles, buildings
+  const towerPad = add(P.makePad('tower'), ...POS.towerPad, 0, 0.95);
+  const TS = S * 0.8;
+  const tower = add(B.makeTower(), ...POS.tower);
+  const woodPad = add(P.makePad('depot'), ...POS.woodPad, 0.1, 1.25);
+  const plankPile = add(P.makePlankPile(), ...POS.woodPad, 0.1, 1.3);
+  const swordPad = add(P.makePad('swords'), ...POS.swordPad, 0, 0.95);
+  const coinPad = add(P.makePad('depot'), ...POS.coinPad, 0.08, 1.05);
+  const coinStacks = add(P.makeCoinStacks(), ...POS.coinPad, 0.08, 1.05);
+  const mine = add(P.makeGoldMine(), ...POS.mine, 0, 1.3);
+  const BS = 0.86;
+  const barracks = add(B.makeBarracks('blue'), ...POS.barracks);
+  const hall1 = add(B.makeTownHall(1), ...POS.townHall, 0, S * 0.9);
+  hall1.scale.y = S * 0.74;
+  const hall2 = add(B.makeTownHall(2), POS.townHall[0] + 0.2, POS.townHall[1] + 0.7);
+  const campB1 = add(B.makeBarracks('red'), ...POS.campBarracks1, 0, 0.7);
+  const campB2 = add(B.makeBarracks('red'), ...POS.campBarracks2, 0, 0.7);
+  const campHall = add(B.makeEnemyHall('red'), ...POS.campHall, 0, 1.0);
+  campHall.scale.y = 0.88;
+  add(P.makeCrate(0), 39.6, -23.6, 0.3, S);
+  add(P.makeCrate(0), 39.2, -21.9, 0.9, S);
+  const barricades = WALLS.map((k, i) => add(P.makeBarricade(), 0, 0, 0.06 * i, 1.32));
+  const debris = [[18.6, -13.4, 0.4], [20.4, -14.6, 1.3], [22.0, -16.0, 2.2], [19.6, -12.9, 2.9]].map(([x, z, yaw], i) =>
+    add(P.makePlankDebris(i + 1), x, z, yaw, 1.15)
+  );
+  let campTeam = ['red', 'red', 'red'];
+  const setCampTeam = (i, obj, team) => {
+    if (campTeam[i] !== team) {
+      campTeam[i] = team;
+      obj.userData.setTeam(team);
+    }
+  };
+
+  // ---- characters
+  const king = add(C.makeKing(), 0, 0);
+  const carry = P.makeCarryStack();
+  king.userData.carryAnchor.add(carry);
+  const villager0 = add(C.makeVillager(0), 0, 0);
+  const helper = add(C.makeHelper(), 0, 0);
+  const swim1 = add(C.makeVillager(1), 0, 0);
+  const swim2 = add(C.makeVillager(2), 0, 0);
+  const worker1 = add(C.makeWorker(1), 0, 0);
+  const worker2 = add(C.makeWorker(2), 0, 0);
+  const rockMan = add(C.makeVillager(3), 0, 0);
+  const miner = add(C.makeWorker(3), 0, 0);
+  const granny = add(C.makeWorker(4), 0, 0);
+  const ghost = add(C.makeGhost(), 0, 0);
+  const ghost2 = add(C.makeGhost(), 0, 0);
+  const reds = Array.from({ length: 8 }, () => add(C.makeSoldier('red'), 0, 0, 0, SOLD));
+  const blues = Array.from({ length: BLUE_N }, () => add(C.makeSoldier('blue'), 0, 0, 0, SOLD));
+  const croc = add(makeCroc(), 0, 0, 0, 1.15);
+
+  // ---- flying coins and planks
+  const coinPool = Array.from({ length: 44 }, () => add(P.makeCoin(), 0, 0, 0, 1.0));
+  const plankPool = Array.from({ length: 26 }, () => {
+    const p = P.makeCarryStack();
+    p.userData.setCount(1);
+    return add(p, 0, 0, 0, 1.15);
+  });
+  const kingTop = (f, dy = 1.6) => {
+    const p = kingPos(f);
+    return [p[0], dy, p[1]];
+  };
+  const stackTop = (f) => {
+    const p = kingPos(f);
+    return [p[0], 1.3 + lin1(f, CARRY_KEYS) * 0.25, p[1]];
+  };
+  const arcs = [
+    // pay for the tower
+    { pool: 'coin', f0: 323, f1: 340, n: 9, dur: 10, h: 3.4, from: (k, f) => kingTop(f, 1.9), to: () => [POS.towerPad[0], 0.1, POS.towerPad[1]] },
+    // planks from the felled tree to the king's back
+    { pool: 'plank', f0: 559, f1: 576, n: 5, dur: 7, h: 1.6, from: () => [POS.innerTree[0], 2.2, POS.innerTree[1]], to: (k, f) => stackTop(f) },
+    // planks turn into the second and third log bundles
+    { pool: 'plank', f0: 594, f1: 612, n: 12, dur: 9, h: 3.2, from: (k, f) => stackTop(f), to: () => [3.25, 0.8, -11.9] },
+    { pool: 'plank', f0: 872, f1: 902, n: 16, dur: 9, h: 2.6, from: (k, f) => stackTop(f), to: () => [12.75, 0.8, -1.75] },
+    // collect planks from the depot
+    { pool: 'plank', f0: 818, f1: 851, n: 18, dur: 8, h: 2.4, from: (k) => [POS.woodPad[0] + (hash(k, 7) - 0.5) * 1.6, 0.5, POS.woodPad[1] + (hash(k, 8) - 0.5) * 1.6], to: (k, f) => stackTop(f) },
+    // collect coins from the depot, then pay for the barracks
+    { pool: 'coin', f0: 1120, f1: 1152, n: 16, dur: 8, h: 1.6, from: (k) => [POS.coinPad[0] + (hash(k, 9) - 0.5) * 1.2, 1.4, POS.coinPad[1] + (hash(k, 10) - 0.5) * 1.2], to: (k, f) => kingTop(f, 1.5) },
+    { pool: 'coin', f0: 1160, f1: 1179, n: 12, dur: 9, h: 3.0, from: (k, f) => kingTop(f, 1.9), to: () => [POS.swordPad[0], 0.1, POS.swordPad[1]] },
+  ];
+  // coins bursting out of the crocodile, floating, then flying to the king
+  const BURST_N = 36;
+  const BURST = Array.from({ length: BURST_N }, (_, i) => {
+    const a = (i / BURST_N) * Math.PI * 2 * 2.6 + hash(i, 61) * 0.9;
+    const r = 0.5 + Math.sqrt((i + 0.5) / BURST_N) * 2.9;
+    return { x: -4.0 + Math.cos(a) * r * 1.2, z: -16.9 + Math.sin(a) * r * 0.78, h: 0.7 + hash(i, 63) * 1.3, land: 434 + hash(i, 64) * 5, go: 452 + i * 0.36, spin: hash(i, 65) * 6 };
+  });
+
+  // ------------------------------------------------------------------------------------ update
+  const tmp = new THREE.Vector3();
+  let ovKing = [0, 0];
+
+  function updateProps(f) {
+    innerTree.visible = f < 572;
+    if (f >= 556 && f < 572) innerTree.rotation.z = Math.sin(f * 2.1) * 0.03 * (1 + (f - 556) / 8);
+    else innerTree.rotation.z = 0;
+
+    // tower pad -> tower
+    towerPad.visible = f >= 303 && f < 346;
+    if (towerPad.visible) {
+      towerPad.userData.set({ cost: Math.round(lin1(f, [[324, 20], [338, 0]])), progress: lin1(f, [[324, 0], [339, 1]]) });
+      towerPad.scale.setScalar(0.95 * easeOutBack(seg(f, 303, 308)));
+    }
+    tower.visible = f >= 345;
+    if (tower.visible) {
+      const k = easeOutBack(seg(f, 345, 352), 2.2);
+      tower.scale.set(TS * (0.7 + 0.3 * k), TS * k, TS * (0.7 + 0.3 * k));
+    }
+
+    woodPad.visible = f >= 686;
+    plankPile.visible = f >= 780;
+    plankPile.userData.setCount(lin1(f, [[780, 0], [790, 3], [805, 8], [819, 14], [850, 3], [862, 8], [886, 12], [960, 40], [1016, 60], [1094, 60], [1104, 26], [1349, 26], [1360, 18], [1400, 18]]));
+
+    swordPad.visible = f >= 964 && f < 1185;
+    if (swordPad.visible) {
+      swordPad.userData.set({ cost: Math.round(lin1(f, [[1161, 50], [1177, 0]])), progress: lin1(f, [[1155, 0], [1157, 0.04], [1161, 0.06], [1178, 1]]) });
+    }
+    coinPad.visible = f >= 964;
+    coinStacks.visible = f >= 986;
+    coinStacks.userData.setCount(lin1(f, [[986, 0], [992, 2], [1002, 5], [1012, 8], [1098, 26], [1121, 34], [1151, 30], [1196, 34], [1340, 60], [1346, 118], [1400, 120]]));
+
+    barracks.visible = f >= 1184;
+    if (barracks.visible) {
+      const k = easeOutBack(seg(f, 1184, 1192), 2.0);
+      barracks.scale.set(BS * (0.75 + 0.25 * k), BS * k, BS * (0.75 + 0.25 * k));
+    }
+
+    hall1.visible = f >= 1340 && f < 1352;
+    hall2.visible = f >= 1352;
+    if (hall2.visible) {
+      const k = lin1(f, [[1352, 0.22], [1356, 0.45], [1360, 0.72], [1364, 0.9], [1368, 1.04], [1372, 1]]);
+      hall2.scale.set(S, S * 0.92 * k, S);
+    }
+
+    setCampTeam(0, campB1, f >= 1297 ? 'blue' : 'red');
+    setCampTeam(1, campB2, f >= 1297 ? 'blue' : 'red');
+    setCampTeam(2, campHall, f >= 1330 ? 'blue' : 'red');
+
+    barricades.forEach((b, i) => {
+      b.visible = f >= 1100 && f < WALL_BREAK[i];
+      const p = lin(f, WALLS[i]);
+      b.position.set(p[0], 0, p[1]);
+    });
+    debris.forEach((d, i) => {
+      d.visible = f >= 1242 + i * 2;
+    });
+  }
+
+  function updateKing(f, t) {
+    const p = kingPos(f);
+    const yaw = headingOf(kingPos, kingFace, f);
+    const water = inWater(f);
+    const sp = speedOf(kingPos, f);
+    place(king, p[0], p[1], yaw);
+    if (kingPushing(f)) king.userData.pose('push', t);
+    else if (water) king.userData.pose('swim', t);
+    else if (f >= 556 && f < 574) king.userData.pose('work', (f - 556) / 30, { period: 0.3 });
+    else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1) });
+    else king.userData.pose('idle', t);
+    carry.userData.setCount(lin1(f, CARRY_KEYS));
+    ovKing = p;
+  }
+
+  function updateFirstVillager(f, t) {
+    const hub = hub1At(Math.min(f, 296)).pos;
+    villager0.visible = f < 181;
+    helper.visible = f >= 180;
+    if (f < 47) {
+      place(villager0, hub[0] - 1.15, hub[1] + 0.8, yawTo(1, -0.3));
+      villager0.userData.pose('cling', t);
+    } else if (f < 118) {
+      const up = easeOut(seg(f, 47, 53));
+      place(villager0, lerp(hub[0] - 1.15, hub[0], up), lerp(hub[1] + 0.8, hub[1] + 0.1, up), yawTo(0.3, 1), 1.56 * up + Math.sin(up * Math.PI) * 0.8);
+      villager0.userData.pose(up < 1 ? 'cling' : 'panic', t);
+    } else if (f < 126) {
+      const u = seg(f, 118, 126);
+      place(villager0, lerp(hub[0], -7.5, u), lerp(hub[1] + 0.1, -8.0, u), yawTo(-1, 0.3), 1.56 * (1 - u) + Math.sin(u * Math.PI) * 1.2);
+      villager0.userData.pose('panic', t);
+    } else {
+      const pf = (ff) => lin(ff, VILLAGER_SWIM);
+      const p = pf(f);
+      const yaw = headingOf(pf, () => kingPos(f), f, 2);
+      place(villager0, p[0], p[1], yaw);
+      villager0.userData.pose(f < 146 ? 'swim' : 'tread', t);
+    }
+    if (!helper.visible) return;
+    if (f < 366) {
+      const p = helperPos(f);
+      const yaw = headingOf(helperPos, (ff) => (ff < 297 ? hub1At(Math.min(ff, 296)).pos : ff < 346 ? POS.towerPad : POS.tower), f, 3);
+      place(helper, p[0], p[1], yaw);
+      const sp = speedOf(helperPos, f);
+      if (f >= 222 && f < 297) helper.userData.pose('push', t);
+      else if (f < 303) helper.userData.pose('swim', t);
+      else helper.userData.pose(sp > 0.4 ? 'run' : 'idle', t);
+      helper.scale.setScalar(S * (f < 186 ? easeOutBack(seg(f, 180, 186)) : 1));
+    } else {
+      const deck = tower.userData.archerPos;
+      const top = [POS.tower[0] + deck.x * TS, deck.y * TS, POS.tower[1] + deck.z * TS];
+      const u = smooth(seg(f, 366, 374));
+      const from = helperPos(366);
+      const target = f < 432 ? [croc.position.x, croc.position.z + 3] : f < 1010 ? [-3, -18] : [16, -14];
+      place(helper, lerp(from[0], top[0], u), lerp(from[1], top[2], u), yawTo(target[0] - top[0], target[1] - top[2]), top[1] * u + Math.sin(u * Math.PI) * 1.2);
+      helper.userData.pose(u < 1 ? 'run' : 'aim', t);
+      helper.scale.setScalar(S);
+      tower.userData.aimAt(target[0] - POS.tower[0], target[1] - POS.tower[1]);
+    }
+  }
+
+  function updateVillagers(f, t) {
+    // the two swimmers who become woodcutters
+    const sw = [
+      [swim1, worker1, [9.6, -9.3], [9.2, -8.8], 733, w1Pos, [9.0, -10.9], 782, 1080, 0.9],
+      [swim2, worker2, [11.5, -8.0], [11.6, -7.2], 757, w2Pos, [10.8, -11.2], 815, 1074, -1.3],
+    ];
+    for (const [sv, wk, wpos, lpos, revive, posFn, tree, chopFrom, dies, lieYaw] of sw) {
+      sv.visible = f < revive;
+      wk.visible = f >= revive && f < (wk === worker2 ? 1090 : 1100);
+      if (sv.visible) {
+        if (f < 688) {
+          place(sv, wpos[0], wpos[1] + Math.sin(t * 2 + wpos[0]) * 0.05, yawTo(-0.4, 1) + Math.sin(t * 1.7 + wpos[0]) * 0.3);
+          sv.userData.pose('tread', t + wpos[0]);
+          sv.scale.setScalar(S * 0.88);
+        } else {
+          place(sv, lpos[0], lpos[1], lieYaw);
+          sv.scale.setScalar(S);
+          sv.userData.pose('lie', t);
+        }
+      }
+      if (wk.visible) {
+        const p = posFn(f);
+        if (f >= dies) {
+          place(wk, p[0], p[1], lieYaw);
+          wk.userData.pose('lie', t);
+        } else if (f >= 1058) {
+          place(wk, p[0], p[1], f >= 1060 && speedOf(posFn, f) > 0.3 ? yawTo(-0.5, 1) : yawTo(1, 0.6));
+          wk.userData.pose(f >= 1060 && speedOf(posFn, f) > 0.3 ? 'run' : 'scared', t);
+        } else if (f >= chopFrom) {
+          place(wk, p[0], p[1], yawTo(tree[0] - p[0], tree[1] - p[1]));
+          wk.userData.pose('chop', (f - chopFrom) / 30);
+        } else {
+          const yaw = headingOf(posFn, () => kingPos(f), f, 2);
+          place(wk, p[0], p[1], yaw);
+          const sp = speedOf(posFn, f);
+          wk.userData.pose(sp > 0.3 ? 'run' : 'idle', t);
+          wk.scale.setScalar(S * easeOutBack(seg(f, revive, revive + 6)));
+        }
+      }
+    }
+    // the two stranded on the gold rock, who become miners
+    const top = [POS.mine[0] + 0.55, POS.mine[1] - 0.2];
+    rockMan.visible = f < 964;
+    miner.visible = f >= 964;
+    if (rockMan.visible) {
+      place(rockMan, top[0], top[1], yawTo(-0.2, 1), 1.55);
+      rockMan.userData.pose('panic', t);
+    } else {
+      const u = seg(f, 964, 972);
+      place(miner, lerp(top[0], 8.75, u), lerp(top[1], 4.85, u), yawTo(0.35, 1), 1.55 * (1 - u) + Math.sin(u * Math.PI) * 0.8);
+      miner.userData.pose(u < 1 ? 'idle' : 'mine', (f - 972) / 30);
+    }
+    if (f < 964) {
+      place(granny, POS.mine[0] - 0.9, POS.mine[1] + 0.3, yawTo(-0.3, 1), 0.9);
+      granny.userData.pose('scared', t);
+    } else {
+      const u = seg(f, 964, 974);
+      place(granny, lerp(POS.mine[0] - 0.9, 7.05, u), lerp(POS.mine[1] + 0.3, 6.5, u), yawTo(1, 0.25), 0.9 * (1 - u) + Math.sin(u * Math.PI) * 0.7);
+      granny.userData.pose(u < 1 ? 'idle' : 'mine', (f - 974) / 30 + 0.3);
+    }
+    // ghosts of the fallen woodcutters
+    [[ghost2, 1074, 1092, w2Pos(1074)], [ghost, 1080, 1098, w1Pos(1080)]].forEach(([g, f0, f1, p]) => {
+      g.visible = f >= f0 && f < f1;
+      if (!g.visible) return;
+      const u = seg(f, f0, f1);
+      place(g, p[0], p[1] - 0.2, 0, 0.5 + u * 2.4);
+      g.userData.pose('rise', t, { opacity: clamp(Math.min(u * 5, (1 - u) * 2.5)) });
+    });
+  }
+
+  function updateSoldiers(f, t) {
+    reds.forEach((r, i) => {
+      r.visible = f >= 1006 && f < RED_DEATH[i];
+      if (!r.visible) return;
+      const pf = (ff) => redPos(i, ff);
+      const p = pf(f);
+      const fighting = f >= 1076 + i && f < 1098;
+      const face = fighting ? (i % 2 ? w2Pos(1072) : w1Pos(1078)) : f > 1200 ? [15, -11.5] : [p[0] - 1, p[1] + 0.6];
+      const yaw = headingOf(pf, () => face, f, 2);
+      place(r, p[0], p[1], yaw);
+      const sp = speedOf(pf, f);
+      r.userData.pose(sp > 0.5 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13);
+    });
+    blues.forEach((b, i) => {
+      const sp0 = BLUE_SPAWN(i);
+      b.visible = f >= sp0 && f < (i < 4 ? 1295 + i * 0.7 : 1327 + (i - 4) * 0.6);
+      if (!b.visible) return;
+      const pf = (ff) => bluePos(i, ff);
+      const p = pf(f);
+      const attacking = (f >= 1268 + i && f < 1297 && i < 4) || (f >= 1327 && f < 1336);
+      const face = f < 1230 ? [16, -12] : i < 2 && f < 1306 ? POS.campBarracks1 : i < 4 && f < 1306 ? POS.campBarracks2 : POS.campHall;
+      const yaw = headingOf(pf, () => face, f, 2);
+      place(b, p[0], p[1], yaw);
+      const sp = speedOf(pf, f);
+      b.userData.pose(sp > 0.5 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
+      b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0, sp0 + 5)));
+    });
+  }
+
+  function crocState(f) {
+    const [x, z, deg] = lin(f, CROC_KEYS);
+    let flash = 0;
+    for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 1;
+    return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail: lin1(f, CROC_TAIL), flash };
+  }
+  function updateCroc(f, t) {
+    croc.visible = f < CROC_GONE;
+    if (!croc.visible) return;
+    const s = crocState(f);
+    const sink = seg(f, 414, CROC_GONE);
+    place(croc, s.x, s.z, s.deg * DEG, -0.9 * sink);
+    const cs = 1 - 0.3 * sink;
+    croc.scale.set(1.36 * cs, 1.2 * cs, 1.12 * cs);
+    const moving = Math.hypot(...lin(f + 1, CROC_KEYS).slice(0, 2).map((v, k) => v - [s.x, s.z][k])) * 30;
+    croc.userData.pose({ time: t, tail: s.tail, jaw: s.jaw, rear: s.rear, flash: s.flash, swim: clamp(moving / 4) });
+  }
+
+  function updateFlying(f) {
+    let ci = 0;
+    let pi = 0;
+    const take = (pool) => (pool === 'coin' ? coinPool[ci++] : plankPool[pi++]);
+    for (const a of arcs) {
+      if (f < a.f0 || f > a.f1) continue;
+      for (let k = 0; k < a.n; k++) {
+        const launch = a.f0 + ((a.f1 - a.f0 - a.dur) * k) / Math.max(1, a.n - 1);
+        const u = (f - launch) / a.dur;
+        if (u <= 0 || u >= 1) continue;
+        const o = take(a.pool);
+        if (!o) continue;
+        const A = a.from(k, f);
+        const Bp = a.to(k, f);
+        const e = smooth(u);
+        o.visible = true;
+        if (a.pool === 'coin') o.scale.setScalar(1.0);
+        o.position.set(lerp(A[0], Bp[0], e), lerp(A[1], Bp[1], e) + a.h * 4 * u * (1 - u), lerp(A[2], Bp[2], e));
+        o.rotation.set(u * 7 + k, k * 1.3, a.pool === 'coin' ? 1.2 : u * 5);
+      }
+    }
+    // croc burst
+    if (f >= 428 && f < 476) {
+      BURST.forEach((c, i) => {
+        const o = coinPool[ci++];
+        if (!o) return;
+        const k = kingPos(f);
+        let x;
+        let y;
+        let z;
+        if (f < c.land) {
+          const u = seg(f, 428, c.land);
+          x = lerp(-4.2, c.x, u);
+          z = lerp(-17.8, c.z, u);
+          y = 0.6 + c.h * 4 * u * (1 - u);
+          o.rotation.set(u * 9 + c.spin, c.spin, u * 5);
+        } else if (f < c.go) {
+          x = c.x;
+          z = c.z;
+          y = 0.1 + Math.sin(f * 0.25 + i) * 0.04;
+          o.rotation.set(0, c.spin, 0);
+        } else {
+          const u = seg(f, c.go, c.go + 9);
+          if (u >= 1) {
+            ci--;
+            return;
+          }
+          const e = u * u;
+          x = lerp(c.x, k[0], e);
+          z = lerp(c.z, k[1], e);
+          y = 0.1 + lerp(0, 1.4, e) + 2.2 * 4 * u * (1 - u);
+          o.rotation.set(u * 8, c.spin, 1.2);
+        }
+        o.visible = true;
+        o.scale.setScalar(1.0);
+        o.position.set(x, y, z);
+      });
+    }
+    for (let i = ci; i < coinPool.length; i++) coinPool[i].visible = false;
+    for (let i = pi; i < plankPool.length; i++) plankPool[i].visible = false;
+  }
+
+  function update(f, t) {
+    updateProps(f);
+    updateKing(f, t);
+    updateCroc(f, t);
+    updateFirstVillager(f, t);
+    updateVillagers(f, t);
+    updateSoldiers(f, t);
+    updateFlying(f);
+  }
+
+  // ------------------------------------------------------------------------------------ overlay
+  const popIn = (f, a, b, inF = 5, outF = 4) => clamp((f - a) / inF) * clamp((b - f) / outF);
+  const bubbleScale = (f, a, b) => easeOutBack(clamp((f - a) / 6)) * clamp((b - f) / 3);
+
+  function puffs(ctx, f, f0, x, y, z, n, spread, size, life = 16, seed = 1) {
+    const u = (f - f0) / life;
+    if (u <= 0 || u >= 1) return;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + hash(i, seed) * 0.8;
+      const r = spread * (0.35 + 0.65 * hash(i, seed + 1)) * easeOut(u);
+      const p = project(x + Math.cos(a) * r, y + hash(i, seed + 2) * 1.2 + u * 0.8, z + Math.sin(a) * r * 0.8);
+      FX.drawPuff(ctx, p.x, p.y, size * (0.6 + 0.6 * hash(i, seed + 3)) * (1 - u * 0.6), clamp((1 - u) * 2));
+    }
+  }
+
+  function plankBurst(ctx, f, f0, x, z, seed) {
+    const life = 16;
+    const u = (f - f0) / life;
+    if (u <= 0 || u >= 1) return;
+    for (let i = 0; i < 12; i++) {
+      const a = hash(i, seed) * Math.PI * 2;
+      const r = (0.6 + 2.2 * hash(i, seed + 1)) * u;
+      const h = 0.8 + (2.2 + 2.6 * hash(i, seed + 2)) * 4 * u * (1 - u);
+      const p = project(x + Math.cos(a) * r, h, z + Math.sin(a) * r * 0.8);
+      FX.drawPlank(ctx, p.x, p.y, 30 + 16 * hash(i, seed + 3), a * 3 + u * (6 + 8 * hash(i, seed + 4)), clamp((1 - u) * 3));
+    }
+  }
+
+  function drawOverlay(ctx, f, t) {
+    const kp = ovKing;
+    const kingHead = project(kp[0], 3.15, kp[1]);
+
+    // -- danger vignette during the raid
+    FX.drawVignette(ctx, clamp((f - 1015) / 6) * clamp((1100 - f) / 5));
+
+    // -- opening: whistling villager, surprise, tail slap, crying
+    const hubP = hub1At(Math.min(f, 296)).pos;
+    const zk = f < 70 ? sampleCamera(t).scale / 54 : 1;
+    if (f < 36) {
+      const p = project(hubP[0] - 1.9, 1.6, hubP[1] + 0.6);
+      FX.drawNotes(ctx, p.x, p.y, t, clamp((34 - f) / 5));
+    }
+    if (f >= 26 && f < 42) {
+      const p = project(hubP[0] - 0.2, 2.4, hubP[1] - 0.3);
+      FX.drawRays(ctx, p.x, p.y, 1.25 * zk * easeOutBack(seg(f, 26, 31)), clamp((42 - f) / 3));
+    }
+    for (const [f0, wx, wz] of [[47, hub1At(47).pos[0] + 1.6, hub1At(47).pos[1] + 0.2], [228, hubP[0] + 1.5, hubP[1] + 0.3]]) {
+      if (f >= f0 && f < f0 + 9) {
+        const p = project(wx, 1.0, wz);
+        const u = (f - f0) / 9;
+        FX.drawImpact(ctx, p.x, p.y, 62 * zk * (0.5 + easeOut(u) * 0.6), clamp((1 - u) * 2.2), f * 0.4);
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + 0.3;
+          FX.drawSpark(ctx, p.x + Math.cos(a) * (40 + u * 60), p.y + Math.sin(a) * (30 + u * 45), 9, 1 - u, a);
+        }
+      }
+    }
+    for (const [a, b] of [[54, 118]]) {
+      if (f >= a && f < b) {
+        const p = project(hubP[0], 3.4, hubP[1]);
+        FX.drawBubble(ctx, p.x, p.y, 'cry', 44 * zk * bubbleScale(f, a, b), 1, t);
+      }
+    }
+    // -- red outline on posts the crocodile is about to bite
+    const hl = fence.highlighted(f);
+    if (hl.length) {
+      ctx.save();
+      ctx.strokeStyle = '#ff1a1a';
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = 'rgba(255,0,0,0.9)';
+      ctx.shadowBlur = 7;
+      ctx.lineJoin = 'round';
+      for (const p of hl) {
+        const a = project(p.x, f >= p.broken ? 1.25 : 1.52, p.z);
+        const b = project(p.x, 0, p.z);
+        const w = Math.abs(project(p.x + 0.27, 0, p.z).x - b.x);
+        ctx.beginPath();
+        ctx.roundRect(a.x - w, a.y - w * 0.5, w * 2, b.y - a.y + w * 0.75, w * 0.7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // -- alerts above the king
+    for (const [a, b] of [[76, 89], [478, 489]]) {
+      if (f >= a && f < b) FX.drawAlert(ctx, kingHead.x - 4, kingHead.y - 46, 1.9 * easeOutBack(seg(f, a, a + 4)), clamp((b - f) / 2));
+    }
+    if (f >= 227 && f < 241) {
+      const p = project(hubP[0] - 0.6, 3.0, hubP[1]);
+      FX.drawAlert(ctx, p.x, p.y - 10, 1.9 * easeOutBack(seg(f, 227, 231)), clamp((241 - f) / 2));
+    }
+    // -- handshake and the villager turning into a helper
+    if (f >= 164 && f < 204) {
+      const p = project(-5.9, 3.6, -4.6);
+      FX.drawHandshake(ctx, p.x, p.y, 1.65 * easeOutBack(seg(f, 164, 170)), clamp((204 - f) / 5));
+    }
+    if (f >= 176 && f < 192) {
+      const p = project(-6.1, 0.9, -4.2);
+      const u = seg(f, 176, 192);
+      FX.drawGlow(ctx, p.x, p.y, 60 * (0.4 + u), (1 - u) * 0.9);
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9 + f * 0.05;
+        FX.drawSpark(ctx, p.x + Math.cos(a) * 46 * (0.4 + u), p.y + Math.sin(a) * 40 * (0.4 + u) - u * 20, 10 * (1 - u * 0.5), 1 - u, a);
+      }
+    }
+    // -- king's mood bubbles
+    const moods = [
+      [244, 293, 'strain', 38], [303, 325, 'happy', 38], [416, 453, 'laugh', 40], [976, 1005, 'relief', 47], [1006, 1017, 'scared', 47],
+      [1098, 1117, 'rage', 47],
+    ];
+    for (const [a, b, kind, r] of moods) {
+      if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
+    }
+    // -- tower pops up
+    if (f >= 344 && f < 356) {
+      const p = project(POS.tower[0], 2.2, POS.tower[1]);
+      FX.drawGlow(ctx, p.x, p.y, 150, clamp(1 - (f - 344) / 9));
+    }
+    puffs(ctx, f, 345, POS.tower[0], 0.3, POS.tower[1], 9, 2.4, 20, 14, 3);
+    // -- crocodile: health bar, bolts, splashes
+    if (f >= 300 && f < 308) puffs(ctx, f, 300, -6.8, 0.2, -15.6, 9, 2.6, 16, 9, 71);
+    if (f >= 136 && f < 146) puffs(ctx, f, 136, -4.2, 0.2, -11.6, 8, 2.0, 15, 10, 72);
+    if (f >= 374 && f < 418) {
+      const s = crocState(f);
+      const p = project(s.x, 3.4, s.z + 1.2);
+      const hp = lin1(f, [[374, 1], [376, 0.78], [393, 0.78], [396, 0.5], [409, 0.5], [412, 0.12], [418, 0.05]]);
+      const lag = lin1(f, [[374, 1], [384, 0.8], [393, 0.8], [404, 0.52], [409, 0.52], [418, 0.14]]);
+      FX.drawHealthBar(ctx, p.x, p.y, hp, lag);
+    }
+    for (const hit of crocHits) {
+      if (f >= hit && f < hit + 4) {
+        const s = crocState(f);
+        const deck = tower.userData.swivel;
+        const a = project(POS.tower[0] + deck.x * TS, deck.y * TS + 0.4, POS.tower[1] + deck.z * TS);
+        const a2 = project(kp[0], 1.6, kp[1]);
+        const b = project(s.x + 0.3, 1.2, s.z + 3.6);
+        const u = (f - hit) / 4;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 5;
+        for (const src of [a, a2]) {
+          ctx.beginPath();
+          ctx.moveTo(lerp(src.x, b.x, clamp(u * 1.3 - 0.3)), lerp(src.y, b.y, clamp(u * 1.3 - 0.3)));
+          ctx.lineTo(lerp(src.x, b.x, clamp(u * 1.3 + 0.45)), lerp(src.y, b.y, clamp(u * 1.3 + 0.45)));
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (u > 0.5) FX.drawImpact(ctx, b.x, b.y, 26, 0.9, f);
+      }
+    }
+    // croc bursts into coins
+    if (f >= 426 && f < 440) {
+      const p = project(-4.2, 0.8, -17.8);
+      const u = seg(f, 426, 440);
+      FX.drawGlow(ctx, p.x, p.y, 120 * (0.5 + u), (1 - u) * 0.85);
+      puffs(ctx, f, 426, -4.2, 0.2, -17.8, 10, 3.2, 22, 14, 9);
+    }
+    // -- help shouts
+    if (f >= 486 && f < 688) {
+      const a = project(9.6, 2.6, -9.3);
+      const b = project(11.5, 2.6, -8.0);
+      const wob = Math.sin(f * 0.9) * 0.03;
+      FX.drawHelp(ctx, a.x - 6, a.y - 12, 0.1 + wob, 1 + Math.sin(f * 0.8) * 0.04);
+      FX.drawHelp(ctx, b.x + 20, b.y + 2, -0.12 - wob, 1 + Math.cos(f * 0.8) * 0.04);
+    }
+    if (f >= 866 && f < 964) {
+      const a = project(POS.mine[0] + 0.45, 4.2, POS.mine[1]);
+      FX.drawHelp(ctx, a.x, a.y, 0.1 + Math.sin(f * 0.9) * 0.03, 1 + Math.sin(f * 0.8) * 0.04, clamp((f - 866) / 3));
+    }
+    // -- resource floaters
+    const floater = (f0, wx, wy, wz, text) => {
+      const u = (f - f0) / 22;
+      if (u <= 0 || u >= 1) return;
+      const p = project(wx, wy + u * 1.4, wz);
+      FX.drawFloater(ctx, p.x, p.y, text, clamp((1 - u) * 3));
+    };
+    floater(558, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
+    floater(567, POS.innerTree[0] - 0.1, 3.4, POS.innerTree[1], '+200');
+    for (let k = 0; k < 20; k++) {
+      const f1 = 786 + k * 15;
+      const f2 = 818 + k * 15 + 7;
+      if (f1 < 1056) floater(f1, POS.trees[0][0] + 0.3, 3.6, POS.trees[0][1], '+100');
+      if (f2 < 1056) floater(f2, POS.trees[1][0] + 0.3, 3.9, POS.trees[1][1], '+100');
+    }
+    // -- revived villagers
+    for (const [f0, wx, wz] of [[726, 9.2, -8.8], [750, 11.6, -7.2]]) {
+      if (f >= f0 && f < f0 + 14) {
+        const p = project(wx, 0.8, wz);
+        const u = seg(f, f0, f0 + 14);
+        FX.drawGlow(ctx, p.x, p.y, 55 * (0.5 + u), (1 - u) * 0.8);
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + f * 0.06;
+          FX.drawSpark(ctx, p.x + Math.cos(a) * 44 * (0.4 + u), p.y + Math.sin(a) * 36 * (0.4 + u) - u * 18, 9, 1 - u, a);
+        }
+      }
+    }
+    // -- raid: frightened woodcutters
+    if (f >= 1062 && f < 1080) {
+      const a = w1Pos(f);
+      const b = w2Pos(f);
+      const pa = project(a[0], 2.5, a[1]);
+      FX.drawBubble(ctx, pa.x, pa.y, 'scared', 34 * bubbleScale(f, 1062, 1080), 1, t);
+      if (f < 1074) {
+        const pb = project(b[0], 2.5, b[1]);
+        FX.drawBubble(ctx, pb.x, pb.y, 'scared', 34 * bubbleScale(f, 1062, 1074), 1, t);
+      }
+    }
+    // -- barracks pops up, soldiers appear
+    if (f >= 1183 && f < 1194) {
+      const p = project(POS.barracks[0], 1.8, POS.barracks[1]);
+      FX.drawGlow(ctx, p.x, p.y, 210, clamp(1 - (f - 1183) / 9) * 0.9);
+    }
+    puffs(ctx, f, 1185, POS.barracks[0], 0.3, POS.barracks[1], 12, 4.2, 22, 18, 5);
+    for (let i = 0; i < BLUE_N; i++) {
+      const sp = BLUE_SPAWN(i);
+      puffs(ctx, f, sp, 6.9, 0.4, -3.6, 3, 0.9, 12, 8, 20 + i);
+    }
+    // -- barricades smashed, raiders routed
+    puffs(ctx, f, 1239, 18.8, 0.8, -13.5, 10, 2.6, 24, 14, 11);
+    puffs(ctx, f, 1245, 20.6, 0.8, -14.8, 10, 2.6, 24, 14, 12);
+    plankBurst(ctx, f, 1240, 18.8, -13.5, 7);
+    plankBurst(ctx, f, 1246, 20.6, -14.8, 8);
+    reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
+    // -- camp captured
+    for (const [f0, pos, w, h] of [[1293, POS.campBarracks1, 170, 190], [1293, POS.campBarracks2, 170, 190], [1325, POS.campHall, 200, 240]]) {
+      if (f >= f0 && f < f0 + 26) {
+        const p = project(pos[0], 0, pos[1]);
+        const u = seg(f, f0, f0 + 26);
+        FX.drawBeams(ctx, p.x, p.y + h * 0.16, w, h, clamp(Math.min(u * 6, (1 - u) * 3)), t);
+      }
+    }
+    // -- town hall upgrade
+    if (f >= 1351 && f < 1372) {
+      const p = project(POS.townHall[0], 2.0, POS.townHall[1]);
+      FX.drawGlow(ctx, p.x, p.y, 170, clamp(1 - Math.abs(f - 1355) / 5) * 0.75);
+      puffs(ctx, f, 1351, POS.townHall[0], 0.4, POS.townHall[1], 12, 4.0, 20, 12, 41);
+      puffs(ctx, f, 1358, POS.townHall[0], 0.4, POS.townHall[1], 12, 4.4, 18, 12, 42);
+    }
+    void tmp;
+    void W;
+    void hubsAt;
+    void popIn;
+  }
+
+  return { update, drawOverlay };
+}
+
+export { NEVER };

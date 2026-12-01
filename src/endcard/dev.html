@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>end card only (dev)</title>
+    <style>
+      html, body { margin: 0; background: #000; overflow: hidden; }
+      #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+      #stage canvas { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="gl" width="1280" height="720"></canvas>
+      <canvas id="overlay" width="1280" height="720"></canvas>
+    </div>
+    <script type="module" src="./dev.js"></script>
+  </body>
+</html>

@@ -1,0 +1,506 @@
+// Synthesis toolkit: every sound in the soundtrack is built from these primitives on a BaseAudioContext
+// (live AudioContext or OfflineAudioContext). Nothing is sampled; noise and plucked-string buffers are
+// generated in code from a seeded RNG so that every render is identical.
+import { mulberry32 } from '../core/util.js';
+
+export const SAMPLE_RATE = 48000;
+
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** 'A4' -> 440, 'G#1', 'Bb3' ... */
+export function hz(note) {
+  if (typeof note === 'number') return note;
+  const m = /^([A-G])([#b]?)(-?\d)$/.exec(note);
+  if (!m) throw new Error(`bad note ${note}`);
+  const midi = SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (parseInt(m[3], 10) + 1) * 12;
+  return 440 * 2 ** ((midi - 69) / 12);
+}
+
+/** Formant centres (Hz) of the cartoon voices. */
+const VOWELS = {
+  a: [950, 1500, 2900],
+  o: [560, 950, 2700],
+  e: [620, 1950, 2750],
+  i: [360, 2450, 3200],
+  u: [390, 820, 2600],
+};
+
+const cache = new Map();
+function cached(key, make) {
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key);
+}
+
+function noiseBuffer(kind) {
+  return cached(`noise:${kind}`, () => {
+    const n = SAMPLE_RATE * 3;
+    const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 1 });
+    const d = buf.getChannelData(0);
+    const rnd = mulberry32(kind === 'white' ? 1234567 : 7654321);
+    let b = 0;
+    for (let i = 0; i < n; i++) {
+      const w = rnd() * 2 - 1;
+      if (kind === 'white') d[i] = w;
+      else {
+        b = 0.985 * b + 0.15 * w; // brown-ish: energy falls about 6 dB per octave
+        d[i] = b;
+      }
+    }
+    return buf;
+  });
+}
+
+/** Karplus-Strong plucked string, rendered once per pitch. Returns the buffer and the pitch it really has. */
+function pluckBuffer(freq, bright) {
+  const S = 0.5;
+  const N = Math.max(2, Math.round(SAMPLE_RATE / freq - S));
+  const key = `ks:${N}:${bright}`;
+  return cached(key, () => {
+    const dur = Math.min(1.6, 0.35 + 60 / freq);
+    const n = Math.floor(dur * SAMPLE_RATE);
+    const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 1 });
+    const out = buf.getChannelData(0);
+    const rnd = mulberry32(N * 7919 + 17);
+    const line = new Float32Array(N);
+    let lp = 0;
+    let mean = 0;
+    for (let i = 0; i < N; i++) {
+      lp += bright * (rnd() * 2 - 1 - lp);
+      line[i] = lp;
+      mean += lp;
+    }
+    mean /= N;
+    for (let i = 0; i < N; i++) line[i] -= mean;
+    const rho = 0.9985;
+    let idx = 0;
+    let peak = 0;
+    for (let i = 0; i < n; i++) {
+      const cur = line[idx];
+      const nxt = line[idx + 1 === N ? 0 : idx + 1];
+      out[i] = cur;
+      if (Math.abs(cur) > peak) peak = Math.abs(cur);
+      line[idx] = rho * ((1 - S) * cur + S * nxt);
+      idx = idx + 1 === N ? 0 : idx + 1;
+    }
+    for (let i = 0; i < n; i++) out[i] /= peak;
+    return { buffer: buf, freq: SAMPLE_RATE / (N + S) };
+  });
+}
+
+function impulseResponse() {
+  return cached('ir', () => {
+    const n = Math.floor(SAMPLE_RATE * 1.1);
+    const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 2 });
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      const rnd = mulberry32(99 + c * 31);
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const x = i / SAMPLE_RATE;
+        const w = (rnd() * 2 - 1) * Math.exp(-x * 6.2) * (x < 0.004 ? x / 0.004 : 1);
+        lp += (0.75 - 0.5 * Math.min(1, x / 0.6)) * (w - lp); // the tail gets duller as it decays
+        d[i] = lp;
+      }
+    }
+    return buf;
+  });
+}
+
+// Soft-clip transfer curve for input levels up to +-CLIP_RANGE: unity below `knee`, tanh shoulder up to `ceiling`.
+const CLIP_RANGE = 4;
+let clip = null;
+function clipCurve(knee, ceiling) {
+  if (clip) return clip;
+  const n = 8193;
+  clip = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = ((i / (n - 1)) * 2 - 1) * CLIP_RANGE;
+    const ax = Math.abs(x);
+    const y = ax <= knee ? ax : knee + (ceiling - knee) * Math.tanh((ax - knee) / (ceiling - knee));
+    clip[i] = Math.sign(x) * y;
+  }
+  return clip;
+}
+
+function shaperCurve(drive) {
+  return cached(`shape:${drive}`, () => {
+    const c = new Float32Array(1025);
+    for (let i = 0; i < c.length; i++) c[i] = Math.tanh(((i / 512) - 1) * drive);
+    return c;
+  });
+}
+
+/**
+ * Builds the bus structure on `ctx` and returns the primitives. `from` is the clip time playback begins at,
+ * `startAt` the context time that corresponds to it.
+ *
+ * Voices are only created for the current scheduling window (see `setWindow`), so that a context never has
+ * to carry the thousands of not-yet-sounding nodes of the whole clip. Events that ended before `from` are
+ * skipped; events that are under way at `from` are started late (their envelopes are clamped to the start).
+ */
+export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
+  const base = startAt - from;
+  const T = (t) => Math.max(startAt, base + t);
+  let sources = [];
+  let winA = -Infinity;
+  let winB = from;
+  const live = (t, dur) => t < winB && (t >= winA || (winA <= from && t + dur > from));
+  /** Subsequent calls create the voices that start in [a, b). */
+  function setWindow(a, b) {
+    winA = a;
+    winB = b;
+    const now = ctx.currentTime;
+    sources = sources.filter((s) => s.endTime > now);
+  }
+
+  const master = ctx.createGain();
+  // gentle tone shaping towards the reference balance (warm lows, soft top end)
+  const lowShelf = ctx.createBiquadFilter();
+  lowShelf.type = 'lowshelf';
+  lowShelf.frequency.value = 220;
+  lowShelf.gain.value = 3;
+  const highShelf = ctx.createBiquadFilter();
+  highShelf.type = 'highshelf';
+  highShelf.frequency.value = 3200;
+  highShelf.gain.value = -6;
+  // Soft clipper instead of a compressor: transparent below the knee, rounds peaks off under the ceiling,
+  // adds no delay and no pumping.
+  const clipIn = ctx.createGain();
+  clipIn.gain.value = 1 / CLIP_RANGE;
+  const clipper = ctx.createWaveShaper();
+  clipper.curve = clipCurve(0.34, 0.63);
+  clipper.oversample = '4x';
+  clipIn.connect(clipper);
+  const makeup = ctx.createGain();
+  master.connect(lowShelf).connect(highShelf);
+  if (dynamics) {
+    highShelf.connect(clipIn);
+    clipper.connect(makeup);
+  } else {
+    highShelf.connect(makeup);
+  }
+  makeup.connect(out);
+
+  const reverb = ctx.createConvolver();
+  reverb.normalize = true;
+  reverb.buffer = impulseResponse();
+  const wet = ctx.createGain();
+  wet.gain.value = 0.9;
+  reverb.connect(wet).connect(master);
+
+  const buses = {};
+  function bus(name, gain, send) {
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    g.connect(master);
+    if (send > 0) {
+      const s = ctx.createGain();
+      s.gain.value = send;
+      g.connect(s).connect(reverb);
+    }
+    buses[name] = g;
+    return g;
+  }
+  bus('music', 1, 0.2);
+  bus('sfx', 1, 0.2);
+  bus('vox', 1, 0.28);
+  bus('wet', 1, 0.45);
+
+  const reedWave = ctx.createPeriodicWave(
+    new Float32Array(12),
+    new Float32Array([0, 1, 0.06, 0.52, 0.04, 0.27, 0.03, 0.13, 0.02, 0.07, 0.01, 0.04])
+  );
+
+  function osc(type, t, dur) {
+    const o = ctx.createOscillator();
+    if (typeof type === 'string') o.type = type;
+    else o.setPeriodicWave(type);
+    o.start(T(t));
+    o.endTime = T(t + dur) + 0.03;
+    o.stop(o.endTime);
+    sources.push(o);
+    return o;
+  }
+  function noiseSource(t, dur, kind = 'white', rate = 1) {
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuffer(kind);
+    s.loop = true;
+    s.playbackRate.value = rate;
+    s.start(T(t), (Math.abs(t) * 0.731) % 2.5);
+    s.endTime = T(t + dur) + 0.03;
+    s.stop(s.endTime);
+    sources.push(s);
+    return s;
+  }
+  /** points = [[dt, value], ...]; linear segments (or exponential when `exp`). */
+  function ramp(param, t, points, exp = false) {
+    param.setValueAtTime(points[0][1], T(t + points[0][0]));
+    for (let i = 1; i < points.length; i++) {
+      const [dt, v] = points[i];
+      if (exp) param.exponentialRampToValueAtTime(Math.max(v, 1e-4), T(t + dt));
+      else param.linearRampToValueAtTime(v, T(t + dt));
+    }
+  }
+  /** Attack, optional hold, then an exponential decay of `curve` nepers that ends in silence at `dur`. */
+  function shape(param, t, dur, peak, a = 0.004, hold = 0, curve = 5.5) {
+    a = Math.min(a, dur * 0.5);
+    param.setValueAtTime(0, T(t));
+    param.linearRampToValueAtTime(peak, T(t + a));
+    if (hold > 0) param.setValueAtTime(peak, T(t + a + hold));
+    param.exponentialRampToValueAtTime(Math.max(1e-5, peak * Math.exp(-curve)), T(t + dur));
+    param.linearRampToValueAtTime(0, T(t + dur) + 0.015);
+  }
+  function output(node, o) {
+    let last = node;
+    if (o.pan) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = o.pan;
+      last.connect(p);
+      last = p;
+    }
+    last.connect(buses[o.bus || 'sfx']);
+  }
+
+  /**
+   * Filtered noise burst. { dur, gain, a, hold, curve, type, f, f2, q, kind, swell, pan, bus }
+   * `swell: x` makes the level rise until x*dur instead of decaying straight away.
+   */
+  function noise(t, o) {
+    if (!live(t, o.dur)) return;
+    const src = noiseSource(t, o.dur, o.kind || 'white');
+    const flt = ctx.createBiquadFilter();
+    flt.type = o.type || 'bandpass';
+    flt.Q.value = o.q ?? 0.8;
+    if (o.f2) ramp(flt.frequency, t, [[0, o.f], [o.fdur ?? o.dur, o.f2]], true);
+    else flt.frequency.value = o.f;
+    const g = ctx.createGain();
+    if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
+    else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.003, o.hold ?? 0, o.curve ?? 5.5);
+    src.connect(flt).connect(g);
+    output(g, o);
+  }
+
+  /** Oscillator note. { f, f2, fdur, dur, gain, type, a, hold, curve, swell, lp, vib, pan, bus } */
+  function tone(t, o) {
+    if (!live(t, o.dur)) return;
+    const src = osc(o.type || 'sine', t, o.dur);
+    if (o.f2) ramp(src.frequency, t, [[0, hz(o.f)], [o.fdur ?? o.dur, hz(o.f2)]], true);
+    else src.frequency.value = hz(o.f);
+    if (o.vib) {
+      const l = osc('sine', t, o.dur);
+      l.frequency.value = o.vib[0];
+      const lg = ctx.createGain();
+      lg.gain.value = o.vib[1];
+      l.connect(lg).connect(src.frequency);
+    }
+    const g = ctx.createGain();
+    if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
+    else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.004, o.hold ?? 0, o.curve ?? 5.5);
+    let last = src;
+    if (o.lp) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = o.lp;
+      last.connect(f);
+      last = f;
+    }
+    last.connect(g);
+    output(g, o);
+  }
+
+  /** Struck metal / glass: inharmonic sine partials. partials = [[freq, level, decaySeconds], ...] */
+  function bell(t, o) {
+    for (const [f, lvl, dec] of o.partials) {
+      const d = dec * (o.len ?? 1);
+      tone(t, { f, dur: d, gain: lvl * o.gain, a: o.a ?? 0.002, curve: 6, pan: o.pan, bus: o.bus || 'wet' });
+      if (o.shimmer) tone(t, { f: f * 1.004, dur: d, gain: lvl * o.gain * 0.6, a: 0.002, curve: 6, pan: -(o.pan || 0.3), bus: o.bus || 'wet' });
+    }
+  }
+
+  /** Plucked string (pizzicato). { f, dur, gain, bright, pan, bus } */
+  function pluck(t, o) {
+    if (!live(t, o.dur)) return;
+    const f = hz(o.f);
+    const { buffer, freq } = pluckBuffer(f, o.bright ?? 0.5);
+    const s = ctx.createBufferSource();
+    s.buffer = buffer;
+    s.playbackRate.value = f / freq;
+    s.start(T(t));
+    s.endTime = T(t + o.dur) + 0.03;
+    s.stop(s.endTime);
+    sources.push(s);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(o.gain, T(t));
+    g.gain.setValueAtTime(o.gain, T(t + o.dur * 0.4));
+    g.gain.exponentialRampToValueAtTime(o.gain * 0.02, T(t + o.dur));
+    g.gain.linearRampToValueAtTime(0, T(t + o.dur) + 0.015);
+    s.connect(g);
+    output(g, { bus: 'music', ...o });
+  }
+
+  /** Clarinet-like reed: odd harmonics, soft attack, a little delayed vibrato. { f, dur, gain, pan } */
+  function reed(t, o) {
+    if (!live(t, o.dur)) return;
+    const src = osc(reedWave, t, o.dur);
+    src.frequency.value = hz(o.f);
+    const l = osc('sine', t, o.dur);
+    l.frequency.value = 5.4;
+    const lg = ctx.createGain();
+    ramp(lg.gain, t, [[0, 0], [0.16, 0], [0.4, hz(o.f) * 0.006]]);
+    l.connect(lg).connect(src.frequency);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 2600;
+    f.Q.value = 0.5;
+    const g = ctx.createGain();
+    ramp(g.gain, t, [[0, 0], [0.03, o.gain], [Math.max(0.04, o.dur - 0.05), o.gain * 0.85], [o.dur, 0]]);
+    src.connect(f).connect(g);
+    output(g, { bus: 'music', ...o });
+  }
+
+  /**
+   * Wordless cartoon voice: sawtooth through three formant band-passes.
+   * { dur, f0: [[dt, hz], ...], vowel: 'a' | ['u', 'a'], gain, a, r, breath, pan }
+   */
+  function voice(t, o) {
+    if (!live(t, o.dur)) return;
+    const src = osc('sawtooth', t, o.dur);
+    ramp(src.frequency, t, o.f0);
+    const v = Array.isArray(o.vowel) ? o.vowel : [o.vowel || 'a', o.vowel || 'a'];
+    const [va, vb] = [VOWELS[v[0]], VOWELS[v[1]]];
+    const sum = ctx.createGain();
+    const levels = [1, 0.7, 0.35];
+    const qs = [5, 8, 9];
+    for (let i = 0; i < 3; i++) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = qs[i];
+      ramp(f.frequency, t, [[0, va[i]], [o.dur * 0.25, va[i]], [o.dur * 0.6, vb[i]]]);
+      const fg = ctx.createGain();
+      fg.gain.value = levels[i];
+      src.connect(f).connect(fg).connect(sum);
+    }
+    const body = ctx.createBiquadFilter();
+    body.type = 'lowpass';
+    body.frequency.value = 900;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.18;
+    src.connect(body).connect(bg).connect(sum);
+    if (o.breath) {
+      const n = noiseSource(t, o.dur);
+      const nf = ctx.createBiquadFilter();
+      nf.type = 'bandpass';
+      nf.frequency.value = vb[1] * 1.3;
+      nf.Q.value = 1.2;
+      const ng = ctx.createGain();
+      ng.gain.value = o.breath;
+      n.connect(nf).connect(ng).connect(sum);
+    }
+    const g = ctx.createGain();
+    const a = o.a ?? 0.025;
+    const r = o.r ?? 0.06;
+    const pts = o.amp
+      ? o.amp.map(([dt, lv]) => [dt, lv * o.gain])
+      : [[0, 0], [a, o.gain], [Math.max(a, o.dur - r), o.gain * 0.8], [o.dur, 0]];
+    ramp(g.gain, t, pts);
+    sum.connect(g);
+    output(g, { bus: 'vox', ...o });
+  }
+
+  /** Animal growl / roar: jittered low sawtooths, distortion, a moving formant and breath noise. */
+  function growl(t, o) {
+    if (!live(t, o.dur)) return;
+    const jitter = noiseSource(t, o.dur, 'white', 0.0012);
+    const jg = ctx.createGain();
+    jg.gain.value = o.f * 0.22;
+    jitter.connect(jg);
+    const pre = ctx.createGain();
+    pre.gain.value = 0.6;
+    for (const mult of [1, 1.507, 2.02]) {
+      const s = osc('sawtooth', t, o.dur);
+      ramp(s.frequency, t, [[0, o.f * mult * 0.8], [o.dur * 0.2, o.f * mult * 1.15], [o.dur, o.f * mult * 0.75]]);
+      jg.connect(s.frequency);
+      s.connect(pre);
+    }
+    const sh = ctx.createWaveShaper();
+    sh.curve = shaperCurve(3);
+    const fm = ctx.createBiquadFilter();
+    fm.type = 'bandpass';
+    fm.Q.value = 1.6;
+    ramp(fm.frequency, t, [[0, o.formant[0]], [o.dur * 0.7, o.formant[0]], [o.dur, o.formant[1]]], true);
+    const lowBody = ctx.createBiquadFilter();
+    lowBody.type = 'lowpass';
+    lowBody.frequency.value = 420;
+    const mix = ctx.createGain();
+    pre.connect(sh);
+    sh.connect(fm).connect(mix);
+    const lb = ctx.createGain();
+    lb.gain.value = 0.7;
+    sh.connect(lowBody).connect(lb).connect(mix);
+    const n = noiseSource(t, o.dur);
+    const nf = ctx.createBiquadFilter();
+    nf.type = 'bandpass';
+    nf.frequency.value = o.formant[0] * 1.6;
+    nf.Q.value = 0.7;
+    const ng = ctx.createGain();
+    ng.gain.value = o.breath ?? 0.25;
+    n.connect(nf).connect(ng).connect(mix);
+    const trem = ctx.createGain();
+    trem.gain.value = 0.75;
+    const l = osc('sawtooth', t, o.dur);
+    l.frequency.value = o.rattle ?? 27;
+    const lg = ctx.createGain();
+    lg.gain.value = 0.25;
+    l.connect(lg).connect(trem.gain);
+    const g = ctx.createGain();
+    ramp(g.gain, t, [[0, 0], [0.06, o.gain], [o.dur * 0.7, o.gain * 0.85], [o.dur, 0]]);
+    mix.connect(trem).connect(g);
+    output(g, { bus: 'vox', ...o });
+  }
+
+  /** Rapid counter ticking: an oscillator pair gated by a pulse-train curve. { dur, rate, f, gain } */
+  function pulses(t, o) {
+    if (!live(t, o.dur)) return;
+    const n = Math.max(2, Math.ceil(o.dur * 2000));
+    const curve = new Float32Array(n);
+    const period = 1 / o.rate;
+    for (let i = 0; i < n; i++) {
+      const x = ((i / 2000) % period) / period;
+      const fade = Math.min(1, i / 2000 / 0.03, (o.dur - i / 2000) / 0.03);
+      curve[i] = x < 0.5 ? Math.exp(-x * 7) * fade * o.gain : 0;
+    }
+    curve[n - 1] = 0;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, T(t));
+    g.gain.setValueCurveAtTime(curve, T(t) + 0.0001, o.dur);
+    const a = osc('square', t, o.dur);
+    a.frequency.value = o.f;
+    const ag = ctx.createGain();
+    ag.gain.value = 0.35;
+    a.connect(ag).connect(g);
+    const b = osc('sawtooth', t, o.dur);
+    b.frequency.value = o.low ?? 150;
+    const bf = ctx.createBiquadFilter();
+    bf.type = 'lowpass';
+    bf.frequency.value = 900;
+    b.connect(bf).connect(g);
+    output(g, o);
+  }
+
+  function dispose() {
+    for (const s of sources) {
+      try {
+        s.stop();
+      } catch (e) {
+        /* already stopped */
+      }
+    }
+    sources = [];
+    try {
+      makeup.disconnect();
+    } catch (e) {
+      /* context closed */
+    }
+  }
+
+  return { ctx, noise, tone, bell, pluck, reed, voice, growl, pulses, setWindow, dispose, makeup, from, startAt };
+}

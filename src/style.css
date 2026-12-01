@@ -1,0 +1,108 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0b0e14;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #dfe6f3;
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  background: #000;
+  overflow: hidden;
+}
+
+#stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 1280px;
+  height: 720px;
+  display: block;
+}
+
+#overlay {
+  pointer-events: none;
+}
+
+#start {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  background: rgba(20, 30, 50, 0.55);
+  cursor: pointer;
+  backdrop-filter: blur(3px);
+}
+
+#start .tri {
+  display: block;
+  margin-left: 46px;
+  width: 0;
+  height: 0;
+  border-left: 44px solid #fff;
+  border-top: 28px solid transparent;
+  border-bottom: 28px solid transparent;
+}
+
+#start.hidden {
+  display: none;
+}
+
+#controls {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(12, 16, 26, 0.72);
+  font-size: 13px;
+  opacity: 0.25;
+  transition: opacity 0.2s;
+  z-index: 5;
+}
+
+#controls:hover {
+  opacity: 1;
+}
+
+#controls button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#controls input {
+  width: min(46vw, 560px);
+}
+
+#clock {
+  font-variant-numeric: tabular-nums;
+  min-width: 96px;
+}
+
+body.capture #controls,
+body.capture #start {
+  display: none;
+}
+
+body.capture #stage {
+  left: 0;
+  top: 0;
+  transform: none !important;
+}
