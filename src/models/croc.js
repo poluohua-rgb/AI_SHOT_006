@@ -17,10 +17,10 @@ const COL = {
   belly: '#a39579',
   spike: '#82785c',
   leg: '#7a7056',
-  eye: '#d9cf45',
+  eye: '#c8dc2a',
   tooth: '#f1e6d6',
   claw: '#e3cfb2',
-  mouth: '#823249',
+  mouth: '#9e2c42',
   tongue: '#a34c62',
   throat: '#45141f',
   dark: '#2c2618',
@@ -247,7 +247,7 @@ export function makeCroc() {
   const spikeSkin = M('#ffffff', { map: skinTexture(false, 55, false) });
   const legMat = M(COL.leg);
   const legSkin = M('#ffffff', { map: skinTexture(false, 91, false) });
-  const eyeMat = M(COL.eye);
+  const eyeMat = M(COL.eye, { emissive: '#4a5200' });
   const darkMat = M(COL.dark);
   const toothMat = M(COL.tooth);
   const clawMat = M(COL.claw);
