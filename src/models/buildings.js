@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { mat } from '../core/mat.js';
 import { hash, lerp } from '../core/util.js';
 import { Batch, addCrate, tint, xform } from './props.js';
+import { addOutlines } from '../core/outline.js';
 
 const DEG = Math.PI / 180;
 
-export const TEAM_COLORS = { blue: 0x2c86e8, red: 0xd5303f };
+export const TEAM_COLORS = { blue: 0x188aec, red: 0xd5303f };
 
 /** Yaw baked into each building (radians about +Y; positive turns the local +Z "front" toward screen right). */
 export const TOWER_YAW = 24 * DEG;
@@ -31,6 +32,7 @@ const WALL = 0xf2e6dc;
 const WALL_GREY = 0xe2e0e6;
 const GLASS = 0x3b3948;
 const GOLD = 0xffd630;
+const BUILDING_LINE = 0x22243a;
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const yAxis = V(0, 1, 0);
@@ -92,9 +94,18 @@ function tileSlopeGeo({ rows, rowWidth, length, tile = 0.62, seed = 1, thick = 0
       const P = out.map(([x, z]) => [x, yTop(z), z]);
       const t = h > 0.84 ? 0.85 : 0.3 + h * 0.3;
       const c = [lerp(TILE_DARK[0], TILE_LIGHT[0], t), lerp(TILE_DARK[1], TILE_LIGHT[1], t), lerp(TILE_DARK[2], TILE_LIGHT[2], t)];
-      const before = pos.length;
-      for (let k = 1; k < P.length - 1; k++) pushTri(pos, P[0], P[k + 1], P[k]);
-      for (let k = 0; k < (pos.length - before) / 3; k++) col.push(c[0], c[1], c[2]);
+      // shaded under the row above, brightest along the rounded lower lip
+      const shade = (q) => {
+        const f = (q[2] - z0) / (z1 - z0);
+        const k = 0.72 + 0.45 * Math.min(1, f * 1.4) - 0.12 * Math.max(0, f - 0.85) / 0.15;
+        col.push(c[0] * k, c[1] * k, c[2] * k);
+      };
+      for (let k = 1; k < P.length - 1; k++) {
+        pushTri(pos, P[0], P[k + 1], P[k]);
+        shade(P[0]);
+        shade(P[k + 1]);
+        shade(P[k]);
+      }
       const mid = pos.length;
       for (let k = 1; k < P.length; k++) {
         const a = P[k];
@@ -431,8 +442,8 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   const d = tiles ? 5.0 : 4.6; // along the main ridge (Z)
   const wallH = 1.3;
   const ridgeY = tiles ? 2.5 : 3.0;
-  const eaveY = tiles ? 1.05 : 0.95;
-  const half = tiles ? 1.3 : 2.0;
+  const eaveY = tiles ? 0.82 : 0.95;
+  const half = tiles ? 1.55 : 2.0;
   const len = d + 0.6;
   timberWalls(b, { w, d, h: wallH, wall: wallColor });
   for (const sz of [-1, 1]) {
@@ -440,7 +451,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     gz.translate(0, 1.2, sz * (d / 2 - 0.1));
     b.add(gz, wallColor);
   }
-  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 0.7, rows: 5, planks: 5 });
+  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 0.8, rows: 5, planks: 5 });
   b.rbox(0.5, 0.17, len + 0.3, tiles ? BEAM : 0xa98474, { pos: [0, ridgeY + 0.07, 0], r: 0.04 });
   addWindow(b, tiles ? 0 : -0.75, 0.78, d / 2 + 0.03, 0.5, 0.4, 0);
   addWindow(b, -w / 2 - 0.03, 0.8, 1.1, 0.56, 0.4, -Math.PI / 2);
@@ -454,7 +465,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     const wz0 = -1.7;
     const wz1 = 1.9;
     const wingRidgeZ = (wz0 + wz1) / 2;
-    const wingHalf = (wz1 - wz0) / 2 + 0.2;
+    const wingHalf = (wz1 - wz0) / 2 + 0.35;
     const wing = new Batch();
     timberWalls(wing, { w: wx1 - wx0, d: wz1 - wz0, h: wallH, wall: wallColor });
     for (const [key, geos] of wing.parts) for (const geo of geos) b.add(geo.translate((wx0 + wx1) / 2, 0, wingRidgeZ), key);
@@ -551,11 +562,14 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   inner.position.x = shiftX;
   body.add(inner);
   b.build(inner);
+  const scale = tiles ? 1.12 : 1;
+  body.scale.setScalar(scale);
+  addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
   teamApi(g, teamMat, team);
   g.userData.style = style;
   g.userData.yaw = yaw;
   /** Spot on the ground just outside the door (barracks-local), where soldiers come out. */
-  g.userData.doorPos = turnY(door.setX(door.x + shiftX), yaw);
+  g.userData.doorPos = turnY(door.setX(door.x + shiftX), yaw).multiplyScalar(scale);
   return g;
 }
 
