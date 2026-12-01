@@ -449,6 +449,14 @@ function buildGroundTexture() {
     if (rng() < 0.5) blob(x, z, r * 1.6, r, '10,120,44', 0.12 + rng() * 0.14);
     else blob(x, z, r * 1.6, r, '44,190,76', 0.08 + rng() * 0.1);
   }
+  // small painterly clumps between the broad mottling and the blade strokes
+  for (let i = 0; i < 2400; i++) {
+    const x = lerp(GROUND.x0, GROUND.x1, rng());
+    const z = lerp(GROUND.z0, GROUND.z1, rng());
+    const r = 0.6 + rng() * 1.4;
+    if (rng() < 0.5) blob(x, z, r * 1.5, r, '8,104,38', 0.18 + rng() * 0.14);
+    else blob(x, z, r * 1.5, r, '58,206,88', 0.14 + rng() * 0.12);
+  }
   // sunlit banks either side of the path and around the castle
   const lit = [
     [0.6, 7.2, 4.0, 2.6, 0.9], [1.6, 8.8, 2.6, 2.2, 0.7], [-6.5, 2.4, 4.0, 1.8, 0.12], [-1.0, 12.0, 3.4, 2.2, 0.35], [4.3, 5.4, 2.4, 1.6, 0.12],
