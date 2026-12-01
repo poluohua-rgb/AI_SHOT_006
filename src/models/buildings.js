@@ -749,23 +749,37 @@ function townHallStage2(teamMat) {
   }
   addCrownShield(b, 0.05, 3.05, hw + 0.06, 1.3, 0);
 
+  // open-topped stone parapet with merlons and a dark well; low enough to stay under the roof
+  const pt = 0.16;
+  for (const s of [-1, 1]) {
+    b.box(hw * 2 + 0.1, 0.22, pt, 0xe9e2e2, { pos: [0, topY + 0.11, s * (hw - pt / 2 + 0.05)] });
+    b.box(pt, 0.22, hw * 2 + 0.1, 0xe9e2e2, { pos: [s * (hw - pt / 2 + 0.05), topY + 0.11, 0] });
+    for (const u of [-0.78, 0, 0.78]) {
+      b.box(0.3, 0.16, pt + 0.02, 0xf2eded, { pos: [u * hw, topY + 0.3, s * (hw - pt / 2 + 0.05)] });
+      b.box(pt + 0.02, 0.16, 0.3, 0xf2eded, { pos: [s * (hw - pt / 2 + 0.05), topY + 0.3, u * hw] });
+    }
+  }
+  b.box(hw * 2 - 0.2, 0.04, hw * 2 - 0.2, 0x6e646c, { pos: [0, topY - 0.02, 0] });
+
   // steep tiled gable roof (ridge along Z, toward the shield face) with a cap block and a metal spike
+  const r = new Batch();
   const half = 1.55;
   const roofH = 1.95;
   const eaveY = topY - 0.12;
   const ridgeY = eaveY + roofH;
   const roofLen = hw * 2 + 0.56;
-  gableRoof(b, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.68, rows: 4 });
+  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.68, rows: 4 });
   for (const sz of [-1, 1]) {
     const gz = gableGeo(hw * 2, roofH * (hw / half) - 0.1, 0.16);
     gz.translate(0, topY - 0.05, sz * (hw - 0.02));
-    b.add(gz, 0xe4ecf6);
-    for (const s of [-1, 1]) b.beam([0, ridgeY - 0.14, sz * (roofLen / 2 - 0.12)], [s * (half - 0.1), eaveY - 0.03, sz * (roofLen / 2 - 0.12)], 0.14, 0.14, T);
+    r.add(gz, 0xe4ecf6);
+    for (const s of [-1, 1]) r.beam([0, ridgeY - 0.14, sz * (roofLen / 2 - 0.12)], [s * (half - 0.1), eaveY - 0.03, sz * (roofLen / 2 - 0.12)], 0.14, 0.14, T);
   }
-  b.beam([0, ridgeY + 0.04, -roofLen / 2 - 0.05], [0, ridgeY + 0.04, roofLen / 2 + 0.05], 0.3, 0.2, T, { r: 0.08 });
-  b.rbox(0.5, 0.28, 0.5, 0xf3d6a8, { pos: [0, ridgeY + 0.16, 0], r: 0.05 });
-  b.cyl(0.05, 0.06, 0.9, 0xa7a9b3, { pos: [0, ridgeY + 0.7, 0], seg: 6 });
-  b.cyl(0.08, 0.08, 0.14, 0xb9bbc4, { pos: [0, ridgeY + 1.15, 0], seg: 6 });
+  r.beam([0, ridgeY + 0.04, -roofLen / 2 - 0.05], [0, ridgeY + 0.04, roofLen / 2 + 0.05], 0.3, 0.2, T, { r: 0.08 });
+  r.rbox(0.5, 0.28, 0.5, 0xf3d6a8, { pos: [0, ridgeY + 0.16, 0], r: 0.05 });
+  r.cyl(0.05, 0.06, 0.9, 0xa7a9b3, { pos: [0, ridgeY + 0.7, 0], seg: 6 });
+  r.cyl(0.08, 0.08, 0.14, 0xb9bbc4, { pos: [0, ridgeY + 1.15, 0], seg: 6 });
+  b.roof = r;
 
   // -X wing: walled stone terrace with a plank deck, an arched doorway into the tower and a ladder
   const tw = 1.65;
@@ -863,7 +877,14 @@ export function makeTownHall(stage = 2) {
     g.userData.doorPos = turnY(V(-0.85, 0, 0.8 + 2.9), body.rotation.y);
   } else {
     body.rotation.y = TOWNHALL_YAW;
-    townHallStage2(teamMat).build(body);
+    const hb = townHallStage2(teamMat);
+    hb.build(body);
+    /** The tower's roof (tiles, gables, ridge, spike); hide it for the open-topped build phase. */
+    const roof = new THREE.Group();
+    roof.name = 'town-hall-roof';
+    hb.roof.build(roof);
+    body.add(roof);
+    g.userData.roof = roof;
     const la = lantern();
     la.position.set(2.75, 0, 2.1);
     la.rotation.y = 0.5;

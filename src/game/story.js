@@ -336,9 +336,9 @@ export function createStory({ scene, camera, fence }) {
   const hall1 = add(B.makeTownHall(1), ...POS.townHall, 0, S * 0.9);
   hall1.scale.y = S * 0.74;
   const hall2 = add(B.makeTownHall(2), POS.townHall[0] + 0.2, POS.townHall[1] + 0.7);
-    const hallRoofs = [];
+  const hallRoofs = hall2.userData.roof ? [hall2.userData.roof] : [];
   const hallPale = [];
-  hall2.traverse((m) => {
+  if (!hallRoofs.length) hall2.traverse((m) => {
     if (!m.isMesh || !m.material || !m.material.color) return;
     const c = m.material.color;
     if (c.b > c.r + 0.25 && c.b > 0.45) hallRoofs.push(m);
