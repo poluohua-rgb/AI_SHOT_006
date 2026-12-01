@@ -304,7 +304,9 @@ function makeHuman(cfg) {
 
   body.add(rbox(0.52, 0.52, 0.36, 0.1, cfg.shirt, { pos: [0, 0.26, 0] }));
   if (cfg.vest) {
-    body.add(rbox(0.55, 0.36, 0.39, 0.08, cfg.vest, { k: 1, pos: [0, 0.2, 0] }));
+    // open vest over the whole torso, shirt showing down the front
+    body.add(rbox(0.555, 0.5, 0.39, 0.1, cfg.vest, { pos: [0, 0.255, 0] }));
+    body.add(box(0.17, 0.34, 0.02, cfg.shirt, { pos: [0, 0.31, 0.196], cast: false }));
     if (cfg.trim) {
       body.add(box(0.56, 0.05, 0.4, cfg.trim, { pos: [0, 0.07, 0], cast: false }));
       body.add(box(0.56, 0.05, 0.4, cfg.trim, { pos: [0, 0.36, 0], cast: false }));
@@ -529,7 +531,7 @@ const VILLAGERS = [
   { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#4a2b26' },
   { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', bun: '#f2b9c0', shoes: '#6b4632', scale: 0.86 },
   { shirt: '#dcc5b8', vest: '#573330', trim: '#c9ac9c', pants: '#46292a', hair: 'bun', hairColor: '#40282b', shoes: '#2e1c1d' },
-  { shirt: '#93796a', vest: '#5d4338', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#55342a', brows: '#55342a' },
+  { shirt: '#ece0d2', vest: '#5d4338', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#55342a', brows: '#55342a' },
 ];
 
 /** Civilians before recruitment. variant 0 bearded man, 1 blonde, 2 dark-haired, 3 gold-rock man. */
@@ -557,7 +559,7 @@ const WORKERS = {
   1: { ...VILLAGERS[1], tool: 'axe' },
   2: { ...VILLAGERS[2], tool: 'axe' },
   3: { shirt: '#f1e6dc', vest: '#7c6558', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#55342a', brows: '#55342a', tool: 'pick' },
-  4: { shirt: '#e59a86', cuff: '#f7efe6', pants: '#8f8a5c', skirt: '#8f8a5c', hair: 'fluffy', hairColor: '#fbf6f0', scale: 0.84, tool: 'pick', shoes: '#6b5a3c' },
+  4: { shirt: '#e2907e', cuff: '#f7efe6', pants: '#6e4a3a', skirt: '#6e4a3a', hair: 'fluffy', hairColor: '#fbf6f0', scale: 0.84, tool: 'pick', shoes: '#6b5a3c' },
 };
 
 /** Rescued villagers at work. variant 1 blonde + axe, 2 dark-haired + axe, 3 miner + pickaxe, 4 white-haired granny + pickaxe. */
