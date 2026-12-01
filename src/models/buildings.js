@@ -304,7 +304,7 @@ function crossbowParts() {
 }
 
 /**
- * Wooden crossbow watchtower on a tapered stone base. 2.7 wide, deck at y = 4.0, ~5.1 tall.
+ * Wooden crossbow watchtower on a tapered stone base. 1.9 wide, deck at y = 4.0, ~5.1 tall.
  * Children: 'crossbow' (pivot at the swivel; aim with rotation.y) with a child 'arrow'.
  */
 export function makeTower() {
@@ -316,26 +316,26 @@ export function makeTower() {
   const b = new Batch();
 
   // stone base: square frustum with pale edges and a dark hollow
-  const baseH = 1.5;
-  const bw = 2.7 / 2;
-  const tw = 2.14 / 2;
+  const baseH = 1.75;
+  const bw = 2.1 / 2;
+  const tw = 1.76 / 2;
   const frustum = new THREE.CylinderGeometry(tw * Math.SQRT2, bw * Math.SQRT2, baseH, 4, 1).toNonIndexed();
   frustum.rotateY(Math.PI / 4);
   frustum.translate(0, baseH / 2, 0);
   frustum.computeVertexNormals();
   b.add(frustum, STONE);
   b.box(tw * 2 + 0.04, 0.07, tw * 2 + 0.04, STONE_LIGHT, { pos: [0, baseH, 0] });
-  b.box(1.5, 0.08, 1.5, 0x4f4553, { pos: [0, baseH + 0.01, 0] });
+  b.box(1.1, 0.08, 1.1, 0x4f4553, { pos: [0, baseH + 0.01, 0] });
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) b.beam([sx * bw, 0, sz * bw], [sx * tw, baseH, sz * tw], 0.1, 0.1, STONE_LIGHT, { r: 0, extra: 0.04 });
   }
 
   // legs, braces
-  const L = 0.82;
+  const L = 0.6;
   const y0 = baseH;
   const deckY = 4.0;
   const y1 = deckY - 0.22;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.rbox(0.34, y1 - y0 + 0.1, 0.34, WOOD, { pos: [sx * L, (y0 + y1) / 2, sz * L], r: 0.05 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.rbox(0.4, y1 - y0 + 0.1, 0.4, WOOD, { pos: [sx * L, (y0 + y1) / 2, sz * L], r: 0.05 });
   const ym = (y0 + y1) / 2 + 0.05;
   const sides = [
     [[-L, 0, L], [L, 0, L]],
@@ -352,23 +352,25 @@ export function makeTower() {
   }
 
   // deck: four planks along X on two joists
-  for (const sx of [-1, 1]) b.box(0.2, 0.16, 2.0, WOOD, { pos: [sx * L, y1 + 0.02, 0] });
+  for (const sx of [-1, 1]) b.box(0.2, 0.16, 1.5, WOOD, { pos: [sx * L, y1 + 0.02, 0] });
   for (let i = 0; i < 4; i++) {
-    const len = 2.2 + hash(i, 71) * 0.18;
-    b.rbox(len, 0.2, 0.54, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.12, deckY - 0.1, (i - 1.5) * 0.555], r: 0.06 });
+    const len = 1.66 + hash(i, 71) * 0.16;
+    b.rbox(len, 0.2, 0.41, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.1, deckY - 0.1, (i - 1.5) * 0.42], r: 0.05 });
   }
 
   // ladder on the front (+Z) face, right of centre
-  const lx = [0.14, 0.76];
+  const lx = [-0.22, 0.42];
   const lTop = deckY + 0.15;
-  for (const x of lx) b.beam([x, 0, 1.82], [x, lTop, 1.17], 0.1, 0.13, WOOD_DARK);
-  for (let i = 0; i < 8; i++) {
-    const u = (i + 0.7) / 8.6;
-    b.box(lx[1] - lx[0], 0.09, 0.08, WOOD_DARK, { pos: [(lx[0] + lx[1]) / 2, lTop * u, 1.82 - 0.65 * u] });
+  const lz0 = 1.32;
+  const lz1 = 0.92;
+  for (const x of lx) b.beam([x, 0, lz0], [x, lTop, lz1], 0.12, 0.15, WOOD_DARK);
+  for (let i = 0; i < 9; i++) {
+    const u = (i + 0.7) / 9.6;
+    b.box(lx[1] - lx[0], 0.09, 0.08, WOOD_DARK, { pos: [(lx[0] + lx[1]) / 2, lTop * u, lz0 - (lz0 - lz1) * u] });
   }
 
   // swivel post
-  const swivel = V(-0.12, deckY, -0.3);
+  const swivel = V(-0.1, deckY, -0.22);
   b.rbox(0.36, 0.34, 0.36, 0x8e8390, { pos: [swivel.x, deckY + 0.17, swivel.z], r: 0.05 });
   b.build(body);
 
@@ -377,7 +379,7 @@ export function makeTower() {
   crossbow.position.copy(turnY(swivel, TOWER_YAW)).setY(deckY + 0.46);
   const aim = new THREE.Group();
   aim.rotation.set(0.1, TOWER_AIM0, 0, 'YXZ');
-  aim.scale.setScalar(1.3);
+  aim.scale.setScalar(0.92);
   crossbowParts().build(aim);
   const arrow = new THREE.Group();
   arrow.name = 'arrow';
@@ -392,9 +394,10 @@ export function makeTower() {
   crossbow.add(aim);
   g.add(crossbow);
 
+  addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
   g.userData.deckY = deckY;
   /** Where the archer stands (tower-local): on the deck, in front of the swivel next to the ladder top. */
-  g.userData.archerPos = turnY(V(0.42, deckY, 0.42), TOWER_YAW);
+  g.userData.archerPos = turnY(V(0.3, deckY, 0.3), TOWER_YAW);
   g.userData.swivel = crossbow.position.clone();
   g.userData.aim0 = TOWER_AIM0;
   /** Point the crossbow along the ground direction (dx, dz) given in the tower's own frame. */
