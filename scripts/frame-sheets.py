@@ -14,8 +14,10 @@ n = opt["frames"]
 frames = list(range(0, n, step))
 
 
-def grab(src, frame, dest):
-    if os.path.exists(dest):
+def extract_all(src, prefix):
+    """One decode: frame k*step lands in prefix{k}.png (k = 0, 1, 2, ...)."""
+    dest = os.path.join(opt["sheets"], "frames", f"{prefix}%04d.png")
+    if os.path.exists(os.path.join(opt["sheets"], "frames", f"{prefix}0001.png")):
         return
     subprocess.check_call(
         [
@@ -26,13 +28,21 @@ def grab(src, frame, dest):
             "-i",
             src,
             "-vf",
-            f"select=eq(n\\,{frame}),scale=400:225",
-            "-frames:v",
-            "1",
+            f"select='not(mod(n,{step}))',scale=400:225",
+            "-vsync",
+            "vfr",
             dest,
         ]
     )
 
+
+def grab(prefix, frame):
+    k = frame // step + 1  # ffmpeg image2 sequence starts at 1
+    return os.path.join(opt["sheets"], "frames", f"{prefix}{k:04d}.png")
+
+
+extract_all(opt["ref"], "r")
+extract_all(opt["rec"], "m")
 
 sheet = 0
 for i in range(0, len(frames), rows):
@@ -40,10 +50,8 @@ for i in range(0, len(frames), rows):
     canvas = Image.new("RGB", (820, 225 * len(chunk) + 8), (20, 20, 20))
     draw = ImageDraw.Draw(canvas)
     for row, f in enumerate(chunk):
-        rp = os.path.join(opt["sheets"], "frames", f"r{f}.png")
-        mp = os.path.join(opt["sheets"], "frames", f"m{f}.png")
-        grab(opt["ref"], f, rp)
-        grab(opt["rec"], f, mp)
+        rp = grab("r", f)
+        mp = grab("m", f)
         canvas.paste(Image.open(rp), (8, 8 + row * 225))
         canvas.paste(Image.open(mp), (412, 8 + row * 225))
         draw.text((8, 8 + row * 225), f"f={f} REF", fill=(255, 220, 0))

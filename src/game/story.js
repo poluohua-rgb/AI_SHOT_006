@@ -238,8 +238,9 @@ function blueKeys(i) {
     const [ff, x, z] = BLUE_ROUTE[k];
     keys.push([ff + delay, ...slot(x, z)]);
   }
-  // Hold the two blocks on the camp sand, still in 2×4, facing the buildings.
-  const camp = wave === 0 ? [24.2, -23.2] : [29.4, -19.4];
+  // Two blocks on the sand in front of the keep. The reference cluster
+  // sits against the hall, not out by the fence or the lower tent.
+  const camp = wave === 0 ? [33.5, -24.4] : [34.0, -19.6];
   const arrived = 1265 + delay;
   keys.push([arrived + 10, ...slot(camp[0] - 1.2, camp[1] + 1.0)], [Math.max(1310, arrived + 22), ...slot(camp[0], camp[1])], [1400, ...slot(camp[0], camp[1])]);
   return keys;

@@ -47,20 +47,25 @@ function maeSeries(recPath, refPath) {
   const out = [];
   let recBuf = Buffer.alloc(0);
   let refBuf = Buffer.alloc(0);
+  let recOff = 0;
+  let refOff = 0;
   let recEnded = false;
   let refEnded = false;
+  // Compact only after a megabyte has been consumed. Copying the tail on every
+  // frame is quadratic and stalls the ffmpeg pipes.
+  const compact = (buf, off) => (off > 1 << 20 ? [Buffer.from(buf.subarray(off)), 0] : [buf, off]);
   return new Promise((resolvePromise, reject) => {
     const pump = () => {
-      while (recBuf.length >= frame && refBuf.length >= frame) {
-        const a = recBuf.subarray(0, frame);
-        const b = refBuf.subarray(0, frame);
+      while (recBuf.length - recOff >= frame && refBuf.length - refOff >= frame) {
         let sum = 0;
-        for (let i = 0; i < frame; i++) sum += Math.abs(a[i] - b[i]);
+        for (let i = 0; i < frame; i++) sum += Math.abs(recBuf[recOff + i] - refBuf[refOff + i]);
         out.push(sum / frame);
-        recBuf = Buffer.from(recBuf.subarray(frame));
-        refBuf = Buffer.from(refBuf.subarray(frame));
+        recOff += frame;
+        refOff += frame;
       }
-      if (recEnded && refEnded && recBuf.length < frame && refBuf.length < frame) resolvePromise(out);
+      [recBuf, recOff] = compact(recBuf, recOff);
+      [refBuf, refOff] = compact(refBuf, refOff);
+      if (recEnded && refEnded && recBuf.length - recOff < frame && refBuf.length - refOff < frame) resolvePromise(out);
     };
     rec.on('data', (c) => {
       recBuf = Buffer.concat([recBuf, c]);

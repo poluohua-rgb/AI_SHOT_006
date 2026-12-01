@@ -62,8 +62,8 @@ const HOUSE_SCALE = 0.82;
 
 /** x, z, ry, generator options, frame the roof shows up on the ground, frame the house stands. */
 const HOUSES = [
-  [-8.7, -1.6, 0.0, { w: 4.3, d: 3.4, seed: 11 }, 1385.6, 1387.2],
-  [-3.6, 7.7, 0.5, { w: 4.2, d: 3.4, seed: 12 }, 1385.5, 1387],
+  [-8.7, -1.6, 0.0, { w: 4.3, d: 3.4, seed: 11 }, 1384, 1386],
+  [-3.6, 7.7, 0.5, { w: 4.2, d: 3.4, seed: 12 }, 1383.7, 1385],
   [-5.6, -8.7, -0.55, { w: 4.2, d: 3.4, seed: 13 }, 1386, 1387],
   [3.0, -9.2, 0.6, { w: 4.0, d: 3.3, seed: 14 }, 1386.6, 1387.6],
   [8.6, -0.4, 0.0, { w: 4.0, d: 3.3, seed: 15 }, 1388, 1389],
@@ -622,8 +622,21 @@ export function createCity() {
   function update(t) {
     const f = clamp(t * FPS, 1383, 1443.99);
     state.f = f;
-    // One smooth twilight. Stepped keys at 1415/1418/1421 read as brightness pops.
-    const night = smooth(seg(f, 1413, 1428));
+    // Twilight follows the reference brightness, a few hundredths per frame.
+    // The old keys jumped 0.22 in a single frame at 1415, 1418 and 1421.
+    const night = kf(f, [
+      [1408, 0, 'linear'],
+      [1410, 0.04, 'linear'],
+      [1412, 0.12, 'linear'],
+      [1414, 0.24, 'linear'],
+      [1416, 0.39, 'linear'],
+      [1418, 0.56, 'linear'],
+      [1420, 0.66, 'linear'],
+      [1422, 0.78, 'linear'],
+      [1424, 0.91, 'linear'],
+      [1428, 1, 'linear'],
+      [1443, 1, 'linear'],
+    ]);
     state.night = night;
     const z0 = trackAt(f)[3];
     const z1 = trackAt(Math.min(f + 1, 1443))[3];
@@ -632,13 +645,9 @@ export function createCity() {
     // camera
     const [, sx, sy, zoom] = trackAt(f);
     const ppu = PPU0 * zoom;
-    // The cut continues the game camera (pitch 39°, FOV 15, 44 px/unit) and only then opens into the city pull-out.
-    const open = smooth(seg(f, 1384.15, 1387.4));
-    const pitch = lerp((39 * Math.PI) / 180, lerp(PITCH_NEAR, PITCH_FAR, smooth(seg(f, 1386, 1391))), open);
-    const fov = lerp(15, FOV, open);
-    camera.fov = fov;
-    const dist = 720 / (2 * ppu * Math.tan((fov * Math.PI) / 360));
-    camera.rotation.set(-pitch, YAW_RATE * Math.max(0, f - YAW_START), 0);
+    const dist = 720 / (2 * ppu * Math.tan((FOV * Math.PI) / 360));
+    camera.fov = FOV;
+    camera.rotation.set(-lerp(PITCH_NEAR, PITCH_FAR, smooth(seg(f, 1386, 1391))), YAW_RATE * Math.max(0, f - YAW_START), 0);
     camera.position.set(0, 0, 0);
     camera.updateMatrixWorld();
     camera.matrixWorld.extractBasis(_right, _up, _fwd);
@@ -701,8 +710,10 @@ export function createCity() {
 
     // ground
     const farK = smooth(seg(f, 1386, 1393));
-    const water = mix3(mix3([82, 178, 233], [84, 160, 206], farK), [30, 66, 146], night);
-    const waterHi = mix3(mix3([132, 206, 244], [112, 180, 220], farK), [62, 92, 172], night);
+    // Far water stays the lighter mix: [84,160,206] rendered ~20 levels darker than the
+    // reference. Night colours are the model pass (f=1425 #2A4C91 vs ref #2B4D91).
+    const water = mix3(mix3([82, 178, 233], [113, 176, 210], farK), [30, 66, 146], night);
+    const waterHi = mix3(mix3([132, 206, 244], [133, 191, 221], farK), [62, 92, 172], night);
     albedo(gu.uWater.value, water, lup);
     albedo(gu.uWaterHi.value, waterHi, lup);
     const sand = mix3([220, 160, 112], [226, 170, 124], farK);
@@ -785,8 +796,8 @@ export function createCity() {
     gu.uBlob.value.set(BLOB[0], BLOB[1], blob[0], blob[1]);
 
     // base props that the time-lapse wipes away
-    fence.visible = f < 1386.2;
-    oldBase.visible = f < 1386.4;
+    fence.visible = f < 1383.5;
+    oldBase.visible = f < 1384.5;
     cityGreens.visible = f >= 1386.5;
     goldRock.visible = f < 1388.5;
     goldRock.scale.setScalar(lerp(1, 0.55, seg(f, 1386.5, 1388.5)));
