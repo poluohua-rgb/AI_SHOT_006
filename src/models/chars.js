@@ -241,6 +241,35 @@ function makePick() {
 // Humanoid on foot (villagers, helper, workers)
 // ---------------------------------------------------------------------------------------------
 
+let wetMat = null;
+/** Navy patch on the water surface where a swimmer's submerged body would show through. */
+function addWetShade(g, w, l) {
+  if (!wetMat) {
+    const S = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    gr.addColorStop(0, 'rgba(30,40,120,0.85)');
+    gr.addColorStop(0.55, 'rgba(36,56,140,0.65)');
+    gr.addColorStop(1, 'rgba(50,90,180,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, S, S);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    wetMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  }
+  const m = new THREE.Mesh(cached('wetplane', () => new THREE.PlaneGeometry(1, 1).rotateX(-HALF_PI)), wetMat);
+  m.scale.set(w, 1, l);
+  m.position.set(0, 0.1, 0);
+  m.renderOrder = 4;
+  m.castShadow = m.receiveShadow = false;
+  m.userData.noOutline = true;
+  m.visible = false;
+  g.add(m);
+  return m;
+}
+
 const HIP = 0.36;
 
 function addFace(head, cfg) {
@@ -343,6 +372,7 @@ function makeHuman(cfg) {
   }
 
   outline(g);
+  j.wet = addWetShade(g, 1.9 * (cfg.scale || 1), 2.2 * (cfg.scale || 1));
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseHuman(j, cfg, anim, time, opts);
   g.userData.pose('idle', 0);
@@ -375,6 +405,7 @@ function poseHuman(j, cfg, anim, t, opts) {
   const known = cfg.anims || HUMAN_ANIMS;
   if (!known.includes(anim)) anim = 'idle';
   if (cfg.alias && cfg.alias[anim]) anim = cfg.alias[anim];
+  if (j.wet) j.wet.visible = anim === 'tread';
 
   switch (anim) {
     case 'run': {
