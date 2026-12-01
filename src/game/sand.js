@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SAND } from './layout.js';
 import { clamp, mulberry32 } from '../core/util.js';
 
-export const SAND_COLOR = 0xe6ac70;
+export const SAND_COLOR = 0xe6a76e;
 const MOTTLE_SPAN = 26;
 
 /** Tileable soft blotches (world-space, MOTTLE_SPAN units per tile) multiplied over the sand colour. */
