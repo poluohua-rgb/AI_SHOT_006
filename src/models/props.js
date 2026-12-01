@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mat, mesh } from '../core/mat.js';
 import { clamp, hash, mulberry32 } from '../core/util.js';
 import { addOutlines } from '../core/outline.js';
@@ -601,13 +602,23 @@ export function makePlankDebris(seed = 1) {
 // 10. Gold mine
 // ---------------------------------------------------------------------------------------------
 
-/** Chunky crystal: a dodecahedron under a random affine map, so its big facets stay planar. */
-function crystalGeo(r, seed, stretch = [1, 1, 1], shear = 0.25) {
-  const g = new THREE.DodecahedronGeometry(r, 0);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/** Chunky crystal: convex hull of a few jittered points on an ellipsoid, so it has big uneven flat facets. */
+function crystalGeo(r, seed, stretch = [1, 1, 1]) {
+  const rnd = mulberry32(seed * 977 + 5);
+  const pts = [];
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * (i + 0.5)) / n;
+    const a = i * 2.39996 + rnd() * 0.9;
+    const rr = Math.sqrt(1 - y * y);
+    const k = 0.8 + rnd() * 0.35;
+    pts.push(V3(Math.cos(a) * rr * k * stretch[0] * r, Math.max(-0.55, y) * k * stretch[1] * r, Math.sin(a) * rr * k * stretch[2] * r));
+  }
+  const g = new ConvexGeometry(pts);
   g.deleteAttribute('uv');
-  g.applyMatrix4(_m.makeRotationFromEuler(_e.set(hash(seed, 31) * 6.28, hash(seed, 32) * 6.28, hash(seed, 33) * 6.28)));
-  const k = (i) => (hash(seed, 34 + i) - 0.5) * 2 * shear;
-  g.applyMatrix4(_m.set(stretch[0], k(0), k(1), 0, k(2) * 0.4, stretch[1], k(3) * 0.4, 0, k(4), k(5), stretch[2], 0, 0, 0, 0, 1));
+  g.applyMatrix4(_m.makeRotationY(rnd() * 6.28));
   g.computeVertexNormals();
   return g;
 }
@@ -619,38 +630,41 @@ export function makeGoldMine() {
   const b = new Batch();
   // [x, z, radius, height scale, y lift, seed]
   const chunks = [
-    [0.5, -0.1, 1.12, 1.05, 0.62, 1], // the big central crystal
-    [-0.72, 0.2, 0.7, 0.95, 0.36, 2],
-    [-1.2, -0.6, 0.55, 0.9, 0.3, 3],
-    [-0.5, -1.0, 0.5, 0.8, 0.2, 4],
-    [0.3, -1.15, 0.36, 0.7, 0.12, 5],
-    [1.35, -0.8, 0.5, 0.95, 0.3, 6],
-    [-1.6, 0.4, 0.42, 0.8, 0.18, 7],
-    [-0.4, 1.05, 0.42, 0.7, 0.14, 8],
-    [0.8, 1.1, 0.45, 0.75, 0.16, 9],
-    [1.6, 0.6, 0.3, 0.7, 0.1, 10],
-    [-1.8, -0.2, 0.25, 0.7, 0.08, 11],
-    [1.8, -0.2, 0.22, 0.7, 0.06, 12],
+    [0.45, -0.1, 1.0, 1.1, 0.56, 1], // the big central crystal
+    [-0.95, 0.3, 0.62, 0.95, 0.3, 2],
+    [-1.45, -0.75, 0.55, 0.9, 0.26, 3],
+    [-0.55, -1.25, 0.5, 0.85, 0.2, 4],
+    [0.5, -1.5, 0.36, 0.8, 0.12, 5],
+    [1.6, -0.95, 0.5, 0.95, 0.26, 6],
+    [-2.0, 0.55, 0.45, 0.85, 0.18, 7],
+    [-0.5, 1.35, 0.46, 0.8, 0.16, 8],
+    [0.85, 1.35, 0.42, 0.85, 0.16, 9],
+    [1.95, 0.75, 0.32, 0.8, 0.1, 10],
+    [-2.3, -0.4, 0.26, 0.8, 0.08, 11],
+    [2.25, -0.25, 0.24, 0.8, 0.06, 12],
+    [-1.3, 1.55, 0.2, 0.8, 0.05, 13],
   ];
   for (const [x, z, r, hs, y, seed] of chunks) {
     const geo = crystalGeo(r, seed, [1, hs, 0.9]);
     geo.translate(x, y, z);
-    shadeByNormal(geo, '#b46c0c', '#f4ae1a', '#ffdc52');
+    shadeByNormal(geo, '#c07210', '#f6b41c', '#ffe763', 0.05);
     b.add(geo, goldMat);
   }
   const rocks = [
-    [1.5, 0.1, 0.42, 0.2, 21],
-    [1.15, 0.8, 0.48, 0.12, 22],
-    [-0.2, 1.3, 0.3, 0.05, 23],
-    [-1.15, 0.9, 0.24, 0.04, 24],
+    [1.55, 0.15, 0.5, 0.2, 21],
+    [1.25, 0.95, 0.52, 0.14, 22],
+    [-0.1, 1.7, 0.34, 0.06, 23],
+    [-1.45, 1.05, 0.3, 0.05, 24],
+    [0.9, -1.0, 0.28, 0.05, 25],
   ];
   for (const [x, z, r, y, seed] of rocks) {
     const geo = crystalGeo(r, seed, [1.15, 0.75, 0.9]);
     geo.translate(x, y, z);
-    shadeByNormal(geo, '#4a4350', '#6f6775', '#938c9a');
+    shadeByNormal(geo, '#3e3846', '#615a6a', '#8c8596');
     b.add(geo, goldMat);
   }
   b.build(g);
+  addOutlines(g, { color: 0x5a3208, scale: 0.9 });
   return g;
 }
 
@@ -909,8 +923,8 @@ export function makeDeadTree(variant = 0) {
   return g;
 }
 
-const CACTUS = 0x9cc6ae;
-const CACTUS_RIB = 0xb9dcc6;
+const CACTUS = 0x7eb0a0;
+const CACTUS_RIB = 0xa4d0be;
 
 function ribbed(geo, ribs, amp) {
   const p = geo.attributes.position;
@@ -990,6 +1004,10 @@ export function makeCactus(variant = 0) {
     addSaguaro(b, 0.35, 0.95, 1);
   } else addSaguaro(b, 0, 0, 1);
   b.build(g);
+  g.traverse((o) => {
+    if (o.isMesh && o.material.color && o.material.color.getHex() === 0xf4f6ee) o.userData.noOutline = true;
+  });
+  addOutlines(g, { color: 0x24403a, scale: 0.85 });
   return g;
 }
 
@@ -1014,6 +1032,7 @@ export function makeRock(variant = 0) {
     b.add(geo, m);
   }
   b.build(g);
+  addOutlines(g, { color: 0x5a2c1a, scale: 0.85 });
   return g;
 }
 
