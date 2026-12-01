@@ -186,13 +186,13 @@ function gableGeo(w, h, t) {
 }
 
 /** Gable roof with the ridge along local X or Z. Adds both slopes to the batch under the team material. */
-function gableRoof(b, teamMat, { axis = 'z', ridgeY, eaveY, half, length, center = [0, 0], style = 'tiles', seed = 1, tile = 0.62, rows, planks, lift }) {
+function gableRoof(b, teamMat, { axis = 'z', ridgeY, eaveY, half, length, center = [0, 0], style = 'tiles', seed = 1, tile = 0.62, rows, planks, lift, thick }) {
   const slopeLen = Math.hypot(half, ridgeY - eaveY);
   for (const s of [-1, 1]) {
     const geo =
       style === 'tiles'
         ? tileSlopeGeo({ rows: rows || Math.max(2, Math.round(slopeLen / 0.56)), rowWidth: length, length: slopeLen, tile, seed: seed + (s > 0 ? 17 : 0), ...(lift ? { lift } : {}) })
-        : plankSlopeGeo({ width: length, length: slopeLen, planks: planks || Math.round(length / 0.5), seed: seed + (s > 0 ? 17 : 0) });
+        : plankSlopeGeo({ width: length, length: slopeLen, planks: planks || Math.round(length / 0.5), seed: seed + (s > 0 ? 17 : 0), ...(thick ? { thick } : {}) });
     const top = axis === 'z' ? V(center[0], ridgeY, center[1]) : V(center[0], ridgeY, center[1]);
     const down = axis === 'z' ? V(s * half, eaveY - ridgeY, 0) : V(0, eaveY - ridgeY, s * half);
     const along = axis === 'z' ? V(0, 0, 1) : V(1, 0, 0);
@@ -443,19 +443,20 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
 
   const w = tiles ? 2.2 : 3.4; // main body across (X)
   const d = tiles ? 5.0 : 4.6; // along the main ridge (Z)
-  const wallH = tiles ? 1.3 : 1.8;
-  const ridgeY = tiles ? 2.5 : 3.5;
-  const eaveY = tiles ? 0.82 : 1.42;
-  const half = tiles ? 1.55 : 2.0;
-  const len = d + 0.6;
+  // camp tents: low walls under a wide, thick-planked roof whose eaves come down near the ground (ref f=1290)
+  const wallH = tiles ? 1.3 : 1.55;
+  const ridgeY = tiles ? 2.5 : 3.6;
+  const eaveY = tiles ? 0.82 : 1.38;
+  const half = tiles ? 1.55 : 2.05;
+  const len = d + (tiles ? 0.6 : 1.0);
   timberWalls(b, { w, d, h: wallH, wall: wallColor });
   for (const sz of [-1, 1]) {
     const gz = gableGeo(w, ridgeY - 0.12 - (wallH - 0.1), 0.2);
     gz.translate(0, wallH - 0.1, sz * (d / 2 - 0.1));
     b.add(gz, wallColor);
   }
-  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 1.1, rows: 6, planks: 5, lift: 0.16 });
-  b.rbox(0.5, 0.17, len + 0.3, tiles ? BEAM : 0xa98474, { pos: [0, ridgeY + 0.07, 0], r: 0.04 });
+  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 1.1, rows: 6, planks: 5, lift: 0.16, thick: tiles ? 0 : 0.16 });
+  b.rbox(tiles ? 0.5 : 0.62, tiles ? 0.17 : 0.22, len + 0.3, tiles ? BEAM : 0xa98474, { pos: [0, ridgeY + (tiles ? 0.07 : 0.12), 0], r: 0.04 });
   addWindow(b, tiles ? 0 : -0.75, 0.78, d / 2 + 0.03, 0.5, 0.4, 0);
   addWindow(b, -w / 2 - 0.03, 0.8, 1.1, 0.56, 0.4, -Math.PI / 2);
   addWindow(b, -w / 2 - 0.03, 0.8, -1.1, 0.56, 0.4, -Math.PI / 2);
@@ -548,8 +549,8 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     if (N.y < 0) N.negate();
     const centre = top.clone().addScaledVector(D, 1.3).addScaledVector(N, 0.16).addScaledVector(A, 0.35);
     const m = new THREE.Matrix4().makeBasis(A, D.clone().negate(), N).setPosition(centre);
-    m.multiply(new THREE.Matrix4().makeRotationZ(1.05));
-    swordGeo(b, m, { blade: 1.85, width: 0.82, bladeColor: 0xdcdee6, thick: 0.13, hilt: 1.9 });
+    m.multiply(new THREE.Matrix4().makeRotationZ(1.3));
+    swordGeo(b, m, { blade: 2.15, width: 0.95, bladeColor: 0xd6dae2, thick: 0.13, hilt: 2.0 });
     for (const [u, v] of [[1.55, -1.7], [2.5, 0.15]]) {
       const p = top.clone().addScaledVector(D, u).addScaledVector(N, 0.18).addScaledVector(A, v);
       b.box(0.26, 0.14, 0.32, GOLD, { pos: [p.x, p.y, p.z], rot: [0, 0.4, 0.75] });
