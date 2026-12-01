@@ -3,12 +3,14 @@ import * as THREE from 'three';
 const vert = /* glsl */ `
 varying vec2 vPos;
 varying float vDepth;
+varying vec3 vClip;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vPos = w.xz;
   vec4 v = viewMatrix * w;
   vDepth = -v.z;
   gl_Position = projectionMatrix * v;
+  vClip = gl_Position.xyw;
 }`;
 
 const frag = /* glsl */ `
@@ -25,6 +27,9 @@ uniform float uDist;
 uniform float uGradK;
 uniform vec3 uNear;
 uniform vec3 uFar;
+varying vec3 vClip;
+uniform float uGlare;
+uniform vec3 uGlareCol;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -84,6 +89,13 @@ void main() {
   col = mix(col, uLight, c * (0.08 + 0.05 * shallow));
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
   col = mix(col, uLight, glint * 0.08);
+  // opening shots: sun reflection pinned to the upper left of the frame, pale water with a brighter ripple web
+  if (uGlare > 0.0) {
+    vec2 ndc = vClip.xy / vClip.z - vec2(-0.75, 0.9);
+    float gm = uGlare * exp(-(ndc.x * ndc.x / 1.1 + ndc.y * ndc.y / 0.45));
+    col = mix(col, uGlareCol, gm * 0.85);
+    col = mix(col, vec3(1.0), gm * (c * 0.35 + glint * 0.2));
+  }
   // slightly see-through so submerged bodies, tails and post feet read tinted under the surface
   gl_FragColor = vec4(col, 0.88);
   #include <colorspace_fragment>
@@ -115,6 +127,8 @@ export function createWater() {
       uGradK: { value: 0 },
       uNear: { value: NEAR.clone() },
       uFar: { value: FAR.clone() },
+      uGlare: { value: 0 },
+      uGlareCol: { value: new THREE.Color(0xa8daf6) },
     },
   });
   const group = new THREE.Group();
@@ -150,7 +164,9 @@ export function createWater() {
         u.uNear.value.copy(OPEN_NEAR);
         u.uFar.value.copy(OPEN_FAR);
         u.uGradK.value = 1 - ramp(64, 70);
+        u.uGlare.value = 1 - ramp(64, 70);
       } else {
+        u.uGlare.value = 0;
         u.uNear.value.copy(NEAR).lerp(NEAR_LOBE, ramp(630, 645) * (1 - ramp(1300, 1340)));
         u.uFar.value.copy(FAR);
         u.uGradK.value = ramp(70, 72) * (1 - ramp(88, 94)) + ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
