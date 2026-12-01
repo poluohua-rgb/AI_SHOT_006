@@ -588,88 +588,79 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
+  // Opaque clasp is about 153×100 at s=1, centred on the anchor.
   ctx.scale(s, s);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const path = (pts) => {
-    ctx.beginPath();
-    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    ctx.closePath();
-  };
-  const left = [[-40, -16], [-12, -24], [16, -8], [22, 8], [6, 22], [-12, 18], [-32, 12]];
-  const right = [[40, -14], [14, -22], [-8, -4], [-14, 8], [2, 16], [16, 4], [34, 12]];
-  const cuff = (pts, gx0, gx1) => {
-    path(pts);
-    const g = ctx.createLinearGradient(gx0, -16, gx1, 16);
-    g.addColorStop(0, '#2a1810');
-    g.addColorStop(0.45, '#5a3a28');
-    g.addColorStop(1, '#24140e');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = '#2a1810';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  };
-  const hand = (pts, hi, mid, lo) => {
-    path(pts);
-    const g = ctx.createLinearGradient(-28, -22, 28, 20);
-    g.addColorStop(0, lo);
-    g.addColorStop(0.4, mid);
-    g.addColorStop(0.72, hi);
-    g.addColorStop(1, lo);
-    ctx.fillStyle = g;
-    ctx.fill();
+  const halo = ctx.createRadialGradient(0, 0, 24, 0, 0, 100);
+  halo.addColorStop(0, 'rgba(255,255,255,0.5)');
+  halo.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+  halo.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 98, 68, 0, 0, TAU);
+  ctx.fill();
+  const cuff = (sx) => {
     ctx.save();
-    ctx.clip();
-    ctx.globalAlpha *= 0.55;
-    ctx.fillStyle = '#fff1e4';
+    ctx.translate(sx, 6);
+    ctx.rotate(sx < 0 ? -0.55 : 0.55);
+    const g = ctx.createLinearGradient(0, -30, 0, 28);
+    g.addColorStop(0, '#9aa3ad');
+    g.addColorStop(0.5, '#e4e9ee');
+    g.addColorStop(1, '#6d7580');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#3c434c';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(-4, -6, 14, 5.5, -0.5, 0, TAU);
+    ctx.roundRect(-18, -32, 36, 58, 7);
     ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f0b41e';
+    ctx.strokeStyle = '#8a5a08';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
-    path(pts);
-    ctx.strokeStyle = '#2a1810';
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
   };
-  cuff([[-56, -8], [-38, -18], [-30, 14], [-52, 18]], -56, -30);
-  cuff([[56, -6], [38, -18], [30, 12], [50, 18]], 30, 56);
-  ctx.fillStyle = '#f4b820';
-  ctx.strokeStyle = '#8a5a08';
-  ctx.lineWidth = 1;
-  for (const [sx, sy] of [[-48, -2], [-42, 6], [48, -1], [42, 6]]) {
+  cuff(-62);
+  cuff(62);
+  const hand = (dx, rot, hi) => {
+    ctx.save();
+    ctx.translate(dx, 2);
+    ctx.rotate(rot);
+    const g = ctx.createLinearGradient(-20, -24, 20, 24);
+    g.addColorStop(0, '#e7a88e');
+    g.addColorStop(0.45, hi);
+    g.addColorStop(1, '#d4896e');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(sx, sy, 2.6, 0, TAU);
+    ctx.ellipse(0, 0, 34, 26, 0, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ffe9a0';
-    ctx.beginPath();
-    ctx.arc(sx - 0.6, sy - 0.7, 0.9, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#f4b820';
-  }
-  hand(left, '#ffe0d0', '#f5b898', '#d4896e');
-  hand(right, '#fff0e6', '#f8d2be', '#e0a88e');
-  ctx.fillStyle = '#f6cbb8';
+    ctx.restore();
+  };
+  hand(-6, -0.15, '#f6c2a8');
+  hand(8, 0.18, '#fbe0d2');
+  ctx.fillStyle = '#f8d2be';
   ctx.strokeStyle = '#2a1810';
-  ctx.lineWidth = 1.4;
-  for (const [fx, fy, rot] of [[-8, -6, -0.4], [0, -4, -0.1], [8, -2, 0.2], [14, 2, 0.45]]) {
+  ctx.lineWidth = 2.4;
+  for (const [fx, fy, rot] of [[-28, -18, -0.7], [-10, -24, -0.2], [8, -22, 0.15], [26, -14, 0.55]]) {
     ctx.save();
     ctx.translate(fx, fy);
     ctx.rotate(rot);
     ctx.beginPath();
-    ctx.ellipse(0, 0, 8, 3.2, 0, 0, TAU);
+    ctx.ellipse(0, 0, 16, 8, 0, 0, TAU);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-  }
-  ctx.strokeStyle = 'rgba(42,24,16,0.55)';
-  ctx.lineWidth = 1.4;
-  for (const dx of [-10, -2, 6]) {
-    ctx.beginPath();
-    ctx.moveTo(dx - 1, 6);
-    ctx.quadraticCurveTo(dx + 2, 12, dx + 5, 18);
-    ctx.stroke();
   }
   ctx.restore();
 }
@@ -692,13 +683,13 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.strokeStyle = 'rgba(168,140,255,0.95)';
-  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(168,140,255,0.7)';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.55, y - h * 0.02);
-  ctx.lineTo(x + w * 0.15, y - h * 0.1);
-  ctx.lineTo(x + w * 0.55, y + h * 0.06);
-  ctx.lineTo(x - w * 0.1, y + h * 0.12);
+  ctx.moveTo(x - w * 0.42, y - h * 0.08);
+  ctx.lineTo(x + w * 0.08, y - h * 0.16);
+  ctx.lineTo(x + w * 0.42, y - h * 0.02);
+  ctx.lineTo(x - w * 0.08, y + h * 0.04);
   ctx.closePath();
   ctx.stroke();
   ctx.strokeStyle = 'rgba(184,168,255,0.55)';
@@ -718,7 +709,12 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
     g.addColorStop(0.78, 'rgba(140,210,255,0.45)');
     g.addColorStop(1, 'rgba(184,168,255,0.08)');
     ctx.fillStyle = g;
-    ctx.fillRect(px - ww / 2, py - h * 0.92, ww, h * 0.92);
+    ctx.beginPath();
+    ctx.moveTo(px - ww / 2, py);
+    ctx.lineTo(px - ww / 2, py - h * 0.72);
+    ctx.quadraticCurveTo(px, py - h * 1.02, px + ww / 2, py - h * 0.72);
+    ctx.lineTo(px + ww / 2, py);
+    ctx.fill();
   }
   ctx.restore();
 }

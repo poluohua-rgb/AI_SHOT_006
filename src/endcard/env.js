@@ -692,9 +692,13 @@ function buildTrees() {
     return m;
   };
   // the two big pines framing the shot (tip pixel in the final pose, measured depth)
-  const tl = add(fromScreen(28, 300, 25.6), 6.2, { r: 1.5, tiers: 6, lit: '#4c8546', mid: '#36613b', shade: '#294b33' }, nearMat, true);
+  // Tip and base measured at f=1450 (off the left edge), 1470, 1500, 1530 and 1570.
+  // A final-pose tip of (16, 298) at depth 26 follows the camera move at all five.
+  // Height 5.88 puts the trunk base on the measured ground line, about 14 px above h=6.2.
+  const tl = add(fromScreen(16, 298, 26), 5.88, { r: 1.5, tiers: 6, lit: '#4c8546', mid: '#36613b', shade: '#294b33' }, nearMat, true);
   const tr = add(fromScreen(1274, 320, 26.2), 5.7, { r: 1.4, tiers: 6, lit: '#4e8846', mid: '#37613b', shade: '#2a4b34' }, nearMat, true);
-  sway.push([tl, 0.0], [tr, 1.7]);
+  // The reference tip stays on that parallax path. A 0.09 rad swing throws it ~25 px off at f=1500 and f=1570.
+  sway.push([tl, 0.0, 0.018], [tr, 1.7, 0.09]);
   // distant small pines: [u, v of the tip in the final pose, depth, height, haze]
   const far = [
     [57, 398, 62, 4.6, 0.5], [107, 396, 71, 5.4, 0.55], [377, 438, 57, 3.3, 0.42], [408, 455, 58, 2.3, 0.42], [850, 430, 47, 2.8, 0.25],
@@ -1066,9 +1070,9 @@ export function buildEnvironment(scene) {
     update(t) {
       baseTufts.visible = t * 30 > 1454.5;
       log.visible = t * 30 >= 1455;
-      for (const [m, ph] of trees.sway) {
-        m.rotation.z = Math.sin(t * 1.6 + ph) * 0.09;
-        m.rotation.x = Math.sin(t * 1.1 + ph * 2) * 0.05;
+      for (const [m, ph, amp = 0.09] of trees.sway) {
+        m.rotation.z = Math.sin(t * 1.6 + ph) * amp;
+        m.rotation.x = Math.sin(t * 1.1 + ph * 2) * amp * 0.55;
       }
       // Two incommensurate sines, so the clouds never sit still and never walk off the frame.
       sky.position.x = skyRestX + Math.sin(t * 1.7) * 12 + Math.sin(t * 0.53) * 8;

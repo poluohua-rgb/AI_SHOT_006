@@ -248,8 +248,7 @@ function blueKeys(i) {
   const tent = wave === 0 ? [32.4, -16.4] : [26.2, -26.0];
   const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
   const arrived = 1265 + delay;
-  // Positions are sampled 14 frames ahead, so the tent hold has to last past f=1304
-  // for the soldiers to still be on the tents in the f=1290 picture.
+    // Sampled on the frame itself, so the tent hold is the frame the picture shows.
   const atTent = Math.max(arrived + 6, 1276 + wave * 3);
   const leaveTent = atTent + 22;
   keys.push(
@@ -431,8 +430,8 @@ export function createStory({ scene, camera, fence }) {
   const BURST_N = 36;
   const BURST = Array.from({ length: BURST_N }, (_, i) => {
     const a = (i / BURST_N) * Math.PI * 2 * 2.6 + hash(i, 61) * 0.9;
-    const r = 0.55 + Math.sqrt((i + 0.5) / BURST_N) * 3.5;
-    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.85, h: 1.4 + hash(i, 63) * 1.6, land: 444 + hash(i, 64) * 8, go: 458 + (i % 6) * 0.4, spin: hash(i, 65) * 6 };
+    const r = 1.1 + Math.sqrt((i + 0.5) / BURST_N) * 5.5;
+    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.85, h: 1.4 + hash(i, 63) * 1.6, land: 448 + hash(i, 64) * 7, go: 456 + (i % 8) * 0.55, spin: hash(i, 65) * 6 };
   });
 
   // ------------------------------------------------------------------------------------ update
@@ -545,9 +544,9 @@ export function createStory({ scene, camera, fence }) {
       place(villager0, lerp(hub[0] - 1.15, hub[0] + 0.45, up), lerp(hub[1] + 0.8, hub[1] - 2.05, up), yawTo(0.05, 1), 0.78);
       villager0.userData.pose('tread', t);
     } else if (f < 126) {
-      // Off the logs and into the water on the camera side, left of the raft. He was still standing on the pile at f=120.
+      // Chest-deep in the open water beside the fence (screen ~605, 380), not in the posts.
       const u = easeOut(seg(f, 108, 116));
-      place(villager0, lerp(hub[0] + 0.45, -8.6, u), lerp(hub[1] - 2.05, -6.2, u), yawTo(0.15, 1), lerp(0.78, 0.08, u));
+      place(villager0, lerp(hub[0] + 0.45, -7.6, u), lerp(hub[1] - 2.05, -6.4, u), yawTo(0.15, 1), lerp(0.78, 0.55, u));
       villager0.userData.pose('tread', t);
     } else {
       const pf = (ff) => lin(ff, VILLAGER_SWIM);
@@ -669,7 +668,7 @@ export function createStory({ scene, camera, fence }) {
       const sp0 = BLUE_SPAWN(i);
       b.visible = f >= sp0 - 6 && f < 1342;
       if (!b.visible) return;
-      const pf = (ff) => bluePos(i, ff + 14);
+      const pf = (ff) => bluePos(i, ff);
       const p = pf(f);
       const attacking = (f >= 1262 + i && f < 1291 && i < 4) || (f >= 1321 && f < 1330);
       const face = f < 1230 ? [16, -12] : i < 8 ? POS.campBarracks1 : POS.campHall;
@@ -886,34 +885,55 @@ export function createStory({ scene, camera, fence }) {
       const p = project(hubP[0] - 1.9, 1.6, hubP[1] + 0.6);
       FX.drawNotes(ctx, p.x, p.y, t, clamp((26 - f) / 5));
     }
-    if (f >= 29 && f < 36) {
-      // Reference wedge sits on the crocodile, about 156×114, and is gone by f=37.
+    if (f >= 29 && f < 37) {
+      // Hold the f=29 size through f=36. easeOutBack overshot to about 2.6× at f=30.
       const p = project(hubP[0] + 1.65, 1.42, hubP[1] + 0.35);
-      FX.drawRays(ctx, p.x, p.y, 1.9 * zk * easeOutBack(seg(f, 28, 32)), clamp((36 - f) / 2));
+      const fade = f < 36 ? 1 : clamp(37 - f);
+      FX.drawRays(ctx, p.x, p.y, 1.55 * zk, fade);
     }
     for (const [f0, wx, wz] of [[48, hub1At(48).pos[0] + 1.6, hub1At(48).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
-      const dur = f0 === 135 ? 3 : f0 === 48 ? 7 : 6;
+      const dur = f0 === 135 ? 3 : f0 === 48 ? 8 : 6;
       if (f >= f0 && f < f0 + dur) {
         const p = project(wx, 1.0, wz);
         const u = (f - f0) / dur;
         const big = f0 !== 228;
         if (f0 !== 48) FX.drawImpact(ctx, p.x, p.y, (big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4, 'orange');
         if (f0 === 48) {
-          // Yellow-white burst. drawSplash's star is stroked pale blue, which read as spikes.
-          FX.drawImpact(ctx, p.x, p.y, 128 * zk * (0.55 + easeOut(u) * 0.75), clamp((1 - u) * 2.1), 0.2, 'gold');
-          ctx.save();
-          ctx.fillStyle = 'rgba(255,255,255,0.95)';
-          ctx.beginPath();
-          ctx.ellipse(p.x, p.y, 22 * (1 - u * 0.4), 16 * (1 - u * 0.4), 0, 0, Math.PI * 2);
-          ctx.fill();
-          for (let i = 0; i < 10; i++) {
-            const a = i * 0.62;
-            const rad = 16 + u * (14 + (i % 4) * 6);
-            ctx.beginPath();
-            ctx.ellipse(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad * 0.55 - Math.sin(u * Math.PI) * 18, 7 + (i % 3) * 2, 5, a, 0, Math.PI * 2);
-            ctx.fill();
+          if (f < 51) {
+            const su = (f - 48) / 3;
+            FX.drawImpact(ctx, p.x, p.y, 72 * zk * (0.8 + su * 0.2), clamp(1 - su * 0.7), 0.2, 'gold');
           }
-          ctx.restore();
+          if (f >= 50) {
+            const s = crocState(f);
+            const cp = project(s.x + 0.2, 0.15, s.z + 1.1);
+            cp.x += 14;
+            cp.y += 112;
+            const cu = (f - 50) / 6;
+            ctx.save();
+            ctx.globalAlpha = clamp((1 - cu) * 1.3);
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.beginPath();
+            ctx.ellipse(cp.x, cp.y + 8, 70 + cu * 40, 36 + cu * 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            for (let i = 0; i < 16; i++) {
+              const a = -2.4 + (i / 15) * 4.8;
+              const rad = 28 + cu * (70 + (i % 4) * 16);
+              const lift = Math.sin(Math.min(1, cu * 1.2) * Math.PI) * 36;
+              ctx.beginPath();
+              ctx.ellipse(cp.x + Math.cos(a) * rad, cp.y - lift + Math.sin(a) * rad * 0.45, 14, 8, a, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.strokeStyle = 'rgba(255,220,80,0.9)';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+              const a = i * 0.78 - 0.4;
+              ctx.beginPath();
+              ctx.moveTo(cp.x, cp.y);
+              ctx.lineTo(cp.x + Math.cos(a) * (50 + cu * 80), cp.y + Math.sin(a) * (30 + cu * 40));
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
         } else if (big) {
           FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.4), 3);
           for (let i = 0; i < 7; i++) {
@@ -986,16 +1006,27 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- handshake and the villager turning into a helper
     if (f >= 165 && f < 204) {
-      const p = project(-5.9, 3.6, -4.6);
-      FX.drawHandshake(ctx, p.x, p.y, 1.55 * easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
+      const p = project(-5.3, 4.8, -2.05);
+      FX.drawHandshake(ctx, p.x, p.y, easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
     }
-    if (f >= 172 && f < 188) {
-      const p = project(-6.1, 0.9, -4.2);
-      const u = seg(f, 172, 188);
-      FX.drawBeams(ctx, p.x, p.y + 20, 70, 150, (1 - u) * 0.85, t);
-      for (let i = 0; i < 7; i++) {
-        const a = i * 0.9 + f * 0.05;
-        FX.drawSpark(ctx, p.x + Math.cos(a) * 46 * (0.4 + u), p.y + Math.sin(a) * 40 * (0.4 + u) - u * 20, 10 * (1 - u * 0.5), 1 - u, a);
+    if (f >= 172 && f < 194) {
+      // Rescue glow and water swirl stay on the worker (screen y ~340..425), not on the clasp.
+      const p = project(-6.1, 0.55, -4.2);
+      const u = seg(f, 172, 194);
+      const a = clamp(Math.min((f - 171) / 3, (194 - f) / 4));
+      FX.drawGlow(ctx, p.x, p.y, 54, a * 0.8, '186,220,255');
+      FX.drawGlow(ctx, p.x, p.y + 16, 28, a * 0.55, '255,255,255');
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = 'rgba(230,245,255,0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 22, 36 + u * 18, 12 + u * 4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      for (let i = 0; i < 6; i++) {
+        const ang = i * 1.05 + f * 0.08;
+        FX.drawSpark(ctx, p.x + Math.cos(ang) * 30, p.y + 18 + Math.sin(ang) * 12, 6, a, ang);
       }
     }
     // -- king's mood bubbles
@@ -1007,21 +1038,22 @@ export function createStory({ scene, camera, fence }) {
       if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
     }
     // -- tower pops up
-    if (f >= 344 && f < 353) {
+    if (f >= 344 && f < 361) {
       const base = project(POS.tower[0], 0.2, POS.tower[1] + 0.4);
-      const a = clamp(Math.min((f - 343) / 2, (353 - f) / 3));
+      const a = clamp(Math.min((f - 343) / 2, (361 - f) / 4));
       FX.drawGlow(ctx, base.x, base.y, 70, a * 0.85, '186,236,255');
       FX.drawGlow(ctx, base.x, base.y - 55, 28, a * 0.7, '255,255,255');
       ctx.save();
       ctx.globalAlpha = a * 0.85;
-      for (let i = 0; i < 7; i++) {
-        const x = base.x - 28 + i * 9;
-        const g = ctx.createLinearGradient(x, base.y - 90, x, base.y + 8);
+      for (let i = 0; i < 11; i++) {
+        const x = base.x - 48 + i * 9;
+        const g = ctx.createLinearGradient(x, base.y - 168, x, base.y + 10);
         g.addColorStop(0, 'rgba(255,255,255,0)');
-        g.addColorStop(0.35, 'rgba(220,245,255,0.9)');
-        g.addColorStop(1, 'rgba(186,220,255,0.15)');
+        g.addColorStop(0.22, 'rgba(255,255,255,0.95)');
+        g.addColorStop(0.55, 'rgba(190,236,255,0.85)');
+        g.addColorStop(1, 'rgba(170,220,255,0.12)');
         ctx.fillStyle = g;
-        ctx.fillRect(x, base.y - 90, 6, 98);
+        ctx.fillRect(x, base.y - 168, 7, 178);
       }
       ctx.restore();
     }
@@ -1053,7 +1085,7 @@ export function createStory({ scene, camera, fence }) {
         ctx.stroke();
         ctx.restore();
         if (u > 0.35) {
-          FX.drawImpact(ctx, b.x, b.y, 52, 0.95, f);
+          FX.drawImpact(ctx, b.x, b.y, 64, 0.95, f);
           ctx.save();
           ctx.strokeStyle = 'rgba(88, 64, 210, 0.75)';
           ctx.lineWidth = 8;
@@ -1064,6 +1096,28 @@ export function createStory({ scene, camera, fence }) {
           FX.drawSplash(ctx, b.x, b.y + 10, u, 0.8, 4);
         }
       }
+    }
+    // Snout starburst and the splash halo around the legs, held through f=393.
+    if (f >= 389 && f < 394) {
+      const s = crocState(f);
+      const snout = project(s.x + 0.5, 1.15, s.z + 1.4);
+      const u = (f - 389) / 5;
+      FX.drawImpact(ctx, snout.x, snout.y - 8, 78 * (1 - u * 0.25), clamp((1 - u) * 1.4), 0.4, 'gold');
+      ctx.save();
+      ctx.globalAlpha = clamp((1 - u) * 1.2);
+      ctx.strokeStyle = 'rgba(210,236,255,0.9)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(snout.x, snout.y + 28, 36 + u * 28, 14 + u * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (let i = 0; i < 8; i++) {
+        const a = i * 0.8;
+        ctx.beginPath();
+        ctx.ellipse(snout.x + Math.cos(a) * (20 + u * 24), snout.y + 16 + Math.sin(a) * 10, 6, 4, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
     // croc bursts into coins
     if (f >= 428 && f < 448) {
@@ -1131,6 +1185,16 @@ export function createStory({ scene, camera, fence }) {
       FX.drawGlow(ctx, p.x, p.y, 70, clamp(1 - (f - 1183) / 5) * 0.35);
     }
     puffs(ctx, f, 1182, POS.barracks[0], 0.3, POS.barracks[1], 5, 2.0, 30, 8, 5);
+    // Construction smoke and the warm pad under the new barracks.
+    puffs(ctx, f, 1184, POS.barracks[0], 1.5, POS.barracks[1], 4, 1.6, 48, 16, 9);
+    if (f >= 1183 && f < 1196) {
+      const gnd = project(POS.barracks[0], 0.04, POS.barracks[1] + 1.4);
+      FX.drawGlow(ctx, gnd.x, gnd.y, 86, clamp((1196 - f) / 10) * 0.6, '255,214,140');
+    }
+    if (f >= 1122 && f < 1136) {
+      const p = project(POS.coinPad[0], 0.35, POS.coinPad[1]);
+      FX.drawGlow(ctx, p.x, p.y, 42, clamp(Math.min((f - 1121) / 3, (1136 - f) / 6)), '150,255,214');
+    }
     for (let i = 0; i < BLUE_N; i++) {
       const sp = BLUE_SPAWN(i);
       puffs(ctx, f, sp, 6.9, 0.4, -3.6, 3, 0.9, 12, 8, 20 + i);

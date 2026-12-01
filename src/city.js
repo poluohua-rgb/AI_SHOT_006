@@ -874,10 +874,10 @@ export function createCity() {
     }
     windowMesh.visible = lit > 0.02;
     windowMat.color.setRGB(lerp(0.25, 1, lit), lerp(0.2, 0.62, lit), lerp(0.2, 0.2, lit));
-    glowMat.opacity = lit * 0.55;
+    glowMat.opacity = lit * 0.8;
     for (const g of glows) {
       g.visible = lit > 0.02;
-      g.scale.setScalar(1.7 * g.userData.k * (0.92 + 0.08 * Math.sin(f * 1.7 + g.position.x)));
+      g.scale.setScalar(3.6 * g.userData.k * (0.92 + 0.08 * Math.sin(f * 1.7 + g.position.x)));
     }
 
     state.hazeK = smooth(seg(f, 1391.5, 1396));
