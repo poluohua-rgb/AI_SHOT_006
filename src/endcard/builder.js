@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lerp, smooth } from '../core/util.js';
+import { addOutlines } from '../core/outline.js';
 
 const DEG = Math.PI / 180;
 
@@ -44,19 +45,20 @@ export function buildBuilder() {
   const root = new THREE.Group();
   const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const M = {
-    blue: L('#3f6fe0'),
-    blueDark: L('#2f55bd'),
-    glove: L('#4a86f6'),
-    skin: L('#f6bfa2'),
-    skinDark: L('#e39c84'),
-    helmet: L('#5c606c', { flatShading: true }),
-    helmetTop: L('#868a96', { flatShading: true }),
-    moustache: L('#f08a2a'),
-    belt: L('#7a4a30'),
-    buckle: L('#d9dde6'),
-    handle: L('#8c5a38'),
-    head: L('#4a5068', { flatShading: true }),
-    headLight: L('#626a86', { flatShading: true }),
+    blue: L('#2f62e4'),
+    blueDark: L('#2350c4'),
+    glove: L('#3d78f2'),
+    shirt: L('#f0eae0'),
+    skin: L('#f8c2a8'),
+    skinDark: L('#ec8c7c'),
+    helmet: L('#3c404e', { flatShading: true }),
+    helmetTop: L('#5a6072', { flatShading: true }),
+    moustache: L('#6a3018'),
+    belt: L('#4e3a30'),
+    buckle: L('#c9ccd6'),
+    handle: L('#7c4a2c'),
+    head: L('#3a3f50', { flatShading: true }),
+    headLight: L('#525a70', { flatShading: true }),
     mouth: L('#7c2a2a'),
   };
   const add = (parent, geo, material, x = 0, y = 0, z = 0, cast = true) => {
@@ -75,7 +77,7 @@ export function buildBuilder() {
   const torso = add(body, new THREE.SphereGeometry(0.29, 14, 10), M.blue, 0, 0.27, 0);
   torso.scale.set(1.04, 0.98, 0.9);
   for (const s of [-1, 1]) add(body, new THREE.SphereGeometry(0.12, 8, 6), M.skin, s * 0.26, 0.42, 0, false);
-  add(body, new THREE.SphereGeometry(0.16, 8, 6), M.skin, 0, 0.5, 0.02, false);
+  add(body, new THREE.SphereGeometry(0.17, 10, 8), M.shirt, 0, 0.47, 0.02, false);
   const bib = add(body, new THREE.BoxGeometry(0.3, 0.2, 0.06), M.blueDark, 0, 0.37, 0.235, false);
   bib.rotation.x = -0.22;
   for (const s of [-1, 1]) {
@@ -84,7 +86,8 @@ export function buildBuilder() {
     add(body, new THREE.SphereGeometry(0.026, 6, 5), M.buckle, s * 0.11, 0.42, 0.265, false);
   }
   add(body, new THREE.CylinderGeometry(0.315, 0.31, 0.08, 14), M.belt, 0, 0.14, 0);
-  add(body, new THREE.BoxGeometry(0.11, 0.1, 0.04), M.buckle, 0, 0.14, 0.285, false);
+  add(body, new THREE.BoxGeometry(0.15, 0.12, 0.05), M.buckle, 0, 0.14, 0.29, false);
+  add(body, new THREE.BoxGeometry(0.09, 0.06, 0.03), M.belt, 0, 0.14, 0.31, false);
 
   const head = new THREE.Group();
   head.position.set(0, 0.66, 0.02);
@@ -92,8 +95,8 @@ export function buildBuilder() {
   add(head, new THREE.SphereGeometry(0.26, 14, 10), M.skin, 0, 0, 0);
   add(head, new THREE.SphereGeometry(0.06, 8, 6), M.skinDark, 0, -0.03, 0.26, false);
   for (const s of [-1, 1]) {
-    const m = add(head, new THREE.SphereGeometry(0.11, 8, 6), M.moustache, s * 0.095, -0.1, 0.215, false);
-    m.scale.set(1.2, 0.6, 0.62);
+    const m = add(head, new THREE.SphereGeometry(0.12, 10, 8), M.moustache, s * 0.1, -0.1, 0.215, false);
+    m.scale.set(1.25, 0.66, 0.66);
     m.rotation.z = s * 0.4;
     add(head, new THREE.SphereGeometry(0.055, 6, 5), M.skin, s * 0.26, -0.04, 0, false);
   }
@@ -118,7 +121,8 @@ export function buildBuilder() {
     const g = new THREE.Group();
     const upper = add(g, new THREE.CylinderGeometry(0.08, 0.09, 1, 8), M.skin, 0, 0.5, 0);
     const glove = add(g, new THREE.SphereGeometry(0.14, 10, 8), M.glove, 0, 1, 0);
-    const cuff = add(g, new THREE.CylinderGeometry(0.115, 0.105, 0.1, 8), M.blueDark, 0, 0.85, 0, false);
+    glove.scale.set(1, 1.25, 1);
+    const cuff = add(g, new THREE.CylinderGeometry(0.125, 0.1, 0.2, 8), M.glove, 0, 0.85, 0, false);
     root.add(g);
     return { g, upper, glove, cuff, s };
   });
@@ -147,7 +151,7 @@ export function buildBuilder() {
     arm.upper.scale.y = len;
     arm.upper.position.y = len / 2;
     arm.glove.position.y = len;
-    arm.cuff.position.y = len - 0.13;
+    arm.cuff.position.y = len - 0.17;
   };
 
   /** State needed by the effects: world position of the hammer head when it is on the ground. */
@@ -209,6 +213,7 @@ export function buildBuilder() {
     hit.set(0, HANDLE + 0.08, 0).applyMatrix4(hammer.matrixWorld);
   }
 
+  addOutlines(root, { color: 0x1e1a26 });
   return { group: root, update, hit };
 }
 
