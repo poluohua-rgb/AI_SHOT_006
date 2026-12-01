@@ -519,7 +519,7 @@ export function buildCastle() {
       const rt = k === n - 1 ? 0.03 : rb * 0.6;
       const h = (H / n) * (k === n - 1 ? 1.25 : 1.35);
       const g = new THREE.Group();
-      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#1a3cc0' : '#2246cc', flatShading: true })));
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#3a68d8' : '#4474e0', flatShading: true })));
       body.position.y = h / 2;
       // pale drip edge on every tier, so the cone reads as stacked shingle bands
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.09, 0.08, 9, 1), M.blueLight);
