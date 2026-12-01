@@ -74,7 +74,7 @@ export function createSand() {
     // the far sand already matches the reference in the f=900-1150 shots
     hazeUniforms.uHazeK.value = 1 - clamp((f - 880) / 20, 0, 1) + clamp((f - 1150) / 20, 0, 1);
     // sand is a touch darker in the reference's late wide shots (ours +6..+11 on all channels from f=1260)
-    const k = clamp((f - 1250) / 15, 0, 1);
+    const k = clamp((f - 1195) / 4, 0, 1);
     hazeUniforms.uSandTint.value.set(1 - 0.08 * k, 1 - 0.08 * k, 1 - 0.07 * k);
     for (const it of items) {
       const a = it.region.on < 0 ? 1 : clamp((f - it.region.on) / 5, 0, 1);
