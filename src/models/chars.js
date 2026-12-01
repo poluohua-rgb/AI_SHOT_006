@@ -931,9 +931,11 @@ export function makeSoldier(team = 'red') {
     lance.add(box(0.36, 0.08, 0.08, '#8cc6f2', { pos: [0, 0, 0.12], cast: false }));
     lance.add(cyl(0.045, 0.045, 0.18, '#3a5a9a', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.0], cast: false }));
   } else {
-    lance.add(mesh(cached('lance', () => new THREE.ConeGeometry(0.14, 0.84, 10).rotateX(HALF_PI)), '#d6dde6', { pos: [0, 0, 0.58] }));
-    lance.add(cyl(0.19, 0.19, 0.1, main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.12] }));
-    lance.add(cyl(0.06, 0.06, 0.3, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, -0.06] }));
+    // short silver sword with a red guard, like the blue knights' (ref f=1022)
+    lance.add(box(0.17, 0.05, 0.56, '#e4eaf2', { pos: [0, 0, 0.42] }));
+    lance.add(mesh(cached('swordtip', () => new THREE.ConeGeometry(0.12, 0.2, 4).rotateX(HALF_PI).rotateZ(Math.PI / 4).scale(1, 0.3, 1)), '#e4eaf2', { pos: [0, 0, 0.8] }));
+    lance.add(box(0.36, 0.08, 0.08, main, { pos: [0, 0, 0.12], cast: false }));
+    lance.add(cyl(0.045, 0.045, 0.18, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.0], cast: false }));
   }
 
   outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex());
