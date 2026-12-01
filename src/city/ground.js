@@ -34,6 +34,8 @@ uniform vec3 uRing2;
 uniform vec4 uSpokes[${MAX_SPOKES}];
 uniform float uSpokeP;
 uniform vec4 uBlob;
+uniform float uNightGlow;
+uniform float uGlowR;
 
 float h21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -84,6 +86,8 @@ vec3 cityGround(vec2 p) {
   // broad dusk swells: large soft light and dark patches
   float sw = vnoise(p * 0.09 + vec2(uTime * 0.02, 3.0)) * 0.6 + vnoise(p * 0.23 - 5.0) * 0.4;
   water *= 1.0 + uMottle * (sw - 0.5);
+  // night: lamplight off the islands lifts the water near the shore, the open water further out sinks
+  water *= 1.0 + uNightGlow * ((1.0 - smoothstep(0.0, uGlowR, d)) - 0.1);
 
   vec3 sand = uSand * (0.965 + 0.07 * vnoise(p * 0.55 + 3.0));
   sand = mix(sand, uSandRim, smoothstep(-uRimW, 0.0, d) * 0.6);
@@ -160,6 +164,8 @@ export function createGround({ lobes, discs, corridor, corridorW, skirts, spokes
     uSpokes: { value: pad(spokes.map((s) => new THREE.Vector4(...s)), MAX_SPOKES, () => new THREE.Vector4(0, 0, 0, 99)) },
     uSpokeP: { value: 0 },
     uBlob: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uNightGlow: { value: 0 },
+    uGlowR: { value: 25 },
   };
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
