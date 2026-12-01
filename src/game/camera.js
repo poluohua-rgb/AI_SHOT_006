@@ -9,7 +9,10 @@ const FWD = new THREE.Vector3(0, -Math.sin(PITCH), -Math.cos(PITCH));
 
 /** Camera sample at clip time t: ground point looked at and pixels per world unit there. */
 export function sampleCamera(t) {
-  const f = clamp(t * FPS, 0, CAMERA_SAMPLES.length - 1);
+  const time = t * FPS;
+  // The return from the camp starts late: at f=1344 the reference is already on the hall.
+  const looked = time >= 1334 && time < 1348 ? Math.min(time + 4, CAMERA_SAMPLES.length - 1) : time;
+  const f = clamp(looked, 0, CAMERA_SAMPLES.length - 1);
   const i = Math.floor(f);
   const j = Math.min(i + 1, CAMERA_SAMPLES.length - 1);
   const u = f - i;
@@ -18,7 +21,7 @@ export function sampleCamera(t) {
   let scale = a[2] + (b[2] - a[2]) * u;
   // The city camera is calibrated at 44 px/unit. Ease the last game frames up to that
   // so the f=1384 cut does not pop the buildings larger.
-  if (f > 1342) scale += (44 - scale) * Math.min(1, (f - 1342) / 40);
+  if (time > 1342) scale += (44 - scale) * Math.min(1, (time - 1342) / 40);
   return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, scale };
 }
 

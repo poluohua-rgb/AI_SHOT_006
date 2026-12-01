@@ -523,7 +523,7 @@ export function createCity() {
       }
     }
   };
-  sparkle(annexWall, 1395.6, 1397.5);
+  sparkle(annexWall, 1396.8, 1398.6);
   sparkle(mainWall, 1396.8, 1400.5);
 
   function updateWall(wall, f, fStart, spread) {
@@ -793,12 +793,12 @@ export function createCity() {
     if (sweep1 <= 0) gu.uRing1.value.set(0, -1, -2);
     else gu.uRing1.value.set(a1 + sweep1 / 2, Math.min(sweep1 / 2, Math.PI), Math.min(sweep1 / 2, Math.PI));
     const sweep2 = kf(f, [
-      [1393, 0, 'linear'],
-      [1394, 1.7, 'linear'],
-      [1395, 2.8, 'linear'],
-      [1396, 4.2, 'linear'],
-      [1397, 5.4, 'linear'],
-      [1398, 6.5, 'linear'],
+      [1395.4, 0, 'linear'],
+      [1396.4, 1.7, 'linear'],
+      [1397.2, 2.8, 'linear'],
+      [1398, 4.2, 'linear'],
+      [1398.6, 5.4, 'linear'],
+      [1399.4, 6.5, 'linear'],
     ]);
     if (sweep2 <= 0) gu.uRing2.value.set(0, -1, -2);
     else gu.uRing2.value.set(2.1, Math.min(sweep2 / 2, Math.PI), Math.min(sweep2 / 2, Math.PI));
@@ -816,7 +816,8 @@ export function createCity() {
     gu.uBlob.value.set(BLOB[0], BLOB[1], blob[0], blob[1]);
 
     // base props that the time-lapse wipes away
-    fence.visible = f < 1383.5;
+    // The right island still has its log fence at f=1395. The stone wall replaces it after that.
+    fence.visible = f < 1396.4;
     oldBase.visible = f < 1384.5;
     cityGreens.visible = f >= 1386.5;
     goldRock.visible = f < 1388.5;
@@ -833,9 +834,9 @@ export function createCity() {
     smithy.scale.set(1, Math.max(0.01, smooth(seg(f, 1398.5, 1400))), 1);
     farm.visible = f >= 1396.5;
 
-    updateWall(annexWall, f, 1394.2, 1.5);
+    updateWall(annexWall, f, 1396.6, 1.1);
     updateWall(mainWall, f, 1396.4, 1.3);
-    annexWallMat.emissive.setScalar(0.08 * (1 - smooth(seg(f, 1395.0, 1397.4))));
+    annexWallMat.emissive.setScalar(0.08 * (1 - smooth(seg(f, 1396.8, 1398.6))));
     wallMat.emissive.setScalar(0.3 * (1 - smooth(seg(f, 1398.0, 1399.6))));
 
     puffs.forEach((p, i) => {
@@ -916,6 +917,16 @@ export function createCity() {
       ctx.fillRect(x - b.r, y - b.r, b.r * 2, b.r * 2);
     }
     ctx.restore();
+    // Pink-peach sunset band across the horizon while the town is still in daylight.
+    if (state.f >= 1408 && state.f < 1428) {
+      const a = clamp(Math.min((state.f - 1408) / 3, (1428 - state.f) / 5)) * 0.34;
+      const g = ctx.createLinearGradient(0, 40, 0, 280);
+      g.addColorStop(0, `rgba(255,186,196,${a})`);
+      g.addColorStop(0.45, `rgba(255,170,150,${a * 0.55})`);
+      g.addColorStop(1, 'rgba(255,160,140,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 40, 1280, 260);
+    }
   }
 
   update(1383 / FPS);

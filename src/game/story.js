@@ -127,7 +127,7 @@ const KING_KEYS = [
   [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
   [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
   [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
-  [1204, 11.5, -5.2], [1212, 12.8, -5.6], [1220, 12.7, -6.3], [1228, 12.8, -7.0], [1240, 13.3, -9.0], [1262, 14.3, -12.0],
+  [1204, 10.2, -6.4], [1212, 13.4, -8.4], [1220, 15.6, -10.0], [1228, 17.2, -11.4], [1240, 18.6, -12.8], [1262, 21.0, -14.8],
   [1341, 15.2, -12.6], [1350, 16.4, -13.2], [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
 ];
 function kingPos(f) {
@@ -180,7 +180,7 @@ const RED_ROUTE = [
   [1050, 14.7, -11.0], [1060, 12.9, -10.6], [1068, 11.4, -10.3],
 ];
 const RED_FIGHT = [[9.0, -6.3], [10.6, -9.4], [9.3, -5.3], [10.6, -10.4], [16.4, -13.2], [18.2, -14.6], [10.1, -6.6], [20.4, -16.4]];
-const RED_LOITER = [[8.0, -9.9], [8.6, -9.3], [17.2, -13.8], [19.4, -15.6], [8.3, -10.6], [21.2, -17.2], [14.3, -9.9], [22.6, -18.4]];
+const RED_LOITER = [[8.0, -8.3], [8.6, -7.7], [17.2, -13.8], [19.4, -15.6], [8.3, -9.0], [21.2, -17.2], [10.4, -8.5], [22.6, -18.4]];
 const RED_HOLD = [[21.3, -15.5], [21.9, -14.6], [21.2, -14.0], [22.5, -15.9], [20.3, -13.3], [22.7, -15.0], [21.9, -13.7], [23.1, -16.3]];
 function redPos(i, f) {
   f += 8;
@@ -221,7 +221,9 @@ const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 
 // --- the king's soldiers
 const BLUE_SPAWN = (i) => (i < 8 ? 1210 : 1226);
-const BLUE_ROUTE = [[1216, 0, 0], [1222, 12.6, -9.6], [1227, 14.8, -11.3], [1233, 17.2, -12.7], [1240, 18.3, -13.3], [1246, 20.0, -14.5], [1252, 21.8, -16.4], [1259, 23.2, -18.2], [1265, 24.6, -19.2]];
+// Out the uphill side of the barracks, then straight toward the camp. The old first
+// point at the world origin dropped the phalanx off the bottom of the frame.
+const BLUE_ROUTE = [[1216, 9.6, -8.2], [1222, 14.2, -10.6], [1227, 16.4, -12.2], [1233, 18.0, -13.4], [1240, 19.4, -14.4], [1246, 20.8, -15.4], [1252, 22.4, -16.8], [1259, 23.8, -18.4], [1265, 25.0, -19.6]];
 const BLUE_N = 16;
 function blueKeys(i) {
   // Two waves of eight, each a 2×4 phalanx. Columns across, two ranks deep.
@@ -229,13 +231,13 @@ function blueKeys(i) {
   const n = i - wave * 8;
   const col = n % 4;
   const rank = Math.floor(n / 4);
-  const door = [6.9, -3.6];
+  const door = [7.6, -7.2];
   const sp = BLUE_SPAWN(i);
   const delay = sp - 1210;
   // A diagonal 2×4: each rank steps sideways as well as back, so the block reads as a phalanx.
   const slot = (x, z, spread = 1) => [
-    x + ((col - 1.5) * 1.05 + (rank - 0.5) * 0.7) * spread,
-    z + (rank - 0.5) * 1.25 * spread - wave * 2.8,
+    x + ((col - 1.5) * 1.28 + (rank - 0.5) * 1.15) * spread,
+    z + ((rank - 0.5) * 1.45 + (col - 1.5) * 0.35) * spread - wave * 2.8,
   ];
   const keys = [[sp, ...slot(door[0], door[1])]];
   for (let k = 1; k < BLUE_ROUTE.length; k++) {
@@ -852,6 +854,25 @@ export function createStory({ scene, camera, fence }) {
       wake(11.5, -8.0, f + 5);
       wake(11.5, -8.0, f + 14);
     }
+    // Foam at the sand line as each lobe fills. The sand itself is not delayed.
+    for (const [start, pts] of [[301, [[-1.2, -7.4], [0.4, -8.2]]], [681, [[3.3, -10.9], [3.9, -11.6]]], [960, [[9.5, -0.9], [12.0, -2.0]]]]) {
+      if (f < start || f >= start + 8) continue;
+      const u = (f - start) / 8;
+      for (const [x, z] of pts) {
+        const p = project(x, 0.05, z);
+        FX.drawFoam(ctx, p.x, p.y, 28 + u * 46, 11 + u * 14, (1 - u) * 0.65, 4);
+      }
+    }
+    // Crocodile wake and the tail plume. Heading 180 faces up the screen, so the tail sits behind it.
+    if (f < 50 || (f >= 268 && f < 320)) {
+      const s = crocState(f);
+      const rad = (s.deg * Math.PI) / 180;
+      const bx = -Math.sin(rad);
+      const bz = -Math.cos(rad);
+      wake(s.x + bx * 1.5, s.z + bz * 1.5, f + 2);
+      wake(s.x + bx * 2.6, s.z + bz * 2.6, f + 9);
+      if (f >= 296 && f < 308) wake(s.x + bx * 3.2, s.z + bz * 3.2, f + 4);
+    }
     if (f >= 426 && f < 460) {
       const p = project(-4.2, 0.05, -17.6);
       const u = seg(f, 426, 458);
@@ -868,6 +889,9 @@ export function createStory({ scene, camera, fence }) {
       const q = project(c.position.x + 0.4, c.position.y, c.position.z);
       FX.drawGoldCoin(ctx, p.x, p.y, Math.max(8, Math.abs(q.x - p.x) * 0.72), c.rotation.y);
       if (c.position.y < 0.45) FX.drawRipple(ctx, p.x, p.y + 8, 10 + (0.45 - c.position.y) * 28, 0.65);
+      if (((Math.round(c.position.x * 10) + f) % 6) === 0) {
+        FX.drawSpark(ctx, p.x + 4, p.y - 5, 5, 0.9, f * 0.2, '#ffe38a');
+      }
     }
     for (const c of plankPool) {
       if (!c.visible) continue;
@@ -886,10 +910,11 @@ export function createStory({ scene, camera, fence }) {
       FX.drawNotes(ctx, p.x, p.y, t, clamp((26 - f) / 5));
     }
     if (f >= 29 && f < 37) {
-      // Hold the f=29 size through f=36. easeOutBack overshot to about 2.6× at f=30.
+      // Flat through f=33 (the f=30 easeOutBack balloon was 2.6×), then widen toward the f=36 size.
       const p = project(hubP[0] + 1.65, 1.42, hubP[1] + 0.35);
+      const grow = f >= 34 ? 1 + (f - 34) * 0.22 : 1;
       const fade = f < 36 ? 1 : clamp(37 - f);
-      FX.drawRays(ctx, p.x, p.y, 1.55 * zk, fade);
+      FX.drawRays(ctx, p.x, p.y, 1.55 * zk * grow, fade);
     }
     for (const [f0, wx, wz] of [[48, hub1At(48).pos[0] + 1.6, hub1At(48).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
       const dur = f0 === 135 ? 3 : f0 === 48 ? 8 : 6;
@@ -1009,24 +1034,29 @@ export function createStory({ scene, camera, fence }) {
       const p = project(-5.3, 4.8, -2.05);
       FX.drawHandshake(ctx, p.x, p.y, easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
     }
-    if (f >= 172 && f < 194) {
-      // Rescue glow and water swirl stay on the worker (screen y ~340..425), not on the clasp.
-      const p = project(-6.1, 0.55, -4.2);
-      const u = seg(f, 172, 194);
-      const a = clamp(Math.min((f - 171) / 3, (194 - f) / 4));
-      FX.drawGlow(ctx, p.x, p.y, 54, a * 0.8, '186,220,255');
-      FX.drawGlow(ctx, p.x, p.y + 16, 28, a * 0.55, '255,255,255');
+    if (f >= 172 && f < 195) {
+      // Rescue glow and water swirl stay on the worker through f=194, never on the clasp.
+      const wp = f < 180 ? lin(f, VILLAGER_SWIM) : helperPos(f);
+      const p = project(wp[0], 0.35, wp[1]);
+      const u = seg(f, 172, 195);
+      const a = clamp(Math.min((f - 171) / 2, (195 - f) / 3));
+      FX.drawGlow(ctx, p.x, p.y, 70, a * 0.9, '170,214,255');
+      FX.drawGlow(ctx, p.x, p.y + 10, 36, a * 0.7, '255,255,255');
       ctx.save();
-      ctx.globalAlpha = a * 0.85;
-      ctx.strokeStyle = 'rgba(230,245,255,0.9)';
-      ctx.lineWidth = 3;
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = 'rgba(236,248,255,0.95)';
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 22, 36 + u * 18, 12 + u * 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y + 18, 42 + u * 22, 16 + u * 6, f * 0.15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 18, 24 + u * 10, 9, -f * 0.2, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      for (let i = 0; i < 6; i++) {
-        const ang = i * 1.05 + f * 0.08;
-        FX.drawSpark(ctx, p.x + Math.cos(ang) * 30, p.y + 18 + Math.sin(ang) * 12, 6, a, ang);
+      for (let i = 0; i < 8; i++) {
+        const ang = i * 0.8 + f * 0.1;
+        FX.drawSpark(ctx, p.x + Math.cos(ang) * 34, p.y + 16 + Math.sin(ang) * 14, 7, a, ang);
       }
     }
     // -- king's mood bubbles
@@ -1094,6 +1124,19 @@ export function createStory({ scene, camera, fence }) {
           ctx.stroke();
           ctx.restore();
           FX.drawSplash(ctx, b.x, b.y + 10, u, 0.8, 4);
+        }
+      }
+    }
+    // White body flash on each hit, including the f=390 shot, and a splash halo on the legs.
+    if (f >= 375 && f < 420) {
+      const s = crocState(f);
+      const feet = project(s.x, 0.08, s.z + 0.9);
+      const pulse = 0.45 + 0.25 * Math.sin(f * 0.8);
+      FX.drawFoam(ctx, feet.x, feet.y, 54, 20, pulse, 4);
+      for (const hit of [375, 387, 390, 395, 405, 410]) {
+        if (f >= hit && f < hit + 2) {
+          const body = project(s.x, 1.05, s.z + 0.4);
+          FX.drawGlow(ctx, body.x, body.y, 90, 0.9, '255,255,255');
         }
       }
     }
@@ -1185,11 +1228,38 @@ export function createStory({ scene, camera, fence }) {
       FX.drawGlow(ctx, p.x, p.y, 70, clamp(1 - (f - 1183) / 5) * 0.35);
     }
     puffs(ctx, f, 1182, POS.barracks[0], 0.3, POS.barracks[1], 5, 2.0, 30, 8, 5);
-    // Construction smoke and the warm pad under the new barracks.
-    puffs(ctx, f, 1184, POS.barracks[0], 1.5, POS.barracks[1], 4, 1.6, 48, 16, 9);
+    // Four large construction clouds and a pink-purple pad glow. The lime burst is the pay pad flashing.
+    puffs(ctx, f, 1184, POS.barracks[0], 2.2, POS.barracks[1], 4, 2.4, 64, 16, 9);
+    if (f >= 1168 && f < 1176) {
+      const pad = project(POS.swordPad[0], 0.2, POS.swordPad[1]);
+      FX.drawGlow(ctx, pad.x, pad.y, 48, clamp((1176 - f) / 6), '150,255,120');
+    }
     if (f >= 1183 && f < 1196) {
       const gnd = project(POS.barracks[0], 0.04, POS.barracks[1] + 1.4);
-      FX.drawGlow(ctx, gnd.x, gnd.y, 86, clamp((1196 - f) / 10) * 0.6, '255,214,140');
+      FX.drawGlow(ctx, gnd.x, gnd.y, 96, clamp((1196 - f) / 10) * 0.7, '230,140,220');
+    }
+    if (f >= 878 && f < 900) {
+      const post = project(11.4, 1.3, -2.6);
+      FX.drawGlow(ctx, post.x, post.y, 40, clamp(Math.min((f - 877) / 3, (900 - f) / 4)) * 0.75, '255,210,80');
+    }
+    if (f >= 1064 && f < 1088) {
+      plankBurst(ctx, f, 1064, POS.woodPad[0], POS.woodPad[1], 21);
+      const hit = project(POS.woodPad[0], 1.2, POS.woodPad[1]);
+      if (f < 1070 || (f >= 1078 && f < 1082)) FX.drawGlow(ctx, hit.x, hit.y, 36, 0.7, '255,255,255');
+    }
+    if (f >= 1258 && f < 1265) {
+      const clash = project(18.6, 1.6, -13.4);
+      const a = clamp((1265 - f) / 5);
+      FX.drawImpact(ctx, clash.x, clash.y, 70, a, f * 0.3, 'gold');
+      FX.drawGlow(ctx, clash.x, clash.y, 40, a * 0.8, '255,255,255');
+    }
+    if (f >= 1290 && f < 1322) {
+      const fire = project(POS.campBarracks2[0] - 1.4, 0.8, POS.campBarracks2[1] + 1.2);
+      FX.drawGlow(ctx, fire.x, fire.y, 34, 0.55 + 0.15 * Math.sin(f * 0.6), '255,120,40');
+    }
+    if (f >= 1376 && f < 1384) {
+      const door = project(POS.townHall[0], 1.1, POS.townHall[1] + 1.6);
+      FX.drawGlow(ctx, door.x, door.y, 28, clamp((1384 - f) / 6), '255,196,90');
     }
     if (f >= 1122 && f < 1136) {
       const p = project(POS.coinPad[0], 0.35, POS.coinPad[1]);
