@@ -1058,6 +1058,7 @@ export function buildEnvironment(scene) {
   const baseTufts = buildBaseTufts();
   scene.add(sky, cliffs, mist, rays, ground, trees.group, rocks, log, bush, tufts, baseTufts);
   const skyRestX = sky.position.x;
+  const skyRestY = sky.position.y;
   const rayRestX = rays.position.x;
 
   return {
@@ -1065,12 +1066,14 @@ export function buildEnvironment(scene) {
       baseTufts.visible = t * 30 > 1454.5;
       log.visible = t * 30 >= 1455;
       for (const [m, ph] of trees.sway) {
-        m.rotation.z = Math.sin(t * 1.3 + ph) * 0.045;
-        m.rotation.x = Math.sin(t * 0.9 + ph * 2) * 0.03;
+        m.rotation.z = Math.sin(t * 1.6 + ph) * 0.09;
+        m.rotation.x = Math.sin(t * 1.1 + ph * 2) * 0.05;
       }
-      sky.position.x = skyRestX + Math.sin(t * 1.7) * 4.5;
-      rays.position.x = rayRestX + Math.sin(t * 1.3) * 1.6;
-      rays.material.opacity = 0.82 + Math.sin(t * 0.8) * 0.12;
+      // Two incommensurate sines, so the clouds never sit still and never walk off the frame.
+      sky.position.x = skyRestX + Math.sin(t * 1.7) * 12 + Math.sin(t * 0.53) * 8;
+      sky.position.y = skyRestY + Math.sin(t * 1.15 + 0.6) * 5;
+      rays.position.x = rayRestX + Math.sin(t * 1.3) * 4 + Math.sin(t * 0.61) * 2.5;
+      rays.material.opacity = 0.74 + Math.sin(t * 1.6) * 0.18;
     },
   };
 }

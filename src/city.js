@@ -62,8 +62,8 @@ const HOUSE_SCALE = 0.82;
 
 /** x, z, ry, generator options, frame the roof shows up on the ground, frame the house stands. */
 const HOUSES = [
-  [-8.7, -1.6, 0.0, { w: 4.3, d: 3.4, seed: 11 }, 1384, 1386],
-  [-3.6, 7.7, 0.5, { w: 4.2, d: 3.4, seed: 12 }, 1383.7, 1385],
+  [-8.7, -1.6, 0.0, { w: 4.3, d: 3.4, seed: 11 }, 1385.6, 1387.2],
+  [-3.6, 7.7, 0.5, { w: 4.2, d: 3.4, seed: 12 }, 1385.5, 1387],
   [-5.6, -8.7, -0.55, { w: 4.2, d: 3.4, seed: 13 }, 1386, 1387],
   [3.0, -9.2, 0.6, { w: 4.0, d: 3.3, seed: 14 }, 1386.6, 1387.6],
   [8.6, -0.4, 0.0, { w: 4.0, d: 3.3, seed: 15 }, 1388, 1389],
@@ -622,20 +622,8 @@ export function createCity() {
   function update(t) {
     const f = clamp(t * FPS, 1383, 1443.99);
     state.f = f;
-    // Night falls in steps. The reference's frame-to-frame energy spikes at 1415, 1418, 1421 and 1424.
-    const night = kf(f, [
-      [1407, 0, 'linear'],
-      [1414, 0.04, 'linear'],
-      [1415, 0.26, 'linear'],
-      [1417, 0.3, 'linear'],
-      [1418, 0.5, 'linear'],
-      [1420, 0.54, 'linear'],
-      [1421, 0.72, 'linear'],
-      [1423, 0.76, 'linear'],
-      [1424, 0.9, 'linear'],
-      [1432, 0.97, 'linear'],
-      [1443, 1, 'linear'],
-    ]);
+    // One smooth twilight. Stepped keys at 1415/1418/1421 read as brightness pops.
+    const night = smooth(seg(f, 1413, 1428));
     state.night = night;
     const z0 = trackAt(f)[3];
     const z1 = trackAt(Math.min(f + 1, 1443))[3];
@@ -644,8 +632,13 @@ export function createCity() {
     // camera
     const [, sx, sy, zoom] = trackAt(f);
     const ppu = PPU0 * zoom;
-    const dist = 720 / (2 * ppu * Math.tan((FOV * Math.PI) / 360));
-    camera.rotation.set(-lerp(PITCH_NEAR, PITCH_FAR, smooth(seg(f, 1386, 1391))), YAW_RATE * Math.max(0, f - YAW_START), 0);
+    // The cut continues the game camera (pitch 39°, FOV 15, 44 px/unit) and only then opens into the city pull-out.
+    const open = smooth(seg(f, 1384.15, 1387.4));
+    const pitch = lerp((39 * Math.PI) / 180, lerp(PITCH_NEAR, PITCH_FAR, smooth(seg(f, 1386, 1391))), open);
+    const fov = lerp(15, FOV, open);
+    camera.fov = fov;
+    const dist = 720 / (2 * ppu * Math.tan((fov * Math.PI) / 360));
+    camera.rotation.set(-pitch, YAW_RATE * Math.max(0, f - YAW_START), 0);
     camera.position.set(0, 0, 0);
     camera.updateMatrixWorld();
     camera.matrixWorld.extractBasis(_right, _up, _fwd);
@@ -791,8 +784,8 @@ export function createCity() {
     gu.uBlob.value.set(BLOB[0], BLOB[1], blob[0], blob[1]);
 
     // base props that the time-lapse wipes away
-    fence.visible = f < 1383.5;
-    oldBase.visible = f < 1384.5;
+    fence.visible = f < 1386.2;
+    oldBase.visible = f < 1386.4;
     cityGreens.visible = f >= 1386.5;
     goldRock.visible = f < 1388.5;
     goldRock.scale.setScalar(lerp(1, 0.55, seg(f, 1386.5, 1388.5)));

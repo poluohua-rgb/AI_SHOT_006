@@ -165,14 +165,14 @@ export function buildBuilder() {
     const yaw = YAW(frame) * DEG;
     const settled = frame > 1519;
     const cheer = smooth((frame - 1531) / 4) * 0.35;
-    const bob = settled ? Math.sin(t * 2.4) * 0.04 : 0;
+    const bob = settled ? Math.sin(t * 2.4) * 0.09 : 0;
 
     root.position.set(POS_X(frame), 0, POS_Z(frame));
     root.scale.setScalar(1.12);
     root.rotation.y = yaw;
     const hipY = LEG - crouch * 0.05 + bob;
     hips.position.set(0, hipY, 0);
-    body.rotation.set(lean + (settled ? 0.42 : 0), 0, settled ? Math.sin(t * 1.7) * 0.08 : 0);
+    body.rotation.set(lean + (settled ? 0.42 : 0), 0, settled ? Math.sin(t * 2.2) * 0.14 : 0);
     head.rotation.x = -lean * 0.55 + (settled ? -0.08 : 0);
     const run = frame < 1446 ? Math.sin(frame * 2.4) : 0;
     legs[0].rotation.set(run * 0.7 - crouch * 0.5, 0, -crouch * 0.35 - cheer * 0.15);

@@ -375,14 +375,15 @@ export function buildCastle() {
   for (let i = 0; i < wuv.count; i++) wuv.setXY(i, wuv.getX(i) * 0.5, wuv.getY(i) * 0.5);
   const gableWall = shadowed(new THREE.Mesh(wallGeo, M.wall));
   gableWall.position.z = 1.72;
-  piece(gableWall, [[1498, 8.4], [1500, 5.6], [1506, 0]]);
+  // The stone gable only appears as it seats. A tall slab hanging at f=1500 is not the falling trim.
+  piece(gableWall, [[1504, 1.4], [1506, 0]]);
   const fallWhite = L('#f6f3ee');
   for (const s of [-1, 1]) {
-    const panel = blk(s < 0 ? [-1.7, -0.45, 1.7, 2.35] : [0.45, 1.7, 1.7, 2.35], null, 2.2, 6.4, fallWhite);
-    panel.rotation.z = s * 0.18;
-    piece(panel, [[1496, 9.2], [1500, 6.4], [1506, 0]]);
+    const panel = blk(s < 0 ? [-0.95, -0.55, 1.85, 2.15] : [0.55, 0.95, 1.85, 2.15], null, 3.5, 5.7, fallWhite);
+    panel.rotation.z = s * 0.12;
+    piece(panel, [[1496, 7.2], [1500, 3.4], [1504, 0.4], [1508, null]]);
   }
-  piece(blk([-0.38, 0.38, 1.85, 2.25], null, 5.2, 6.6, fallWhite), [[1497, 8.2], [1500, 5.2], [1505, 0]]);
+  piece(blk([-0.22, 0.22, 1.9, 2.15], null, 5.5, 6.15, fallWhite), [[1497, 6.4], [1500, 3.0], [1504, 0.3], [1508, null]]);
 
   /* ---- gold shields ---- */
   const shieldShape = (w, h1, h2) => {
@@ -636,7 +637,7 @@ export function buildCastle() {
       const u = (bx + FLAG_W / 2) / FLAG_W;
       const v = by / (FLAG_H / 2);
       const notch = u > 0.99 ? 0.3 * (1 - Math.abs(v)) : 0;
-      const w = Math.sin(u * 7.5 - t * 6.5) * 0.28 * u + Math.sin(u * 3.1 - t * 3.7 + 1) * 0.16 * u;
+      const w = Math.sin(u * 7.5 - t * 7.2) * 0.42 * u + Math.sin(u * 3.1 - t * 4.1 + 1) * 0.24 * u;
       cp3.setXYZ(i, -(u * FLAG_W - notch) * (1 - 0.03 * Math.sin(t * 2.3) * u), by + Math.sin(u * 5 - t * 5) * 0.035 * u - u * 0.03, w);
     }
     cp3.needsUpdate = true;

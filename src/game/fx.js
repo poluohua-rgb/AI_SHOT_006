@@ -265,7 +265,7 @@ export function drawRays(ctx, x, y, s = 1, alpha = 1) {
   ctx.scale(s, s);
   ctx.fillStyle = '#ffe81a';
   ctx.strokeStyle = '#2b1b0c';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 3;
   for (const a of [-0.62, 0, 0.62]) {
     ctx.save();
     ctx.rotate(a);
@@ -290,7 +290,7 @@ export function drawHelp(ctx, x, y, rot = 0, s = 1, alpha = 1) {
   ctx.translate(x, y);
   ctx.scale(s, s);
   ctx.fillStyle = '#e31b23';
-  ctx.strokeStyle = '#7a0a10';
+  ctx.strokeStyle = '#240808';
   ctx.lineWidth = 1.5;
   for (const [sx, sy, a, len] of [[-48, 16, 0.85, 38], [4, 26, 0.05, 34], [52, 14, -0.9, 38]]) {
     ctx.save();
@@ -323,13 +323,19 @@ export function drawPuff(ctx, x, y, r, alpha = 1) {
   if (alpha <= 0 || r <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.1, x, y, r);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.7, '#f4f1ee');
-  g.addColorStop(1, '#d9d2cc');
-  ctx.fillStyle = g;
-  circle(ctx, x, y, r);
-  ctx.fill();
+  const blob = (dx, dy, rr) => {
+    const g = ctx.createRadialGradient(x + dx - rr * 0.3, y + dy - rr * 0.35, rr * 0.1, x + dx, y + dy, rr);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.62, '#f7f4f1');
+    g.addColorStop(1, 'rgba(216,212,222,0.15)');
+    ctx.fillStyle = g;
+    circle(ctx, x + dx, y + dy, rr);
+    ctx.fill();
+  };
+  blob(-r * 0.38, r * 0.08, r * 0.62);
+  blob(0, -r * 0.28, r * 0.72);
+  blob(r * 0.4, r * 0.06, r * 0.58);
+  blob(0, r * 0.18, r * 0.48);
   ctx.restore();
 }
 
@@ -366,20 +372,75 @@ export function drawSpark(ctx, x, y, r, alpha = 1, rot = 0, color = '#ffffff') {
   ctx.restore();
 }
 
-/** Impact burst: white core with yellow jagged outline. */
-export function drawImpact(ctx, x, y, r, alpha = 1, rot = 0) {
+/**
+ * Layered impact. `violet` is the tail slap (pale core, violet shock, gold rays, white spray).
+ * `orange` is the second slap on the log bundle. `gold` is the smaller hit spark.
+ */
+export function drawImpact(ctx, x, y, r, alpha = 1, rot = 0, style = 'gold') {
   if (alpha <= 0 || r <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
   ctx.rotate(rot);
-  star(ctx, 11, r, r * 0.52, 0, 0.5);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.strokeStyle = '#ffe14a';
-  ctx.lineWidth = Math.max(2, r * 0.07);
-  ctx.lineJoin = 'round';
-  ctx.fill();
-  ctx.stroke();
+  const burst = (n, fill, inner) => {
+    ctx.beginPath();
+    for (let i = 0; i < n * 2; i++) {
+      const a = (i / (n * 2)) * TAU - Math.PI / 2;
+      const jag = 0.78 + ((i * 17 + 5) % 9) / 18;
+      const rr = (i % 2 ? inner : jag) * r;
+      const px = Math.cos(a) * rr;
+      const py = Math.sin(a) * rr * (style === 'violet' ? 0.86 : 1);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  if (style === 'violet') {
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.06, r * 0.7, r * 0.46, -0.15, 0, TAU);
+    const shock = ctx.createRadialGradient(0, 0, r * 0.05, 0, 0, r * 0.72);
+    shock.addColorStop(0, 'rgba(221,238,255,0.15)');
+    shock.addColorStop(0.55, 'rgba(155,120,216,0.55)');
+    shock.addColorStop(1, 'rgba(155,120,216,0)');
+    ctx.fillStyle = shock;
+    ctx.fill();
+    burst(12, '#fff698', 0.22);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.26, r * 0.2, 0, 0, TAU);
+    const core = ctx.createRadialGradient(-r * 0.06, -r * 0.06, 1, 0, 0, r * 0.28);
+    core.addColorStop(0, '#ffffff');
+    core.addColorStop(1, '#ddeeff');
+    ctx.fillStyle = core;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU + ((i * 3) % 5) * 0.04;
+      const d = r * (0.48 + (i % 5) * 0.07);
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d * 0.72, r * 0.028, r * 0.055, a, 0, TAU);
+      ctx.fill();
+    }
+  } else if (style === 'orange') {
+    burst(11, '#ff8c20', 0.46);
+    burst(11, '#fff4a0', 0.2);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.14, 0, TAU);
+    ctx.fillStyle = '#fff8d0';
+    ctx.fill();
+    ctx.strokeStyle = '#ff8c20';
+    ctx.lineWidth = Math.max(2, r * 0.045);
+    ctx.stroke();
+  } else {
+    star(ctx, 11, r, r * 0.42, 0, 0.45);
+    ctx.fillStyle = '#fff698';
+    ctx.strokeStyle = '#ff8c20';
+    ctx.lineWidth = Math.max(2, r * 0.06);
+    ctx.lineJoin = 'round';
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -436,25 +497,35 @@ export function drawFloater(ctx, x, y, text, alpha = 1) {
   ctx.restore();
 }
 
-/** Floating music notes on a little wavy staff. */
+/** Three curled notes with a cyan ribbon, gone before the slap. */
 export function drawNotes(ctx, x, y, time, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 1.6;
-  for (let k = 0; k < 4; k++) {
-    ctx.beginPath();
-    for (let i = 0; i <= 20; i++) {
-      const u = i / 20;
-      const px = -70 + u * 150;
-      const py = -60 + k * 7 + u * 62 + Math.sin(u * 5 + time * 3 + k * 0.4) * 5;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(168,232,255,0.9)';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 28; i++) {
+    const u = i / 28;
+    const px = -46 + u * 96;
+    const py = Math.sin(u * 7 + time * 4) * 14 + (u - 0.5) * 8;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
   }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,184,208,0.75)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 22; i++) {
+    const u = i / 22;
+    const px = -30 + u * 70;
+    const py = Math.sin(u * 5 + time * 3.2 + 1) * 10 - 16;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
   const note = (nx, ny, s, color) => {
     ctx.save();
     ctx.translate(nx, ny);
@@ -480,12 +551,13 @@ export function drawNotes(ctx, x, y, time, alpha = 1) {
     ctx.restore();
   };
   const bob = Math.sin(time * 5) * 3;
-  note(-38, -32 + bob, 1.15, '#f4b9f0');
-  note(34, 22 - bob, 0.85, '#f2efe6');
+  note(-34, -10 + bob, 0.72, '#ffffff');
+  note(-2, 8 - bob * 0.6, 0.84, '#a8e8ff');
+  note(30, -6 + bob * 0.4, 0.7, '#ffb8d0');
   ctx.restore();
 }
 
-/** Handshake icon (two clasped hands with dark cuffs, white outline). */
+/** Shaded comic handshake: ink outline, peach hands, gold-studded cuffs. About 160×130 at scale 1.6. */
 export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   if (alpha <= 0 || s <= 0) return;
   ctx.save();
@@ -494,47 +566,71 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.scale(s, s);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const shape = (fill, pts) => {
+  const path = (pts) => {
     ctx.beginPath();
     pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
     ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
   };
-  // white backing
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.moveTo(-52, -6);
-  ctx.lineTo(-22, -22);
-  ctx.lineTo(18, -20);
-  ctx.lineTo(52, -4);
-  ctx.lineTo(44, 16);
-  ctx.lineTo(12, 26);
-  ctx.lineTo(-20, 24);
-  ctx.lineTo(-46, 16);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  // cuffs with gold studs
-  shape('#3b2a22', [[-54, -10], [-36, -18], [-28, 14], [-48, 18]]);
-  shape('#3b2a22', [[54, -8], [36, -18], [30, 12], [48, 18]]);
-  ctx.fillStyle = '#f4b820';
-  for (const [sx, sy] of [[-46, -2], [-40, 6], [46, -2], [40, 6]]) {
-    ctx.beginPath();
-    ctx.arc(sx, sy, 2.4, 0, TAU);
+  const left = [[-40, -16], [-12, -24], [16, -8], [22, 8], [6, 22], [-12, 18], [-32, 12]];
+  const right = [[40, -14], [14, -22], [-8, -4], [-14, 8], [2, 16], [16, 4], [34, 12]];
+  const cuff = (pts, gx0, gx1) => {
+    path(pts);
+    const g = ctx.createLinearGradient(gx0, -16, gx1, 16);
+    g.addColorStop(0, '#2a1810');
+    g.addColorStop(0.45, '#5a3a28');
+    g.addColorStop(1, '#24140e');
+    ctx.fillStyle = g;
     ctx.fill();
-  }
-  // hands
-  shape('#f7c8b4', [[-36, -18], [-8, -22], [20, -6], [26, 10], [8, 24], [-10, 20], [-28, 14]]);
-  shape('#fbe3d6', [[36, -18], [10, -20], [-14, -4], [-18, 8], [-4, 14], [12, 2], [30, 12]]);
-  ctx.strokeStyle = '#c98a78';
-  ctx.lineWidth = 2;
-  for (const dx of [-8, 0, 8]) {
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  };
+  const hand = (pts, hi, mid, lo) => {
+    path(pts);
+    const g = ctx.createLinearGradient(-28, -22, 28, 20);
+    g.addColorStop(0, lo);
+    g.addColorStop(0.4, mid);
+    g.addColorStop(0.72, hi);
+    g.addColorStop(1, lo);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.globalAlpha *= 0.55;
+    ctx.fillStyle = '#fff1e4';
     ctx.beginPath();
-    ctx.moveTo(dx - 2, 10 + dx * 0.2);
-    ctx.lineTo(dx + 6, 20 + dx * 0.2);
+    ctx.ellipse(-4, -6, 14, 5.5, -0.5, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    path(pts);
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  };
+  cuff([[-56, -8], [-38, -18], [-30, 14], [-52, 18]], -56, -30);
+  cuff([[56, -6], [38, -18], [30, 12], [50, 18]], 30, 56);
+  ctx.fillStyle = '#f4b820';
+  ctx.strokeStyle = '#8a5a08';
+  ctx.lineWidth = 1;
+  for (const [sx, sy] of [[-48, -2], [-42, 6], [48, -1], [42, 6]]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.6, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffe9a0';
+    ctx.beginPath();
+    ctx.arc(sx - 0.6, sy - 0.7, 0.9, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#f4b820';
+  }
+  hand(left, '#ffe0d0', '#f5b898', '#d4896e');
+  hand(right, '#fff0e6', '#f8d2be', '#e0a88e');
+  ctx.strokeStyle = 'rgba(42,24,16,0.55)';
+  ctx.lineWidth = 1.4;
+  for (const dx of [-10, -2, 6]) {
+    ctx.beginPath();
+    ctx.moveTo(dx - 1, 6);
+    ctx.quadraticCurveTo(dx + 2, 12, dx + 5, 18);
     ctx.stroke();
   }
   ctx.restore();
@@ -571,6 +667,9 @@ export function drawBeams(ctx, x, y, w, h, alpha, time) {
   ctx.lineTo(x - w / 2, y - h);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(184,168,255,0.9)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x - w / 2, y - h * 0.28, w, h * 0.16);
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.beginPath();
   ctx.moveTo(x - w / 2, y - h * 0.18);
@@ -582,8 +681,9 @@ export function drawBeams(ctx, x, y, w, h, alpha, time) {
   // solid column of light up the middle of the capture volume
   const core = ctx.createLinearGradient(0, y - h, 0, y);
   core.addColorStop(0, 'rgba(255,255,255,0)');
-  core.addColorStop(0.45, 'rgba(255,255,255,0.72)');
-  core.addColorStop(1, 'rgba(230,242,255,0.22)');
+  core.addColorStop(0.4, 'rgba(255,255,255,0.85)');
+  core.addColorStop(0.72, 'rgba(60,152,255,0.55)');
+  core.addColorStop(1, 'rgba(230,242,255,0.18)');
   ctx.fillStyle = core;
   ctx.beginPath();
   ctx.moveTo(x - w * 0.08, y);
@@ -685,6 +785,70 @@ export function drawRipple(ctx, x, y, r, alpha = 1) {
   ctx.stroke();
   ctx.beginPath();
   ctx.ellipse(x, y, r * 0.55, r * 0.2, 0, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A gold coin with a crown face and a soft halo, drawn over the flying mesh. */
+export function drawGoldCoin(ctx, x, y, r, spin = 0) {
+  if (r < 2) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,232,90,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.12, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin * 0.15);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, TAU);
+  ctx.fillStyle = '#a86a14';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.84, 0, TAU);
+  const face = ctx.createRadialGradient(-r * 0.28, -r * 0.32, r * 0.08, 0, 0, r * 0.9);
+  face.addColorStop(0, '#fff6b0');
+  face.addColorStop(0.42, '#ffe14a');
+  face.addColorStop(1, '#e09416');
+  ctx.fillStyle = face;
+  ctx.fill();
+  ctx.strokeStyle = '#fff1b0';
+  ctx.lineWidth = Math.max(1.2, r * 0.08);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.72, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = '#c47a10';
+  ctx.beginPath();
+  const w = r * 0.34;
+  const h = r * 0.28;
+  ctx.moveTo(-w, h * 0.7);
+  ctx.lineTo(-w, -h * 0.15);
+  ctx.lineTo(-w * 0.5, -h * 0.45);
+  ctx.lineTo(0, -h);
+  ctx.lineTo(w * 0.5, -h * 0.45);
+  ctx.lineTo(w, -h * 0.15);
+  ctx.lineTo(w, h * 0.7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,250,220,0.85)';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.22, -r * 0.28, r * 0.16, r * 0.07, -0.6, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Thin gold outline around a flying log. A filled disc reads as a yellow balloon. */
+export function drawLogGlow(ctx, x, y, len) {
+  if (len < 4) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.4);
+  ctx.strokeStyle = 'rgba(255,232,56,0.95)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-len / 2, -len * 0.16, len, len * 0.32, 4);
   ctx.stroke();
   ctx.restore();
 }

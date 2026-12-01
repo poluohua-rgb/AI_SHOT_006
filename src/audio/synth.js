@@ -161,7 +161,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const highShelf = ctx.createBiquadFilter();
   highShelf.type = 'highshelf';
   highShelf.frequency.value = 4200;
-  highShelf.gain.value = -10;
+  highShelf.gain.value = -4;
   // Soft clipper instead of a compressor: transparent below the knee, rounds peaks off under the ceiling,
   // adds no delay and no pumping.
   const clipIn = ctx.createGain();
