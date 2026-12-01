@@ -986,13 +986,13 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- handshake and the villager turning into a helper
     if (f >= 165 && f < 204) {
-      const p = project(-5.9, 4.4, -4.6);
-      FX.drawHandshake(ctx, p.x, p.y, 2.35 * easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
+      const p = project(-5.9, 3.6, -4.6);
+      FX.drawHandshake(ctx, p.x, p.y, 1.55 * easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
     }
     if (f >= 172 && f < 188) {
-      const p = project(-6.1, 0.4, -4.2);
+      const p = project(-6.1, 0.9, -4.2);
       const u = seg(f, 172, 188);
-      FX.drawGlow(ctx, p.x, p.y, 36, (1 - u) * 0.7, '186,230,255');
+      FX.drawBeams(ctx, p.x, p.y + 20, 70, 150, (1 - u) * 0.85, t);
       for (let i = 0; i < 7; i++) {
         const a = i * 0.9 + f * 0.05;
         FX.drawSpark(ctx, p.x + Math.cos(a) * 46 * (0.4 + u), p.y + Math.sin(a) * 40 * (0.4 + u) - u * 20, 10 * (1 - u * 0.5), 1 - u, a);

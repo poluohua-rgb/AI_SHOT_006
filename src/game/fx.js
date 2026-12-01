@@ -591,78 +591,75 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.scale(s, s);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 62);
-  glow.addColorStop(0, 'rgba(255,255,255,0.95)');
-  glow.addColorStop(0.45, 'rgba(255,244,210,0.45)');
-  glow.addColorStop(1, 'rgba(255,244,210,0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.ellipse(0, 2, 58, 36, 0, 0, TAU);
-  ctx.fill();
-  const cuff = (sx) => {
-    ctx.save();
-    ctx.translate(sx, 2);
-    ctx.fillStyle = '#3a2418';
-    ctx.strokeStyle = '#1c100c';
-    ctx.lineWidth = 2;
+  const path = (pts) => {
     ctx.beginPath();
-    ctx.roundRect(-16, -13, 32, 26, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#e8b423';
-    for (const dy of [-6, 6]) {
-      ctx.beginPath();
-      ctx.arc(0, dy, 3.1, 0, TAU);
-      ctx.fill();
-    }
-    ctx.restore();
-  };
-  cuff(-46);
-  cuff(46);
-  const mitten = (dir, top) => {
-    ctx.save();
-    ctx.scale(dir, 1);
-    ctx.beginPath();
-    ctx.moveTo(-44, -6);
-    ctx.quadraticCurveTo(-18, -22, 6, -16);
-    ctx.quadraticCurveTo(18, -12, 16, 2);
-    ctx.quadraticCurveTo(14, 16, -4, 16);
-    ctx.quadraticCurveTo(-28, 16, -44, 8);
+    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
     ctx.closePath();
-    const g = ctx.createLinearGradient(-40, -16, 10, 16);
-    g.addColorStop(0, top ? '#f8d2c0' : '#e7b09a');
-    g.addColorStop(0.55, top ? '#f3b89a' : '#d89880');
-    g.addColorStop(1, '#c47d68');
+  };
+  const left = [[-40, -16], [-12, -24], [16, -8], [22, 8], [6, 22], [-12, 18], [-32, 12]];
+  const right = [[40, -14], [14, -22], [-8, -4], [-14, 8], [2, 16], [16, 4], [34, 12]];
+  const cuff = (pts, gx0, gx1) => {
+    path(pts);
+    const g = ctx.createLinearGradient(gx0, -16, gx1, 16);
+    g.addColorStop(0, '#2a1810');
+    g.addColorStop(0.45, '#5a3a28');
+    g.addColorStop(1, '#24140e');
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = '#2a1810';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.restore();
   };
-  mitten(1, false);
-  mitten(-1, true);
-  ctx.strokeStyle = '#2a1810';
-  ctx.lineWidth = 1.6;
-  ctx.fillStyle = '#f6c8b4';
-  for (const [fx, fy, rot] of [[-8, -14, -0.35], [2, -16, -0.05], [12, -13, 0.25], [20, -8, 0.55]]) {
+  const hand = (pts, hi, mid, lo) => {
+    path(pts);
+    const g = ctx.createLinearGradient(-28, -22, 28, 20);
+    g.addColorStop(0, lo);
+    g.addColorStop(0.4, mid);
+    g.addColorStop(0.72, hi);
+    g.addColorStop(1, lo);
+    ctx.fillStyle = g;
+    ctx.fill();
     ctx.save();
-    ctx.translate(fx, fy);
-    ctx.rotate(rot);
+    ctx.clip();
+    ctx.globalAlpha *= 0.55;
+    ctx.fillStyle = '#fff1e4';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 8, 3.4, 0, 0, TAU);
+    ctx.ellipse(-4, -6, 14, 5.5, -0.5, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    path(pts);
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  };
+  cuff([[-56, -8], [-38, -18], [-30, 14], [-52, 18]], -56, -30);
+  cuff([[56, -6], [38, -18], [30, 12], [50, 18]], 30, 56);
+  ctx.fillStyle = '#f4b820';
+  ctx.strokeStyle = '#8a5a08';
+  ctx.lineWidth = 1;
+  for (const [sx, sy] of [[-48, -2], [-42, 6], [48, -1], [42, 6]]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.6, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
+    ctx.fillStyle = '#ffe9a0';
+    ctx.beginPath();
+    ctx.arc(sx - 0.6, sy - 0.7, 0.9, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#f4b820';
   }
-  ctx.beginPath();
-  ctx.ellipse(-6, -4, 7, 5, -0.6, 0, TAU);
-  ctx.fillStyle = '#f8d0bc';
-  ctx.fill();
-  ctx.stroke();
+  hand(left, '#ffe0d0', '#f5b898', '#d4896e');
+  hand(right, '#fff0e6', '#f8d2be', '#e0a88e');
+  ctx.strokeStyle = 'rgba(42,24,16,0.55)';
+  ctx.lineWidth = 1.4;
+  for (const dx of [-10, -2, 6]) {
+    ctx.beginPath();
+    ctx.moveTo(dx - 1, 6);
+    ctx.quadraticCurveTo(dx + 2, 12, dx + 5, 18);
+    ctx.stroke();
+  }
   ctx.restore();
 }
-
 
 /** Red danger vignette around the screen edge. */
 export function drawVignette(ctx, alpha) {
