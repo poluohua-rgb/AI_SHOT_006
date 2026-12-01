@@ -40,6 +40,21 @@ function mottleTexture() {
   return t;
 }
 
+/** Far sand turns darker and bluer (ref top-of-frame sand vs ours: about -20, -15, +15). Tint is linear-space, keyed on depth / look-at distance. */
+const hazeUniforms = { uDist: { value: 30 }, uHaze: { value: new THREE.Vector3(0.81, 0.81, 1.33) }, uHazeRange: { value: new THREE.Vector2(0.98, 1.18) }, uHazeK: { value: 1 } };
+function addDepthHaze(material) {
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, hazeUniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vSandDepth;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvSandDepth = -mvPosition.z;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vSandDepth;\nuniform float uDist;\nuniform vec3 uHaze;\nuniform vec2 uHazeRange;\nuniform float uHazeK;')
+      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(1.0), uHaze, uHazeK * smoothstep(uHazeRange.x, uHazeRange.y, vSandDepth / uDist));\n#include <opaque_fragment>');
+  };
+  return material;
+}
+
 export function createSand() {
   const group = new THREE.Group();
   const mottle = mottleTexture();
@@ -47,14 +62,17 @@ export function createSand() {
     const shape = new THREE.Shape(region.poly.map(([x, z]) => new THREE.Vector2(x, -z)));
     const geo = new THREE.ShapeGeometry(shape);
     geo.rotateX(-Math.PI / 2);
-    const base = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SAND_COLOR, map: mottle, transparent: true }));
+    const base = new THREE.Mesh(geo, addDepthHaze(new THREE.MeshBasicMaterial({ color: SAND_COLOR, map: mottle, transparent: true })));
     base.position.y = 0.02 + i * 0.0012;
     base.renderOrder = 1;
     group.add(base);
     return { region, base };
   });
 
-  function update(f) {
+  function update(f, dist) {
+    if (dist) hazeUniforms.uDist.value = dist;
+    // the far sand already matches the reference in the f=900-1150 shots
+    hazeUniforms.uHazeK.value = 1 - clamp((f - 880) / 20, 0, 1) + clamp((f - 1150) / 20, 0, 1);
     for (const it of items) {
       const a = it.region.on < 0 ? 1 : clamp((f - it.region.on) / 5, 0, 1);
       it.base.visible = a > 0;
