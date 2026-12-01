@@ -54,6 +54,19 @@ function masonryTexture(seed) {
           x += bw;
         }
       }
+      // vertical weathering streaks running down the stone, the ref's main grain on pilasters and recesses
+      for (let i = 0; i < 46; i++) {
+        const sx = rng() * w;
+        const sy = rng() * h;
+        const len = 40 + rng() * 170;
+        const sw = 1.5 + rng() * 4.5;
+        const st = g.createLinearGradient(0, sy, 0, sy + len);
+        const a = 0.05 + rng() * 0.1;
+        st.addColorStop(0, `rgba(70,52,56,${a})`);
+        st.addColorStop(1, 'rgba(70,52,56,0)');
+        g.fillStyle = st;
+        for (const oy of [0, -h]) g.fillRect(sx, sy + oy, sw, len);
+      }
     },
     { repeat: true }
   );
