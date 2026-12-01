@@ -93,6 +93,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 const LATE = new THREE.Vector3(1.27, 0.94, 1.0);
 const NEAR = new THREE.Vector3(1.21, 0.94, 0.89);
 const FAR = new THREE.Vector3(0.92, 1.13, 1.06);
+const RING = new THREE.Vector3(1.16, 0.93, 0.91);
 const NEAR_LOBE = new THREE.Vector3(0.96, 0.92, 0.97);
 const OPEN_NEAR = new THREE.Vector3(0.86, 1.0, 0.97);
 const OPEN_FAR = new THREE.Vector3(1.35, 1.25, 1.08);
@@ -142,7 +143,7 @@ export function createWater() {
       // linear-space tint per stretch of the clip: brighter and warmer at the opening, sandier and less green from the second lobe on
       const tint = material.uniforms.uTint.value;
       if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
-      else tint.set(1, 1, 1).lerp(LATE, ramp(470, 540));
+      else tint.set(1, 1, 1).lerp(RING, ramp(293, 297) * (1 - 0.4 * ramp(312, 330)) * (1 - ramp(356, 362))).lerp(LATE, ramp(470, 540));
       const u = material.uniforms;
       if (f < 70) {
         // opening shots: the far water is lighter turquoise, the near water a touch less red
