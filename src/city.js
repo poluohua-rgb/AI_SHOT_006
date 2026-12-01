@@ -701,8 +701,8 @@ export function createCity() {
 
     // ground
     const farK = smooth(seg(f, 1386, 1393));
-    const water = mix3(mix3([82, 178, 233], [84, 160, 206], farK), [18, 64, 160], night);
-    const waterHi = mix3(mix3([132, 206, 244], [112, 180, 220], farK), [40, 84, 176], night);
+    const water = mix3(mix3([82, 178, 233], [84, 160, 206], farK), [30, 66, 146], night);
+    const waterHi = mix3(mix3([132, 206, 244], [112, 180, 220], farK), [62, 92, 172], night);
     albedo(gu.uWater.value, water, lup);
     albedo(gu.uWaterHi.value, waterHi, lup);
     const sand = mix3([220, 160, 112], [226, 170, 124], farK);
@@ -716,6 +716,7 @@ export function createCity() {
     scene.background.copy(gu.uWater.value).multiply(lup);
     gu.uTime.value = (f - 1383) / FPS;
     gu.uStreak.value = lerp(0.4, 0.25, farK);
+    gu.uMottle.value = 0.9 * night;
     const wallUp = seg(f, 1396.8, 1398.2);
     gu.uSoft.value = kf(f, [
       [1383.4, 0.0, 'linear'],

@@ -25,6 +25,7 @@ uniform float uSoft;
 uniform float uRimW;
 uniform float uWobble;
 uniform float uStreak;
+uniform float uMottle;
 uniform vec2 uRoadC;
 uniform vec2 uRoadR;
 uniform float uRoadW;
@@ -80,6 +81,9 @@ vec3 cityGround(vec2 p) {
   float streak = smoothstep(0.62, 0.8, n1 * 0.65 + n2 * 0.35 + 0.06);
   vec3 water = mix(uWater, uWaterHi, streak * uStreak);
   water = mix(water, uWaterHi, (1.0 - smoothstep(0.0, 1.4, d)) * 0.3);
+  // broad dusk swells: large soft light and dark patches
+  float sw = vnoise(p * 0.09 + vec2(uTime * 0.02, 3.0)) * 0.6 + vnoise(p * 0.23 - 5.0) * 0.4;
+  water *= 1.0 + uMottle * (sw - 0.5);
 
   vec3 sand = uSand * (0.965 + 0.07 * vnoise(p * 0.55 + 3.0));
   sand = mix(sand, uSandRim, smoothstep(-uRimW, 0.0, d) * 0.6);
@@ -147,6 +151,7 @@ export function createGround({ lobes, discs, corridor, corridorW, skirts, spokes
     uRimW: { value: 0.9 },
     uWobble: { value: 0 },
     uStreak: { value: 0.3 },
+    uMottle: { value: 0 },
     uRoadC: { value: new THREE.Vector2(...roadC) },
     uRoadR: { value: new THREE.Vector2(...roadR) },
     uRoadW: { value: 0.68 },
