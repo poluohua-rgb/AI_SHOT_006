@@ -512,6 +512,28 @@ export function buildCastle() {
   piece(flag, [[1511, 0], [1512, null], [1514, 3.1], [1515, 0.28], [1516, -0.74], [1517, -0.23], [1518, 0]]);
 
   /* ---- cone roofs ---- */
+  // shingle planks round each tier: lit left edge, shaded right edge, dark seams, darker under the tier above
+  const shingles = canvasTexture(256, 64, (g, w, h) => {
+    const n = 12;
+    const pw = w / n;
+    g.fillStyle = '#2a3250';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) {
+      const gr = g.createLinearGradient(i * pw, 0, (i + 1) * pw, 0);
+      gr.addColorStop(0, '#ffffff');
+      gr.addColorStop(0.45, '#dfe4f0');
+      gr.addColorStop(1, '#a4acc4');
+      g.fillStyle = gr;
+      g.fillRect(i * pw + 1.5, 0, pw - 3, h);
+    }
+    const sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(20,24,60,0.45)');
+    sh.addColorStop(0.35, 'rgba(20,24,60,0)');
+    sh.addColorStop(0.85, 'rgba(255,255,255,0)');
+    sh.addColorStop(1, 'rgba(255,255,255,0.35)');
+    g.fillStyle = sh;
+    g.fillRect(0, 0, w, h);
+  }, { repeat: true });
   const coneRoof = (x, y, z, R, H, spike, lands, tipLand) => {
     const n = 4;
     for (let k = 0; k < n; k++) {
@@ -519,7 +541,7 @@ export function buildCastle() {
       const rt = k === n - 1 ? 0.03 : rb * 0.6;
       const h = (H / n) * (k === n - 1 ? 1.25 : 1.35);
       const g = new THREE.Group();
-      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#3a68d8' : '#4474e0', flatShading: true })));
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#6c98ee' : '#78a2f2', map: shingles, flatShading: true })));
       body.position.y = h / 2;
       // pale drip edge on every tier, so the cone reads as stacked shingle bands
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.09, 0.08, 9, 1), M.blueLight);
