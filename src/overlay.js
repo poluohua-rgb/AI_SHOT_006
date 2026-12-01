@@ -1,5 +1,6 @@
 import { FPS, W, clamp, invLerp, lerp } from './core/util.js';
 import { CUT_END } from './timeline.js';
+import { drawLogoBadge } from './core/logo-art.js';
 
 // Counter values keyed by reference frame: [frame, value]; linear between keys.
 const COIN_KEYS = [
@@ -130,50 +131,6 @@ function drawCounter(ctx, y, value, kind, alpha) {
   ctx.restore();
 }
 
-function drawLogo(ctx) {
-  const text = '奔奔王国';
-  const cx = 1147;
-  const cy = 58;
-  ctx.save();
-  ctx.font = '900 49px "Noto Sans SC", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.translate(cx, cy);
-  ctx.scale(1.02, 1);
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = '#5b2a12';
-  ctx.strokeText(text, 0, 4);
-  ctx.lineWidth = 9;
-  ctx.strokeStyle = '#8a4a16';
-  ctx.strokeText(text, 0, 1);
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#e8961f';
-  ctx.strokeText(text, 0, 2);
-  const g = ctx.createLinearGradient(0, -26, 0, 24);
-  g.addColorStop(0, '#fff7d0');
-  g.addColorStop(0.42, '#ffe487');
-  g.addColorStop(0.5, '#ffc53a');
-  g.addColorStop(1, '#f39a1c');
-  ctx.fillStyle = g;
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = g;
-  ctx.strokeText(text, 0, 0);
-  ctx.fillText(text, 0, 0);
-  // little ears on the last glyph
-  ctx.fillStyle = '#ffe487';
-  ctx.strokeStyle = '#5b2a12';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(89, -24);
-  ctx.lineTo(94, -36);
-  ctx.lineTo(100, -25);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawLegal(ctx) {
   ctx.save();
   ctx.font = '700 19px "Noto Sans SC", sans-serif';
@@ -192,7 +149,7 @@ function drawLegal(ctx) {
 export function drawGlobalOverlay(ctx, t) {
   const f = t * FPS;
   if (t < CUT_END) {
-    drawLogo(ctx);
+    drawLogoBadge(ctx);
     if (f >= COIN_IN) drawCounter(ctx, 62, coinCount(t), 'coin', clamp(invLerp(COIN_IN, COIN_IN + 4, f), 0, 1));
     if (f >= WOOD_IN) drawCounter(ctx, 147, woodCount(t), 'wood', clamp(invLerp(WOOD_IN, WOOD_IN + 5, f), 0, 1));
   }
