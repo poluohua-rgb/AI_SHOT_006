@@ -153,6 +153,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   }
 
   const master = ctx.createGain();
+  // About +0.7 dB: the whole mix sat that far under the reference.
+  master.gain.value = 1.09;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
@@ -160,8 +162,23 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   lowShelf.gain.value = 3;
   const highShelf = ctx.createBiquadFilter();
   highShelf.type = 'highshelf';
-  highShelf.frequency.value = 4200;
-  highShelf.gain.value = -4;
+  highShelf.frequency.value = 3800;
+  const body = ctx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = 420;
+  body.Q.value = 0.7;
+  // The opening is about 10 dB too bright above 6 kHz; dusk is about 6 dB too dark,
+  // and 48-51 s is missing its low-mid bed. One static shelf cannot do all three.
+  const glide = (param, keys) => {
+    let v = keys[0][1];
+    for (const [t, val] of keys) if (t <= from) v = val;
+    param.setValueAtTime(v, T(Math.max(from, 0)));
+    for (const [t, val] of keys) {
+      if (t > from) param.linearRampToValueAtTime(val, Math.max(T(t), T(Math.max(from, 0)) + 0.002));
+    }
+  };
+  glide(highShelf.gain, [[0, -9], [3.4, -9], [6.5, -4], [42, -4], [45, 0], [47.5, 1], [53.5, -2]]);
+  glide(body.gain, [[0, 0], [44, 0], [45.5, 5], [48, 9], [50.4, 9], [50.9, 2], [51.7, 1], [53.5, 0]]);
   // Soft clipper instead of a compressor: transparent below the knee, rounds peaks off under the ceiling,
   // adds no delay and no pumping.
   const clipIn = ctx.createGain();
@@ -171,30 +188,35 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   clipper.oversample = '4x';
   clipIn.connect(clipper);
   const makeup = ctx.createGain();
-  master.connect(lowShelf).connect(highShelf);
+  master.connect(lowShelf).connect(highShelf).connect(body);
   if (dynamics) {
-    highShelf.connect(clipIn);
+    body.connect(clipIn);
     clipper.connect(makeup);
   } else {
-    highShelf.connect(makeup);
+    body.connect(makeup);
   }
-  // Haas widen so the mix is no longer near-mono, then roll off the harsh air above 11 kHz.
+  // Haas on both sides. The mix measured side/mid 0.186 against the reference 0.274.
   const wide = ctx.createChannelMerger(2);
   const dryL = ctx.createGain();
-  dryL.gain.value = 0.88;
+  dryL.gain.value = 0.76;
   const dryR = ctx.createGain();
-  dryR.gain.value = 0.7;
-  const del = ctx.createDelay(0.05);
-  del.delayTime.value = 0.014;
-  const side = ctx.createGain();
-  side.gain.value = 0.24;
+  dryR.gain.value = 0.76;
+  const delR = ctx.createDelay(0.05);
+  delR.delayTime.value = 0.013;
+  const delL = ctx.createDelay(0.05);
+  delL.delayTime.value = 0.019;
+  const sideR = ctx.createGain();
+  sideR.gain.value = 0.32;
+  const sideL = ctx.createGain();
+  sideL.gain.value = 0.24;
   makeup.connect(dryL).connect(wide, 0, 0);
   makeup.connect(dryR).connect(wide, 0, 1);
-  makeup.connect(del).connect(side).connect(wide, 0, 1);
+  makeup.connect(delR).connect(sideR).connect(wide, 0, 1);
+  makeup.connect(delL).connect(sideL).connect(wide, 0, 0);
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
-  air.frequency.value = 11000;
   air.Q.value = 0.7;
+  glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [45, 14500], [48.5, 12000], [53.5, 11000]]);
   wide.connect(air).connect(out);
 
   const reverb = ctx.createConvolver();

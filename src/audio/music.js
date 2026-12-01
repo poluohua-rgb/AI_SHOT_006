@@ -114,4 +114,12 @@ export function scheduleMusic(k) {
     k.reed(beatTime(b), { f: note, dur: len * BEAT * (len >= 1 ? 0.96 : 0.9), gain: 0.085 * L, pan: -0.15 });
   }
   k.reed(beatTime(82), { f: 'E5', dur: BEAT, gain: 0.05 * L, pan: 0.2 });
+  // The tune stops near 47.1 s. The reference keeps a quiet low-mid bed through the
+  // breath before the title line (48-51 s was about 10 dB down, and 50.9-51.3 s about 7 dB).
+  for (const [f, g] of [[165, 0.016], [220, 0.012], [330, 0.008]]) {
+    k.tone(47.35, { f, dur: 3.15, gain: g, type: 'sine', bus: 'music', a: 0.35, hold: 1.8, curve: 2.2, pan: f < 200 ? -0.2 : 0.25 });
+  }
+  k.noise(47.35, { dur: 3.1, gain: 0.006, type: 'bandpass', f: 480, q: 0.6, a: 0.4, hold: 1.7, curve: 2.2, bus: 'music' });
+  // The breath just before the title is still a few dB under the reference, which is quiet but not empty.
+  k.noise(50.55, { dur: 0.8, gain: 0.0035, type: 'bandpass', f: 420, q: 0.5, a: 0.08, hold: 0.45, curve: 2.4, bus: 'music' });
 }

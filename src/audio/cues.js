@@ -65,12 +65,9 @@ export const CUES = [
   [15.15, 'collect', { dur: 0.63, g: 1.1 }],
   ...range(5, (i) => [15.34 + i * 0.08, 'coin', { g: 0.45, f: 2100 + i * 160 }]),
 
-  // --- 15.85-17.5 s: "!!", two swimmers shout for help (two-syllable yelps) ---
+  // --- 15.85-17.5 s: "!!". The two swimmers' shouts are generated clips (voices.js),
+  // matched to the reference contour. Recognition did not agree on words, so they stay wordless.
   [15.85, 'alert2', { g: 0.5 }],
-  v(15.9, 0.14, [[0, 302], [0.05, 328], [0.1, 290], [0.14, 230]], ['i', 'o'], 2.0),
-  v(16.14, 0.34, [[0, 322], [0.04, 370], [0.08, 582], [0.28, 574], [0.34, 560]], ['i', 'e'], 1.2, { pan: -0.3 }),
-  v(16.5, 0.14, [[0, 512], [0.06, 526], [0.14, 380]], 'a', 1.6, { pan: -0.3 }),
-  v(16.83, 0.64, [[0, 490], [0.12, 445], [0.22, 426], [0.3, 500], [0.34, 530], [0.45, 530], [0.55, 470], [0.64, 480]], ['e', 'a'], 1.25, { pan: 0.3 }),
 
   // --- 18.5 / 19.03 s: tree chopped; 19.79 s wood counter spins down; 20.42 s bundle built; fence dragged ---
   [18.5, 'chop', { g: 0.8 }],
