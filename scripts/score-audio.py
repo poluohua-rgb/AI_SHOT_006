@@ -503,8 +503,92 @@ def music_metrics(ref, cand):
     }
 
 
+def _hz_mel(f):
+    return 2595.0 * np.log10(1.0 + f / 700.0)
+
+
+def _mel_hz(m):
+    return 700.0 * (10 ** (m / 2595.0) - 1.0)
+
+
+def _mel_bank(n_fft=2048, n_mels=32, fmin=80.0, fmax=8000.0):
+    n_freq = n_fft // 2 + 1
+    edges = _mel_hz(np.linspace(_hz_mel(fmin), _hz_mel(fmax), n_mels + 2))
+    bins = np.floor((n_fft + 1) * edges / SR).astype(int)
+    fb = np.zeros((n_mels, n_freq))
+    for i in range(n_mels):
+        left, center, right = int(bins[i]), int(bins[i + 1]), int(bins[i + 2])
+        if center <= left:
+            center = left + 1
+        if right <= center:
+            right = center + 1
+        for j in range(left, min(center, n_freq)):
+            fb[i, j] = (j - left) / (center - left)
+        for j in range(center, min(right, n_freq)):
+            fb[i, j] = (right - j) / (right - center)
+    return fb
+
+
+_MEL = _mel_bank()
+_MEL_WIN = np.hanning(2048)
+_MFCC_BASIS = np.cos(np.pi * np.arange(13)[:, None] * (np.arange(32)[None, :] + 0.5) / 32)
+
+
+def _logmel(mono):
+    n_fft = 2048
+    hop = 512
+    frames = []
+    for i in range(0, len(mono) - n_fft, hop):
+        spec = np.abs(np.fft.rfft(mono[i : i + n_fft] * _MEL_WIN)) ** 2
+        frames.append(np.log(_MEL @ spec + 1e-10))
+    return np.asarray(frames) if frames else np.zeros((1, 32))
+
+
+def _timbre(ref, cand):
+    """Log-mel frame cosine (higher is closer) and mean-MFCC distance (lower is closer)."""
+    lr = _logmel(ref)
+    lc = _logmel(cand)
+    n = min(len(lr), len(lc))
+    lr, lc = lr[:n], lc[:n]
+    dots = np.sum(lr * lc, axis=1)
+    nr = np.linalg.norm(lr, axis=1) + 1e-12
+    nc = np.linalg.norm(lc, axis=1) + 1e-12
+    mel = float(np.mean(dots / (nr * nc)))
+    mr = (_MFCC_BASIS @ lr.T).mean(1)
+    mc = (_MFCC_BASIS @ lc.T).mean(1)
+    return mel, float(np.linalg.norm(mr - mc))
+
+
+_BANDS = (("sub", 20, 80), ("bass", 80, 250), ("low", 250, 800), ("mid", 800, 2500), ("hi", 2500, 6000), ("air", 6000, 16000))
+
+
+def _band_env(ref, cand):
+    """Pearson correlation of the 30 ms envelope in each band."""
+    n = min(len(ref), len(cand))
+    ref, cand = ref[:n], cand[:n]
+    spec_r = np.fft.rfft(ref)
+    spec_c = np.fft.rfft(cand)
+    freqs = np.fft.rfftfreq(n, 1 / SR)
+    w = int(0.03 * SR)
+    hop = w // 2
+    out = {}
+    for name, lo, hi in _BANDS:
+        keep = (freqs >= lo) & (freqs < hi)
+        def env(spec):
+            y = np.fft.irfft(np.where(keep, spec, 0), n)
+            return np.array([np.sqrt(np.mean(y[i : i + w] ** 2)) for i in range(0, n - w, hop)])
+        a, b = env(spec_r), env(spec_c)
+        m = min(len(a), len(b))
+        a, b = a[:m], b[:m]
+        if a.std() < 1e-9 or b.std() < 1e-9:
+            out[name] = 0.0
+        else:
+            out[name] = round(float(np.corrcoef(a, b)[0, 1]), 3)
+    return out
+
+
 def _sections(ref, cand):
-    """Per-scene chroma and crest. Scenes follow the picture: opening, gameplay, city, dusk, end card."""
+    """Per-scene chroma, crest and timbre. Scenes follow the picture: opening, gameplay, city, dusk, end card."""
     spans = [("opening", 0.0, 9.0), ("gameplay", 9.0, 42.0), ("city", 42.0, 45.0), ("dusk", 45.0, 48.0), ("endcard", 48.0, 53.5)]
     whole_r = 0.5 * (ref[:, 0] + ref[:, 1])
     whole_c = 0.5 * (cand[:, 0] + cand[:, 1])
@@ -526,6 +610,7 @@ def _sections(ref, cand):
             if i1 > i0 + 1:
                 bars.append(_cos(cr[i0:i1].sum(0), ck[i0:i1].sum(0)))
             t += period
+        mel, mfcc = _timbre(rr, cc)
         out.append({
             "name": name,
             "chroma_frame": round(frame, 3) if frame is not None else None,
@@ -533,6 +618,9 @@ def _sections(ref, cand):
             "chroma_bar_mean": round(float(np.mean(bars)), 3) if bars else None,
             "crest_ref": round(envelope_crest(whole_r, a, b), 3),
             "crest_cand": round(envelope_crest(whole_c, a, b), 3),
+            "mel": round(mel, 3),
+            "mfcc": round(mfcc, 2),
+            "band_env": _band_env(rr, cc),
         })
     return out
 
@@ -626,8 +714,10 @@ def print_report(score, probes, outs, onset_match, worse):
               f"pcs ref {' '.join(msc['pcs_ref'])}   cand {' '.join(msc['pcs_cand'])}")
         print(f"  envelope crest 0-9 s  ref {msc['crest_ref']:.2f}   cand {msc['crest_cand']:.2f}")
         for s in msc.get("sections") or []:
+            env = " ".join(f"{k} {v:+.2f}" for k, v in s["band_env"].items())
             print(f"  {s['name']:9} frame {s['chroma_frame']}  bar-min {s['chroma_bar_min']}  "
-                  f"crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
+                  f"bar-mean {s['chroma_bar_mean']}  crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
+            print(f"             mel {s['mel']:.3f}  mfcc {s['mfcc']:.2f}  env {env}")
     if worse is not None:
         print(f"\ngate: {len(worse)} windows worse")
         for row in worse[:40]:
