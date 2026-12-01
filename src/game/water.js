@@ -138,7 +138,7 @@ export function createWater() {
       const tint = material.uniforms.uTint.value;
       if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
       else tint.set(1, 1, 1).lerp(LATE, ramp(470, 540));
-      material.uniforms.uGradK.value = ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352);
+      material.uniforms.uGradK.value = ramp(90, 100) * (1 - ramp(885, 900)) + ramp(1345, 1352) + 0.6 * ramp(262, 275) * (1 - ramp(622, 635));
     },
   };
 }
