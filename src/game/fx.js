@@ -121,12 +121,14 @@ function drawFace(ctx, kind, r, time) {
       ctx.fillStyle = '#4aa8ff';
       ctx.fillRect(s * ex - r * 0.12, ey + r * 0.06, r * 0.24, r * 0.95);
     }
-    ctx.fillStyle = BROWN;
+    ctx.fillStyle = '#3a2218';
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.45, r * 0.27, r * 0.3, 0, 0, TAU);
+    ctx.ellipse(0, r * 0.38, r * 0.32, r * 0.42, 0, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-r * 0.2, r * 0.2, r * 0.4, r * 0.1);
+    ctx.fillStyle = '#ff8b9a';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.46, r * 0.16, r * 0.2, 0, 0, TAU);
+    ctx.fill();
   } else if (kind === 'relief') {
     for (const s of [-1, 1]) {
       ctx.fillStyle = 'rgba(255,120,90,0.55)';
@@ -174,6 +176,20 @@ function drawFace(ctx, kind, r, time) {
     ctx.beginPath();
     ctx.arc(0, r * 0.72, r * 0.34, Math.PI * 1.22, Math.PI * 1.78);
     ctx.stroke();
+  } else if (kind === 'shock') {
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(s * ex, ey, r * 0.2, r * 0.24, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = BROWN;
+      circle(ctx, s * ex, ey + r * 0.02, r * 0.1);
+      ctx.fill();
+    }
+    ctx.fillStyle = BROWN;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.42, r * 0.22, r * 0.28, 0, 0, TAU);
+    ctx.fill();
   } else if (kind === 'scream') {
     for (const s of [-1, 1]) {
       ctx.fillStyle = '#ffffff';
@@ -271,7 +287,7 @@ export function drawRays(ctx, x, y, s = 1, alpha = 1) {
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
-  ctx.scale(s, s);
+  ctx.scale(s, s * 1.6);
   ctx.fillStyle = '#ffe81a';
   ctx.strokeStyle = '#2b1b0c';
   ctx.lineWidth = 3;
@@ -483,7 +499,7 @@ export function drawFloater(ctx, x, y, text, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.font = '700 15px "Lilita One", "Noto Sans SC", sans-serif';
+  ctx.font = '700 26px "Lilita One", "Noto Sans SC", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -575,89 +591,78 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.scale(s, s);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const path = (pts) => {
-    ctx.beginPath();
-    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    ctx.closePath();
-  };
-  const left = [[-40, -16], [-12, -24], [16, -8], [22, 8], [6, 22], [-12, 18], [-32, 12]];
-  const right = [[40, -14], [14, -22], [-8, -4], [-14, 8], [2, 16], [16, 4], [34, 12]];
-  const cuff = (pts, gx0, gx1) => {
-    path(pts);
-    const g = ctx.createLinearGradient(gx0, -16, gx1, 16);
-    g.addColorStop(0, '#2a1810');
-    g.addColorStop(0.45, '#5a3a28');
-    g.addColorStop(1, '#24140e');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = '#2a1810';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  };
-  const hand = (pts, hi, mid, lo) => {
-    path(pts);
-    const g = ctx.createLinearGradient(-28, -22, 28, 20);
-    g.addColorStop(0, lo);
-    g.addColorStop(0.4, mid);
-    g.addColorStop(0.72, hi);
-    g.addColorStop(1, lo);
-    ctx.fillStyle = g;
-    ctx.fill();
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 62);
+  glow.addColorStop(0, 'rgba(255,255,255,0.95)');
+  glow.addColorStop(0.45, 'rgba(255,244,210,0.45)');
+  glow.addColorStop(1, 'rgba(255,244,210,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 58, 36, 0, 0, TAU);
+  ctx.fill();
+  const cuff = (sx) => {
     ctx.save();
-    ctx.clip();
-    ctx.globalAlpha *= 0.55;
-    ctx.fillStyle = '#fff1e4';
+    ctx.translate(sx, 2);
+    ctx.fillStyle = '#3a2418';
+    ctx.strokeStyle = '#1c100c';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(-4, -6, 14, 5.5, -0.5, 0, TAU);
+    ctx.roundRect(-16, -13, 32, 26, 5);
     ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e8b423';
+    for (const dy of [-6, 6]) {
+      ctx.beginPath();
+      ctx.arc(0, dy, 3.1, 0, TAU);
+      ctx.fill();
+    }
     ctx.restore();
-    path(pts);
-    ctx.strokeStyle = '#2a1810';
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
   };
-  cuff([[-56, -8], [-38, -18], [-30, 14], [-52, 18]], -56, -30);
-  cuff([[56, -6], [38, -18], [30, 12], [50, 18]], 30, 56);
-  ctx.fillStyle = '#f4b820';
-  ctx.strokeStyle = '#8a5a08';
-  ctx.lineWidth = 1;
-  for (const [sx, sy] of [[-48, -2], [-42, 6], [48, -1], [42, 6]]) {
+  cuff(-46);
+  cuff(46);
+  const mitten = (dir, top) => {
+    ctx.save();
+    ctx.scale(dir, 1);
     ctx.beginPath();
-    ctx.arc(sx, sy, 2.6, 0, TAU);
+    ctx.moveTo(-44, -6);
+    ctx.quadraticCurveTo(-18, -22, 6, -16);
+    ctx.quadraticCurveTo(18, -12, 16, 2);
+    ctx.quadraticCurveTo(14, 16, -4, 16);
+    ctx.quadraticCurveTo(-28, 16, -44, 8);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(-40, -16, 10, 16);
+    g.addColorStop(0, top ? '#f8d2c0' : '#e7b09a');
+    g.addColorStop(0.55, top ? '#f3b89a' : '#d89880');
+    g.addColorStop(1, '#c47d68');
+    ctx.fillStyle = g;
     ctx.fill();
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 2.4;
     ctx.stroke();
-    ctx.fillStyle = '#ffe9a0';
-    ctx.beginPath();
-    ctx.arc(sx - 0.6, sy - 0.7, 0.9, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#f4b820';
-  }
-  hand(left, '#ffe0d0', '#f5b898', '#d4896e');
-  hand(right, '#fff0e6', '#f8d2be', '#e0a88e');
-  // Four fingers across the grip, so the shape reads as two hands rather than two polygons.
-  ctx.fillStyle = '#f3c2ae';
+    ctx.restore();
+  };
+  mitten(1, false);
+  mitten(-1, true);
   ctx.strokeStyle = '#2a1810';
-  ctx.lineWidth = 1.3;
-  for (const [fx, fy, rot] of [[-6, -2, -0.5], [2, 2, -0.2], [10, 4, 0.15], [16, 1, 0.4], [-18, 6, 0.6], [-8, 10, 0.3], [4, 12, 0.05]]) {
+  ctx.lineWidth = 1.6;
+  ctx.fillStyle = '#f6c8b4';
+  for (const [fx, fy, rot] of [[-8, -14, -0.35], [2, -16, -0.05], [12, -13, 0.25], [20, -8, 0.55]]) {
     ctx.save();
     ctx.translate(fx, fy);
     ctx.rotate(rot);
     ctx.beginPath();
-    ctx.ellipse(0, 0, 7, 3.2, 0, 0, TAU);
+    ctx.ellipse(0, 0, 8, 3.4, 0, 0, TAU);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
-  ctx.strokeStyle = 'rgba(42,24,16,0.55)';
-  ctx.lineWidth = 1.4;
-  for (const dx of [-10, -2, 6]) {
-    ctx.beginPath();
-    ctx.moveTo(dx - 1, 6);
-    ctx.quadraticCurveTo(dx + 2, 12, dx + 5, 18);
-    ctx.stroke();
-  }
+  ctx.beginPath();
+  ctx.ellipse(-6, -4, 7, 5, -0.6, 0, TAU);
+  ctx.fillStyle = '#f8d0bc';
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
+
 
 /** Red danger vignette around the screen edge. */
 export function drawVignette(ctx, alpha) {
@@ -678,9 +683,13 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.strokeStyle = 'rgba(168,140,255,0.95)';
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.ellipse(x, y + 6, w * 0.52, Math.max(14, h * 0.09), 0, 0, Math.PI * 2);
+  ctx.moveTo(x - w * 0.55, y - h * 0.02);
+  ctx.lineTo(x + w * 0.15, y - h * 0.1);
+  ctx.lineTo(x + w * 0.55, y + h * 0.06);
+  ctx.lineTo(x - w * 0.1, y + h * 0.12);
+  ctx.closePath();
   ctx.stroke();
   ctx.strokeStyle = 'rgba(184,168,255,0.55)';
   ctx.lineWidth = 4;
@@ -691,7 +700,7 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
     const a = (i / n) * Math.PI * 2 + 0.15;
     const px = x + Math.cos(a) * w * 0.48;
     const py = y + Math.sin(a) * h * 0.07;
-    const ww = 9 + (i % 3) * 3;
+    const ww = 6 + (i % 5) * 4;
     const g = ctx.createLinearGradient(px, py - h, px, py);
     g.addColorStop(0, 'rgba(230,250,255,0)');
     g.addColorStop(0.12, 'rgba(255,255,255,0.98)');

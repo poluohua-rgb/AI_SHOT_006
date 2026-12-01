@@ -432,7 +432,7 @@ export function createStory({ scene, camera, fence }) {
   const BURST = Array.from({ length: BURST_N }, (_, i) => {
     const a = (i / BURST_N) * Math.PI * 2 * 2.6 + hash(i, 61) * 0.9;
     const r = 0.55 + Math.sqrt((i + 0.5) / BURST_N) * 3.5;
-    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.85, h: 1.8 + hash(i, 63) * 2.8, land: 428 + hash(i, 64) * 7, go: 452 + i * 0.22, spin: hash(i, 65) * 6 };
+    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.85, h: 1.4 + hash(i, 63) * 1.6, land: 444 + hash(i, 64) * 8, go: 458 + (i % 6) * 0.4, spin: hash(i, 65) * 6 };
   });
 
   // ------------------------------------------------------------------------------------ update
@@ -450,11 +450,11 @@ export function createStory({ scene, camera, fence }) {
       towerPad.userData.set({ cost: Math.round(lin1(f, [[324, 20], [330, 14], [338, 0]])), progress: lin1(f, [[324, 0], [339, 1]]) });
       towerPad.scale.setScalar(0.95 * easeOutBack(seg(f, 303, 308)));
     }
-    // Complete, with the archer, by f=346. Growing through f=352 left a stump at the reveal.
-    tower.visible = f >= 341;
+    // The reference tower is still rising at f=346 and the archer is on the sand until f=350.
+    tower.visible = f >= 345;
     if (tower.visible) {
-      const k = easeOutBack(seg(f, 341, 346), 1.6);
-      tower.scale.set(TS * (0.7 + 0.3 * k), TS * k, TS * (0.7 + 0.3 * k));
+      const k = easeOutBack(seg(f, 345, 351), 1.4);
+      tower.scale.set(TS * (0.55 + 0.45 * k), TS * k, TS * (0.55 + 0.45 * k));
     }
 
     woodPad.visible = f >= 686;
@@ -558,7 +558,7 @@ export function createStory({ scene, camera, fence }) {
       villager0.userData.pose(f < 146 ? 'swim' : 'tread', t);
     }
     if (!helper.visible) return;
-    if (f < 340) {
+    if (f < 350) {
       const p = helperPos(f);
       let yaw = headingOf(helperPos, (ff) => (ff < 297 ? hub1At(Math.min(ff, 296)).pos : ff < 346 ? POS.towerPad : POS.tower), f, 3);
       if (f >= 318 && f < 362) yaw = yawTo(-1.4 - p[0], -11.4 - p[1]);
@@ -571,8 +571,8 @@ export function createStory({ scene, camera, fence }) {
     } else {
       const deck = tower.userData.archerPos;
       const top = [POS.tower[0] + deck.x * TS, deck.y * TS, POS.tower[1] + deck.z * TS];
-      const u = smooth(seg(f, 340, 346));
-      const from = helperPos(340);
+      const u = smooth(seg(f, 350, 356));
+      const from = helperPos(349);
       // After the crocodile sinks he watches the swimmers (screen right), not the empty water up-left.
       const target = f < 432 ? [croc.position.x, croc.position.z + 1.2] : f < 1000 ? [12.2, -8.4] : [18, -12];
       place(helper, lerp(from[0], top[0], u), lerp(from[1], top[2], u), yawTo(target[0] - top[0], target[1] - top[2]), top[1] * u + Math.sin(u * Math.PI) * 1.2);
@@ -722,7 +722,7 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // croc burst
-    if (f >= 418 && f < 476) {
+    if (f >= 428 && f < 476) {
       BURST.forEach((c, i) => {
         const o = coinPool[ci++];
         if (!o) return;
@@ -731,10 +731,11 @@ export function createStory({ scene, camera, fence }) {
         let y;
         let z;
         if (f < c.land) {
-          const u = seg(f, 418, c.land);
-          x = lerp(-4.2, c.x, u);
-          z = lerp(-17.8, c.z, u);
-          y = 0.8 + c.h * 7 * u * (1 - u);
+          const u = seg(f, 428, c.land);
+          const e = 1 - Math.pow(1 - u, 10);
+          x = lerp(-4.2, c.x, e);
+          z = lerp(-17.8, c.z, e);
+          y = 0.35 + c.h * 3.1 * Math.sin(Math.min(1, u * 1.15) * Math.PI);
           o.rotation.set(0.85, c.spin + f * 0.08, Math.sin(c.spin) * 0.15);
         } else if (f < c.go) {
           x = c.x;
@@ -885,10 +886,10 @@ export function createStory({ scene, camera, fence }) {
       const p = project(hubP[0] - 1.9, 1.6, hubP[1] + 0.6);
       FX.drawNotes(ctx, p.x, p.y, t, clamp((26 - f) / 5));
     }
-    if (f >= 28 && f < 39) {
-      const p = project(hubP[0] - 0.2, 2.4, hubP[1] - 0.3);
-      // Visible on f=29 (the scale used to be 0 on its first frame) and about 1.6× the old area.
-      FX.drawRays(ctx, p.x, p.y, 2.05 * zk * easeOutBack(seg(f, 27, 31)), clamp((40 - f) / 3));
+    if (f >= 29 && f < 36) {
+      // Reference wedge sits on the crocodile, about 156×114, and is gone by f=37.
+      const p = project(hubP[0] + 1.65, 1.7, hubP[1] + 0.35);
+      FX.drawRays(ctx, p.x, p.y, 1.9 * zk * easeOutBack(seg(f, 28, 32)), clamp((36 - f) / 2));
     }
     for (const [f0, wx, wz] of [[48, hub1At(48).pos[0] + 1.6, hub1At(48).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
       const dur = f0 === 135 ? 3 : f0 === 48 ? 7 : 6;
@@ -896,21 +897,35 @@ export function createStory({ scene, camera, fence }) {
         const p = project(wx, 1.0, wz);
         const u = (f - f0) / dur;
         const big = f0 !== 228;
-        FX.drawImpact(ctx, p.x, p.y, (f0 === 48 ? 118 : big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4, f0 === 48 ? 'violet' : 'orange');
-        if (big) {
-          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.7), f0 === 48 ? 5 : 3);
-          if (f0 === 48) {
-            FX.drawSplash(ctx, p.x + 36, p.y + 4, u, clamp((1 - u) * 1.3), 9);
-            FX.drawSplash(ctx, p.x - 28, p.y + 22, Math.min(1, u * 1.2), clamp((1 - u) * 1.15), 3);
+        if (f0 !== 48) FX.drawImpact(ctx, p.x, p.y, (big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4, 'orange');
+        if (f0 === 48) {
+          // Yellow-white burst. drawSplash's star is stroked pale blue, which read as spikes.
+          FX.drawImpact(ctx, p.x, p.y, 128 * zk * (0.55 + easeOut(u) * 0.75), clamp((1 - u) * 2.1), 0.2, 'gold');
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,0.95)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, 22 * (1 - u * 0.4), 16 * (1 - u * 0.4), 0, 0, Math.PI * 2);
+          ctx.fill();
+          for (let i = 0; i < 10; i++) {
+            const a = i * 0.62;
+            const rad = 16 + u * (14 + (i % 4) * 6);
+            ctx.beginPath();
+            ctx.ellipse(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad * 0.55 - Math.sin(u * Math.PI) * 18, 7 + (i % 3) * 2, 5, a, 0, Math.PI * 2);
+            ctx.fill();
           }
+          ctx.restore();
+        } else if (big) {
+          FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.4), 3);
           for (let i = 0; i < 7; i++) {
             const a = i * 0.9 + 0.4;
             FX.drawPlank(ctx, p.x + Math.cos(a) * (16 + u * 90), p.y + Math.sin(a) * (8 + u * 40) - Math.sin(u * Math.PI) * 36, 26 + i * 3, a + u * 5, clamp((1 - u) * 2));
           }
         }
-        for (let i = 0; i < 6; i++) {
-          const a = i * 1.05 + 0.3;
-          FX.drawSpark(ctx, p.x + Math.cos(a) * (40 + u * 60), p.y + Math.sin(a) * (30 + u * 45), 9, 1 - u, a);
+        if (f0 !== 48) {
+          for (let i = 0; i < 6; i++) {
+            const a = i * 1.05 + 0.3;
+            FX.drawSpark(ctx, p.x + Math.cos(a) * (40 + u * 60), p.y + Math.sin(a) * (30 + u * 45), 9, 1 - u, a);
+          }
         }
       }
     }
@@ -924,28 +939,18 @@ export function createStory({ scene, camera, fence }) {
           x = lerp(hubP[0] + 0.45, -8.6, u);
           z = lerp(hubP[1] - 2.05, -6.2, u);
         }
-        const p = project(x + 0.15, 2.15, z);
-        FX.drawBubble(ctx, p.x, p.y, 'cry', 32 * zk * bubbleScale(f, a, b), 1, t);
+        const p = project(x + 0.15, 2.65, z);
+        FX.drawBubble(ctx, p.x, p.y, 'cry', 46 * zk * bubbleScale(f, a, b), 1, t);
       }
     }
     // -- red outline on posts the crocodile is about to bite
     const hl = fence.highlighted(f);
     if (hl.length) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,28,28,0.45)';
-      ctx.lineWidth = 7;
-      ctx.shadowColor = 'rgba(255,28,28,0.85)';
-      ctx.shadowBlur = 18;
-      ctx.lineJoin = 'round';
       for (const p of hl) {
-        const a = project(p.x, f >= p.broken ? BROKEN_TOP + 0.45 : POST_TOP + 0.02, p.z);
-        const b = project(p.x, 0, p.z);
-        const w = Math.abs(project(p.x + 0.27, 0, p.z).x - b.x);
-        ctx.beginPath();
-        ctx.roundRect(a.x - w, a.y - w * 0.5, w * 2, b.y - a.y + w * 0.75, w * 0.7);
-        ctx.stroke();
+        const a = project(p.x, (f >= p.broken ? BROKEN_TOP : POST_TOP) + 0.15, p.z);
+        const w = Math.abs(project(p.x + 0.35, 0, p.z).x - a.x);
+        FX.drawGlow(ctx, a.x, a.y, Math.max(18, w * 3.2), 0.55, '255,64,64');
       }
-      ctx.restore();
       if (f >= 402 && f < 412) {
         const u = (f - 402) / 10;
         for (const p of hl) {
@@ -958,13 +963,12 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // Wood chips off the posts the crocodile bites, whether or not the red highlight is still on.
-    if (f >= 400 && f < 414) {
-      const u = (f - 400) / 14;
-      const s = crocState(f);
-      const a = project(s.x + 1.4, 0.7, s.z + 1.6);
-      for (let i = 0; i < 8; i++) {
-        const ang = i * 0.78 + 0.4;
-        FX.drawPlank(ctx, a.x + Math.cos(ang) * (12 + u * 78), a.y - Math.sin(u * Math.PI) * (18 + i * 7) + Math.sin(ang) * 10, 12 + (i % 3) * 3, ang + u * 4, clamp((1 - u) * 1.4));
+    for (const p of fence.bitten(f)) {
+      const u = clamp((f - (p.broken - 1)) / 12);
+      const a = project(p.x, POST_TOP * 0.55, p.z);
+      for (let i = 0; i < 6; i++) {
+        const ang = i * 1.05 + p.x * 3;
+        FX.drawPlank(ctx, a.x + Math.cos(ang) * (10 + u * 70), a.y - Math.sin(u * Math.PI) * (22 + i * 8) + Math.sin(ang) * 8, 16 + (i % 3) * 4, ang + u * 5, clamp((1 - u) * 1.5));
       }
     }
     // -- alerts above the king
@@ -982,13 +986,13 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- handshake and the villager turning into a helper
     if (f >= 165 && f < 204) {
-      const p = project(-5.9, 3.6, -4.6);
-      FX.drawHandshake(ctx, p.x, p.y, 1.55 * easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
+      const p = project(-5.9, 4.4, -4.6);
+      FX.drawHandshake(ctx, p.x, p.y, 2.35 * easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
     }
     if (f >= 172 && f < 188) {
-      const p = project(-6.1, 0.9, -4.2);
+      const p = project(-6.1, 0.4, -4.2);
       const u = seg(f, 172, 188);
-      FX.drawBeams(ctx, p.x, p.y + 20, 70, 150, (1 - u) * 0.85, t);
+      FX.drawGlow(ctx, p.x, p.y, 36, (1 - u) * 0.7, '186,230,255');
       for (let i = 0; i < 7; i++) {
         const a = i * 0.9 + f * 0.05;
         FX.drawSpark(ctx, p.x + Math.cos(a) * 46 * (0.4 + u), p.y + Math.sin(a) * 40 * (0.4 + u) - u * 20, 10 * (1 - u * 0.5), 1 - u, a);
@@ -996,18 +1000,30 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- king's mood bubbles
     const moods = [
-      [244, 293, 'strain', 38], [303, 325, 'happy', 42], [408, 426, 'happy', 40], [426, 444, 'laugh', 42], [976, 1004, 'relief', 47], [1004, 1017, 'scared', 47],
-      [1062, 1088, 'scream', 47], [1098, 1117, 'rage', 47],
+      [244, 293, 'strain', 38], [300, 325, 'happy', 46], [408, 426, 'happy', 40], [426, 444, 'laugh', 42], [998, 1012, 'shock', 48],
+      [1058, 1088, 'scream', 50], [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
       if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
     }
     // -- tower pops up
-    if (f >= 340 && f < 356) {
-      const base = project(POS.tower[0], 0.15, POS.tower[1]);
-      const a = clamp(1 - (f - 340) / 15);
-      FX.drawGlow(ctx, base.x, base.y, 120, a * 0.9, '210,245,255');
-      FX.drawGlow(ctx, base.x, base.y - 16, 48, a * 0.95, '255,255,255');
+    if (f >= 344 && f < 353) {
+      const base = project(POS.tower[0], 0.2, POS.tower[1] + 0.4);
+      const a = clamp(Math.min((f - 343) / 2, (353 - f) / 3));
+      FX.drawGlow(ctx, base.x, base.y, 70, a * 0.85, '186,236,255');
+      FX.drawGlow(ctx, base.x, base.y - 55, 28, a * 0.7, '255,255,255');
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      for (let i = 0; i < 7; i++) {
+        const x = base.x - 28 + i * 9;
+        const g = ctx.createLinearGradient(x, base.y - 90, x, base.y + 8);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.35, 'rgba(220,245,255,0.9)');
+        g.addColorStop(1, 'rgba(186,220,255,0.15)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, base.y - 90, 6, 98);
+      }
+      ctx.restore();
     }
     puffs(ctx, f, 341, POS.tower[0], 0.3, POS.tower[1], 5, 2.1, 32, 10, 3);
     // -- crocodile: health bar, bolts, splashes
@@ -1050,11 +1066,11 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // croc bursts into coins
-    if (f >= 420 && f < 440) {
+    if (f >= 428 && f < 448) {
       const p = project(-4.2, 0.8, -17.8);
-      const u = seg(f, 420, 438);
-      FX.drawGlow(ctx, p.x, p.y, 120 * (0.5 + u), (1 - u) * 0.85);
-      puffs(ctx, f, 420, -4.2, 0.2, -17.8, 10, 3.2, 22, 14, 9);
+      const u = seg(f, 428, 444);
+      FX.drawGlow(ctx, p.x, p.y, 46 * (0.5 + u), (1 - u) * 0.35);
+      puffs(ctx, f, 428, -4.2, 0.15, -17.8, 4, 1.2, 12, 8, 9);
     }
     // -- help shouts
     if (f >= 486 && f < 688) {
@@ -1075,13 +1091,16 @@ export function createStory({ scene, camera, fence }) {
       const p = project(wx, wy + u * 1.4, wz);
       FX.drawFloater(ctx, p.x, p.y, text, clamp((1 - u) * 3));
     };
-    floater(546, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
-    floater(560, POS.innerTree[0] - 0.1, 3.4, POS.innerTree[1], '+200');
+    floater(546, POS.innerTree[0] + 0.1, 1.15, POS.innerTree[1] - 0.15, '+100');
+    floater(547, POS.innerTree[0] + 0.35, 2.15, POS.innerTree[1] + 0.1, '+100');
     for (let k = 0; k < 20; k++) {
-      const f1 = 776 + k * 15;
-      const f2 = 818 + k * 15 + 7;
-      if (f1 < 1056) floater(f1, POS.trees[0][0] + 0.3, 3.6, POS.trees[0][1], '+100');
-      if (f2 < 1056) floater(f2, POS.trees[1][0] + 0.3, 3.9, POS.trees[1][1], '+100');
+      const f1 = 790 + k * 15;
+      const f2 = 820 + k * 15;
+      if (f1 < 1056) {
+        floater(f1, POS.trees[0][0] + 0.15, 1.9, POS.trees[0][1], '+100');
+        floater(f1 + 1, POS.trees[0][0] + 0.4, 2.55, POS.trees[0][1] + 0.1, '+100');
+      }
+      if (f2 < 1056) floater(f2, POS.trees[1][0] + 0.3, 2.1, POS.trees[1][1], '+100');
     }
     // -- revived villagers
     for (const [f0, wx, wz] of [[726, 9.2, -8.8], [750, 11.6, -7.2]]) {
@@ -1126,11 +1145,11 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h, n] of [[1296, POS.campBarracks2, 170, 240, 12], [1300, POS.campBarracks1, 170, 240, 12], [1328, POS.campHall, 250, 280, 16]]) {
-      if (f >= f0 && f < f0 + 26) {
-        const p = project(pos[0], 0, pos[1]);
-        const u = seg(f, f0, f0 + 26);
-        FX.drawPillars(ctx, p.x, p.y, w, h, n, clamp(Math.min(u * 8, (1 - u) * 3)));
+    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 110, 100, 12, 4.4], [1296, POS.campBarracks2, 110, 100, 12, 4.4], [1326, POS.campHall, 170, 95, 18, 3.2]]) {
+      if (f >= f0 && f < f0 + 22) {
+        const p = project(pos[0], 0.02, pos[1] + dz);
+        const u = seg(f, f0 - 1, f0 + 4);
+        FX.drawPillars(ctx, p.x, p.y, w, h, n, clamp(Math.min(u * 1.4, (f0 + 20 - f) / 5)));
       }
     }
     // -- town hall upgrade: the building itself goes white while it is under construction
@@ -1138,8 +1157,15 @@ export function createStory({ scene, camera, fence }) {
       const p = project(POS.townHall[0], 2.0, POS.townHall[1]);
       const flash = f < 1362 ? 1 : clamp(1 - (f - 1362) / 6);
       FX.drawGlow(ctx, p.x, p.y, 36, flash * 0.12, '255,255,255');
-      puffs(ctx, f, 1352, POS.townHall[0], 0.15, POS.townHall[1], 8, 3.6, 40, 14, 41);
-      puffs(ctx, f, 1358, POS.townHall[0], 0.2, POS.townHall[1], 8, 3.8, 38, 14, 42);
+      // Ground ring in front of the hall. The shared puff helper lifts dust up the facade.
+      if (f >= 1352 && f < 1366) {
+        const u = (f - 1352) / 14;
+        for (let i = 0; i < 7; i++) {
+          const a = -0.4 + (i / 6) * 2.4;
+          const p = project(POS.townHall[0] + Math.sin(a) * 3.1, 0.02, POS.townHall[1] + 2.4 + Math.cos(a) * 0.8);
+          FX.drawPuff(ctx, p.x, p.y, 28 * (1 - u * 0.35), clamp((1 - u) * 1.4));
+        }
+      }
     }
     void tmp;
     void W;

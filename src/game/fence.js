@@ -95,5 +95,10 @@ export function createFence() {
     return POSTS.filter((p) => p.hl && f >= p.hl[0] && f < p.hl[1]);
   }
 
-  return { group, update, highlighted };
+  /** Posts whose tops just came off, so the bite can throw chips after the red flash ends. */
+  function bitten(f) {
+    return POSTS.filter((p) => p.broken < 4000 && f >= p.broken - 1 && f < p.broken + 14);
+  }
+
+  return { group, update, highlighted, bitten };
 }
