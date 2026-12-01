@@ -15,6 +15,7 @@ uniform float uTime;
 uniform vec3 uShallow;
 uniform vec3 uDeep;
 uniform vec3 uLight;
+uniform vec3 uSeabed;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -27,12 +28,25 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
   return v;
 }
+vec2 hash2(vec2 p) {
+  return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
 float caustic(vec2 p, float t) {
-  // soft cellular web: bright ridges where two warped noise fields cross mid-level
-  vec2 w = p + 0.6 * vec2(noise(p * 0.5 + t * 0.15), noise(p * 0.5 - 3.7 - t * 0.12));
-  float a = abs(noise(w * 0.9 + vec2(t * 0.08, 0.0)) - 0.5);
-  float b = abs(noise(w * 1.3 + 9.1 - vec2(0.0, t * 0.1)) - 0.5);
-  return smoothstep(0.22, 0.0, a) * 0.6 + smoothstep(0.18, 0.0, b) * 0.4;
+  // organic cell web: edges of a drifting Voronoi pattern on noise-warped coordinates
+  vec2 w = p + 0.9 * vec2(fbm(p * 0.45 + t * 0.1), fbm(p * 0.45 - 3.7 - t * 0.08)) - 0.45;
+  vec2 n = floor(w), f = fract(w);
+  float d1 = 8.0, d2 = 8.0;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = 0.5 + 0.42 * sin(t * 0.5 + 6.2831 * hash2(n + g));
+      vec2 r = g + o - f;
+      float d = dot(r, r);
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+    }
+  }
+  float e = sqrt(d2) - sqrt(d1);
+  return smoothstep(0.34, 0.0, e) * smoothstep(0.25, 0.75, noise(p * 0.9 + t * 0.15));
 }
 void main() {
   vec2 p = vPos;
@@ -42,10 +56,17 @@ void main() {
   vec2 q = vec2(p.x * 0.12 + uTime * 0.02, p.y * 0.3 - uTime * 0.03);
   float swell = fbm(q + vec2(big * 1.5, 0.0));
   col = mix(col * 0.97, uLight, 0.16 * smoothstep(0.45, 0.85, swell));
+  // long wind-brushed streaks, stretched along X and bent by a slow wobble
+  vec2 sp = vec2(p.x * 0.16 + 0.9 * sin(p.y * 0.11 + uTime * 0.05), p.y * 0.9 + uTime * 0.04);
+  float streak = fbm(sp + vec2(swell, 0.0));
+  col *= 0.94 + 0.12 * smoothstep(0.3, 0.75, streak);
+  // warm seabed showing through in soft patches
+  float bed = smoothstep(0.52, 0.78, fbm(p * 0.085 + vec2(21.0, 4.0)));
+  col = mix(col, uSeabed, bed * 0.2);
   // caustic web, strongest in the shallower patches
-  float c = caustic(p * 0.42, uTime);
+  float c = caustic(p * 0.4, uTime);
   float shallow = 1.0 - smoothstep(0.35, 0.75, big);
-  col = mix(col, uLight, c * (0.1 + 0.1 * shallow));
+  col = mix(col, uLight, c * (0.16 + 0.1 * shallow + 0.08 * bed));
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
   col = mix(col, uLight, glint * 0.08);
   gl_FragColor = vec4(col, 1.0);
@@ -61,6 +82,7 @@ export function createWater() {
       uShallow: { value: new THREE.Color(0x4fb5e5) },
       uDeep: { value: new THREE.Color(0x52a2de) },
       uLight: { value: new THREE.Color(0x96def6) },
+      uSeabed: { value: new THREE.Color(0xb8986e) },
     },
   });
   const group = new THREE.Group();
