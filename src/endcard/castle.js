@@ -533,51 +533,57 @@ export function buildCastle() {
   piece(flag, [[1511, 0], [1512, null], [1514, 3.1], [1515, 0.28], [1516, -0.74], [1517, -0.23], [1518, 0]]);
 
   /* ---- cone roofs ---- */
-  // shingle planks round each tier: lit left edge, shaded right edge, dark seams, darker under the tier above
+  // shingle planks round each tier, one per facet: lit left edge, shaded right edge, soft seams, darker under the tier above
   const shingles = canvasTexture(256, 64, (g, w, h) => {
-    const n = 12;
+    const n = 16;
     const pw = w / n;
-    g.fillStyle = '#2a3250';
+    g.fillStyle = '#34449a';
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
       const gr = g.createLinearGradient(i * pw, 0, (i + 1) * pw, 0);
       gr.addColorStop(0, '#ffffff');
-      gr.addColorStop(0.45, '#dfe4f0');
-      gr.addColorStop(1, '#a4acc4');
+      gr.addColorStop(0.45, '#dbe4ff');
+      gr.addColorStop(1, '#8c9ce8');
       g.fillStyle = gr;
-      g.fillRect(i * pw + 1.5, 0, pw - 3, h);
+      g.fillRect(i * pw + 1, 0, pw - 2, h);
     }
     const sh = g.createLinearGradient(0, 0, 0, h);
-    sh.addColorStop(0, 'rgba(20,24,60,0.45)');
-    sh.addColorStop(0.35, 'rgba(20,24,60,0)');
-    sh.addColorStop(0.85, 'rgba(255,255,255,0)');
-    sh.addColorStop(1, 'rgba(255,255,255,0.35)');
+    sh.addColorStop(0, 'rgba(16,20,70,0.6)');
+    sh.addColorStop(0.4, 'rgba(16,20,70,0)');
+    sh.addColorStop(0.8, 'rgba(255,255,255,0.1)');
+    sh.addColorStop(1, 'rgba(255,255,255,0.4)');
     g.fillStyle = sh;
     g.fillRect(0, 0, w, h);
   }, { repeat: true });
+  // three flared tiers with a dark lip under each, like the ref's stacked shingle skirts
+  const coneLip = new THREE.MeshLambertMaterial({ color: '#2a52c8' });
+  const coneUnder = new THREE.MeshLambertMaterial({ color: '#142670' });
+  const coneEdge = new THREE.LineBasicMaterial({ color: '#1a2c78', transparent: true, opacity: 0.7 });
   const coneRoof = (x, y, z, R, H, spike, lands, tipLand) => {
-    const n = 4;
+    const n = 3;
     for (let k = 0; k < n; k++) {
-      const rb = R * (1 - (k / n) * 0.8);
-      const rt = k === n - 1 ? 0.03 : rb * 0.6;
-      const h = (H / n) * (k === n - 1 ? 1.25 : 1.35);
+      const rb = R * (1.04 - (k / n) * 0.74);
+      const rt = k === n - 1 ? 0.03 : rb * 0.42;
+      const h = (H / n) * (k === n - 1 ? 1.2 : 1.3);
       const g = new THREE.Group();
-      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 9, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#6c98ee' : '#78a2f2', map: shingles, flatShading: true })));
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 8, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#98c4ff' : '#a2ccff', map: shingles, flatShading: true })));
       body.position.y = h / 2;
-      // pale drip edge on every tier, so the cone reads as stacked shingle bands
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.09, 0.08, 9, 1), M.blueLight);
-      rim.position.y = 0.03;
-      const under = new THREE.Mesh(new THREE.CylinderGeometry(rb, rb * 0.6, 0.04, 9, 1), M.blueDark);
-      under.position.y = -0.02;
+      body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry, 10), coneEdge));
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.05, 0.07, 8, 1), coneLip);
+      rim.position.y = 0.025;
+      const under = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.05, rb * 0.55, 0.1, 8, 1), coneUnder);
+      under.position.y = -0.04;
       g.add(body, rim, under);
       g.rotation.y = k * 0.35;
       g.position.set(x, y + (k * H * 0.94) / n, z);
-      const land = lands[k];
+      const land = lands[k + 1];
       const side = x < 0 ? -1 : 1;
       piece(g, [[land - 4, [8, side * 2.2, 0]], [land - 3, [5.5, side * 1.7, 0]], [land - 2, [3.4, side * 1.0, 0]], [land - 1, [1.5, side * 0.4, 0]], [land, 0]]);
     }
     const tip = new THREE.Group();
-    const sp = shadowed(new THREE.Mesh(new THREE.ConeGeometry(0.15, spike, 6), new THREE.MeshLambertMaterial({ color: '#f2b84a', flatShading: true })));
+    const spGeo = new THREE.ConeGeometry(0.15, spike, 4);
+    const sp = shadowed(new THREE.Mesh(spGeo, new THREE.MeshLambertMaterial({ color: '#f2b84a', flatShading: true })));
+    sp.add(new THREE.LineSegments(new THREE.EdgesGeometry(spGeo, 20), edgeMat));
     sp.position.y = spike / 2;
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.08, 6), M.goldDark);
     tip.add(sp, collar);
