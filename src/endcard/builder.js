@@ -35,7 +35,7 @@ const CROUCH = track([
   [1444, 0.3], [1446, 0], [1454, 0], [1455, 0.7], [1464, 0.75], [1466, 0.1], [1468, 0.75], [1469, 0.7], [1471, 0.1], [1475, 0], [1476, 0.75],
   [1485, 0.75], [1487, 0], [1499, 0], [1500, 0.75], [1512, 0.75], [1517, 0],
 ]);
-const POS_X = track([[1444, 2.9], [1452, 2.45], [1455, 1.9], [1512, 1.9], [1519, 2.0]]);
+const POS_X = track([[1444, 2.9], [1452, 2.45], [1455, 1.9], [1512, 1.9], [1519, 1.55]]);
 const POS_Z = track([[1444, 3.7], [1512, 3.78], [1519, 3.75]]);
 const YAW = track([[1444, -90], [1512, -90], [1518, 0]]);
 const REST = track([[1514, 0], [1516, 1]]);
@@ -160,15 +160,15 @@ export function buildBuilder() {
     const a = HAMMER(frame) * DEG;
     const yaw = YAW(frame) * DEG;
     const settled = frame > 1519;
-    const cheer = smooth((frame - 1531) / 4);
-    const bob = settled ? Math.abs(Math.sin(t * 9.5)) * 0.035 * (1 - cheer * 0.5) : 0;
+    const cheer = smooth((frame - 1531) / 4) * 0.35;
+    const bob = settled ? Math.sin(t * 2.4) * 0.04 : 0;
 
     root.position.set(POS_X(frame), 0, POS_Z(frame));
     root.scale.setScalar(1.12);
     root.rotation.y = yaw;
     const hipY = LEG - crouch * 0.05 + bob;
     hips.position.set(0, hipY, 0);
-    body.rotation.set(lean, 0, settled ? Math.sin(t * 4.7) * 0.05 : 0);
+    body.rotation.set(lean + (settled ? 0.42 : 0), 0, settled ? Math.sin(t * 1.7) * 0.08 : 0);
     head.rotation.x = -lean * 0.55 + (settled ? -0.08 : 0);
     const run = frame < 1446 ? Math.sin(frame * 2.4) : 0;
     legs[0].rotation.set(run * 0.7 - crouch * 0.5, 0, -crouch * 0.35 - cheer * 0.15);

@@ -208,7 +208,7 @@ const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 // --- the king's soldiers
 const BLUE_SPAWN = (i) => (i < 8 ? 1199 + i * 1.3 : 1212 + (i - 8) * 1.5);
 const BLUE_ROUTE = [[1216, 0, 0], [1222, 12.6, -9.6], [1227, 14.8, -11.3], [1233, 17.2, -12.7], [1240, 18.3, -13.3], [1246, 20.0, -14.5], [1252, 21.8, -16.4], [1259, 23.2, -18.2], [1265, 24.6, -19.2]];
-const BLUE_N = 11;
+const BLUE_N = 16;
 function blueKeys(i) {
   const row = Math.floor(i / 4);
   const gx = 9.3 + (i % 4) * 0.68 + (row % 2 ? 0.34 : 0);
@@ -296,7 +296,7 @@ export function createStory({ scene, camera, fence }) {
     ['cactus', 0, 4.0, -22.5], ['rock', 3, 13.5, -23.0], ['cactus', 1, 45.5, -31.0], ['cactus', 0, 19.0, -32.0],
     ['rock', 1, 46.5, -15.0], ['cactus', 1, 38.0, -7.0], ['rock', 2, -5.0, 13.5],
   ];
-  decor.forEach(([kind, v, x, z], i) => {
+  decor.filter(([kind]) => kind !== 'rock').forEach(([kind, v, x, z], i) => {
     const o = kind === 'cactus' ? P.makeCactus(v) : P.makeRock(v);
     // The two plants beside the opening fence read about 50 px too high. Sink them into the
     // water and bring them toward the camera; the fence itself already matches.
@@ -395,8 +395,8 @@ export function createStory({ scene, camera, fence }) {
   const BURST_N = 36;
   const BURST = Array.from({ length: BURST_N }, (_, i) => {
     const a = (i / BURST_N) * Math.PI * 2 * 2.6 + hash(i, 61) * 0.9;
-    const r = 0.5 + Math.sqrt((i + 0.5) / BURST_N) * 2.9;
-    return { x: -4.0 + Math.cos(a) * r * 1.2, z: -16.9 + Math.sin(a) * r * 0.78, h: 0.7 + hash(i, 63) * 1.3, land: 434 + hash(i, 64) * 5, go: 452 + i * 0.36, spin: hash(i, 65) * 6 };
+    const r = 0.25 + Math.sqrt((i + 0.5) / BURST_N) * 1.7;
+    return { x: -4.1 + Math.cos(a) * r, z: -17.2 + Math.sin(a) * r * 0.55, h: 1.6 + hash(i, 63) * 2.4, land: 438 + hash(i, 64) * 8, go: 456 + i * 0.28, spin: hash(i, 65) * 6 };
   });
 
   // ------------------------------------------------------------------------------------ update
@@ -446,7 +446,9 @@ export function createStory({ scene, camera, fence }) {
     hall2.visible = f >= 1352;
     if (hall2.visible) {
       const k = lin1(f, [[1352, 0.78], [1356, 0.96], [1362, 1.02], [1368, 1]]);
-      hall2.scale.set(S, S * 0.92 * k, S);
+      const open = f < 1368;
+      const yk = open ? 0.46 + 0.08 * k : k;
+      hall2.scale.set(S, S * 0.92 * yk, S);
     }
     // Open stone shell until the blue roof drops in at frame 1368.
     const openRoof = f >= 1352 && f < 1368;
@@ -459,8 +461,8 @@ export function createStory({ scene, camera, fence }) {
     paintWhite(hall1, f >= 1348 && f < 1352 ? 1 : 0);
     paintWhite(hall2, 0);
 
-    setCampTeam(0, campB1, f >= 1297 ? 'blue' : 'red');
-    setCampTeam(1, campB2, f >= 1297 ? 'blue' : 'red');
+    setCampTeam(0, campB1, f >= 1296 ? 'blue' : 'red');
+    setCampTeam(1, campB2, f >= 1300 ? 'blue' : 'red');
     setCampTeam(2, campHall, f >= 1330 ? 'blue' : 'red');
 
     barricades.forEach((b, i) => {
@@ -497,9 +499,9 @@ export function createStory({ scene, camera, fence }) {
       place(villager0, hub[0] - 1.15, hub[1] + 0.8, yawTo(1, -0.3));
       villager0.userData.pose('cling', t);
     } else if (f < 118) {
-      const up = easeOut(seg(f, 47, 53));
-      place(villager0, lerp(hub[0] - 1.15, hub[0], up), lerp(hub[1] + 0.8, hub[1] + 0.1, up), yawTo(0.3, 1), 1.56 * up + Math.sin(up * Math.PI) * 0.8);
-      villager0.userData.pose(up < 1 ? 'cling' : 'panic', t);
+      const up = easeOut(seg(f, 47, 56));
+      place(villager0, lerp(hub[0] - 1.15, hub[0] - 1.7, up), lerp(hub[1] + 0.8, hub[1] + 1.5, up), yawTo(0.2, 1), 1.05);
+      villager0.userData.pose('swim', t);
     } else if (f < 126) {
       const u = seg(f, 118, 126);
       place(villager0, lerp(hub[0], -7.5, u), lerp(hub[1] + 0.1, -8.0, u), yawTo(-1, 0.3), 1.56 * (1 - u) + Math.sin(u * Math.PI) * 1.2);
@@ -599,7 +601,7 @@ export function createStory({ scene, camera, fence }) {
       g.visible = f >= f0 && f < f1;
       if (!g.visible) return;
       const u = seg(f, f0, f1);
-      place(g, p[0], p[1] - 0.2, 0, 0.5 + u * 2.4);
+      place(g, p[0], p[1] - 0.2, 0, 0.45 + u * 0.7);
       g.userData.pose('rise', t, { opacity: clamp(Math.min(u * 5, (1 - u) * 2.5)) });
     });
   }
@@ -685,7 +687,7 @@ export function createStory({ scene, camera, fence }) {
           const u = seg(f, 424, c.land);
           x = lerp(-4.2, c.x, u);
           z = lerp(-17.8, c.z, u);
-          y = 0.6 + c.h * 4 * u * (1 - u);
+          y = 0.8 + c.h * 7 * u * (1 - u);
           o.rotation.set(u * 9 + c.spin, c.spin, u * 5);
         } else if (f < c.go) {
           x = c.x;
@@ -809,6 +811,12 @@ export function createStory({ scene, camera, fence }) {
       const p = project(c.position.x, c.position.y, c.position.z);
       const q = project(c.position.x + 0.4, c.position.y, c.position.z);
       FX.drawCoinGlow(ctx, p.x, p.y, Math.max(6, Math.abs(q.x - p.x)));
+      if (c.position.y < 0.45) FX.drawRipple(ctx, p.x, p.y + 8, 10 + (0.45 - c.position.y) * 28, 0.65);
+    }
+    for (const c of plankPool) {
+      if (!c.visible) continue;
+      const p = project(c.position.x, c.position.y, c.position.z);
+      FX.drawCoinGlow(ctx, p.x, p.y, 14);
     }
 
     // -- danger vignette during the raid
@@ -817,7 +825,7 @@ export function createStory({ scene, camera, fence }) {
     // -- opening: whistling villager, surprise, tail slap, crying
     const hubP = hub1At(Math.min(f, 296)).pos;
     const zk = f < 70 ? sampleCamera(t).scale / 54 : 1;
-    if (f < 36) {
+    if (f < 26) {
       const p = project(hubP[0] - 1.9, 1.6, hubP[1] + 0.6);
       FX.drawNotes(ctx, p.x, p.y, t, clamp((34 - f) / 5));
     }
@@ -880,12 +888,12 @@ export function createStory({ scene, camera, fence }) {
     // -- handshake and the villager turning into a helper
     if (f >= 167 && f < 204) {
       const p = project(-5.9, 3.6, -4.6);
-      FX.drawHandshake(ctx, p.x, p.y, 1.65 * easeOutBack(seg(f, 167, 171)), clamp((204 - f) / 5));
+      FX.drawHandshake(ctx, p.x, p.y, 1.55 * easeOutBack(seg(f, 167, 171)), clamp((204 - f) / 5));
     }
     if (f >= 176 && f < 192) {
       const p = project(-6.1, 0.9, -4.2);
       const u = seg(f, 176, 192);
-      FX.drawGlow(ctx, p.x, p.y, 60 * (0.4 + u), (1 - u) * 0.9);
+      FX.drawBeams(ctx, p.x, p.y + 20, 70, 150, (1 - u) * 0.85, t);
       for (let i = 0; i < 7; i++) {
         const a = i * 0.9 + f * 0.05;
         FX.drawSpark(ctx, p.x + Math.cos(a) * 46 * (0.4 + u), p.y + Math.sin(a) * 40 * (0.4 + u) - u * 20, 10 * (1 - u * 0.5), 1 - u, a);
@@ -893,16 +901,16 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- king's mood bubbles
     const moods = [
-      [244, 293, 'strain', 38], [303, 325, 'happy', 38], [415, 438, 'laugh', 40], [976, 1005, 'relief', 47], [1006, 1017, 'scared', 47],
-      [1098, 1117, 'rage', 47],
+      [244, 293, 'strain', 38], [303, 325, 'happy', 38], [415, 438, 'laugh', 40], [976, 1004, 'relief', 47], [1004, 1017, 'scared', 47],
+      [1062, 1088, 'scream', 47], [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
       if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y, kind, r * bubbleScale(f, a, b), 1, t);
     }
     // -- tower pops up
-    if (f >= 344 && f < 356) {
-      const p = project(POS.tower[0], 2.2, POS.tower[1]);
-      FX.drawGlow(ctx, p.x, p.y, 150, clamp(1 - (f - 344) / 9));
+    if (f >= 345 && f < 352) {
+      const p = project(POS.tower[0], 1.2, POS.tower[1]);
+      FX.drawGlow(ctx, p.x, p.y, 46, clamp(1 - (f - 345) / 6) * 0.35);
     }
     puffs(ctx, f, 345, POS.tower[0], 0.3, POS.tower[1], 9, 2.4, 20, 14, 3);
     // -- crocodile: health bar, bolts, splashes
@@ -926,7 +934,8 @@ export function createStory({ scene, camera, fence }) {
         ctx.save();
         ctx.strokeStyle = 'rgba(255,255,255,0.95)';
         ctx.lineCap = 'round';
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(190, 245, 255, 0.98)';
+        ctx.lineWidth = 10;
         for (const src of [a, a2]) {
           ctx.beginPath();
           ctx.moveTo(lerp(src.x, b.x, clamp(u * 1.3 - 0.3)), lerp(src.y, b.y, clamp(u * 1.3 - 0.3)));
@@ -973,7 +982,7 @@ export function createStory({ scene, camera, fence }) {
       const p = project(wx, wy + u * 1.4, wz);
       FX.drawFloater(ctx, p.x, p.y, text, clamp((1 - u) * 3));
     };
-    floater(558, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
+    floater(554, POS.innerTree[0] + 0.2, 3.2, POS.innerTree[1], '+200');
     floater(567, POS.innerTree[0] - 0.1, 3.4, POS.innerTree[1], '+200');
     for (let k = 0; k < 20; k++) {
       const f1 = 786 + k * 15;
@@ -1021,7 +1030,7 @@ export function createStory({ scene, camera, fence }) {
     plankBurst(ctx, f, 1246, 20.6, -14.8, 8);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h] of [[1293, POS.campBarracks1, 170, 190], [1293, POS.campBarracks2, 170, 190], [1325, POS.campHall, 200, 240]]) {
+    for (const [f0, pos, w, h] of [[1296, POS.campBarracks1, 170, 190], [1300, POS.campBarracks2, 170, 190], [1330, POS.campHall, 200, 240]]) {
       if (f >= f0 && f < f0 + 26) {
         const p = project(pos[0], 0, pos[1]);
         const u = seg(f, f0, f0 + 26);

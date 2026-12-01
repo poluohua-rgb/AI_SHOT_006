@@ -160,8 +160,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   lowShelf.gain.value = 3;
   const highShelf = ctx.createBiquadFilter();
   highShelf.type = 'highshelf';
-  highShelf.frequency.value = 3200;
-  highShelf.gain.value = -6;
+  highShelf.frequency.value = 4200;
+  highShelf.gain.value = -10;
   // Soft clipper instead of a compressor: transparent below the knee, rounds peaks off under the ceiling,
   // adds no delay and no pumping.
   const clipIn = ctx.createGain();
@@ -178,7 +178,24 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   } else {
     highShelf.connect(makeup);
   }
-  makeup.connect(out);
+  // Haas widen so the mix is no longer near-mono, then roll off the harsh air above 11 kHz.
+  const wide = ctx.createChannelMerger(2);
+  const dryL = ctx.createGain();
+  dryL.gain.value = 0.82;
+  const dryR = ctx.createGain();
+  dryR.gain.value = 0.38;
+  const del = ctx.createDelay(0.05);
+  del.delayTime.value = 0.014;
+  const side = ctx.createGain();
+  side.gain.value = 0.62;
+  makeup.connect(dryL).connect(wide, 0, 0);
+  makeup.connect(dryR).connect(wide, 0, 1);
+  makeup.connect(del).connect(side).connect(wide, 0, 1);
+  const air = ctx.createBiquadFilter();
+  air.type = 'lowpass';
+  air.frequency.value = 11000;
+  air.Q.value = 0.7;
+  wide.connect(air).connect(out);
 
   const reverb = ctx.createConvolver();
   reverb.normalize = true;
@@ -383,16 +400,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     body.type = 'lowpass';
     body.frequency.value = 900;
     const bg = ctx.createGain();
-    bg.gain.value = 0.18;
+    bg.gain.value = 0.42;
     src.connect(body).connect(bg).connect(sum);
-    if (o.breath) {
+    if (o.breath !== 0) {
       const n = noiseSource(t, o.dur);
       const nf = ctx.createBiquadFilter();
       nf.type = 'bandpass';
       nf.frequency.value = vb[1] * 1.3;
       nf.Q.value = 1.2;
       const ng = ctx.createGain();
-      ng.gain.value = o.breath;
+      ng.gain.value = o.breath ?? 0.16;
       n.connect(nf).connect(ng).connect(sum);
     }
     const g = ctx.createGain();

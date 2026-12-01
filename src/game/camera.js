@@ -15,7 +15,11 @@ export function sampleCamera(t) {
   const u = f - i;
   const a = CAMERA_SAMPLES[i];
   const b = CAMERA_SAMPLES[j];
-  return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, scale: a[2] + (b[2] - a[2]) * u };
+  let scale = a[2] + (b[2] - a[2]) * u;
+  // The city camera is calibrated at 44 px/unit. Ease the last game frames up to that
+  // so the f=1384 cut does not pop the buildings larger.
+  if (f > 1342) scale += (44 - scale) * Math.min(1, (f - 1342) / 40);
+  return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, scale };
 }
 
 export function createGameCamera() {

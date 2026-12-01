@@ -325,7 +325,7 @@ function buildCliffs() {
   const R = { top: '#7482ae', bot: '#95a3cc' };
   const blocks = [
     // left massif, back to front
-    { u0: 262, u1: 392, v: 28, vR: 18, z: 132, tl: 0.17, tr: 0, ...L, tint: 1.0 },
+    { u0: 262, u1: 392, v: 78, vR: 68, z: 132, tl: 0.17, tr: 0, ...L, tint: 1.0 },
     { u0: 383, u1: 474, v: 42, vR: 86, z: 138, tl: 0, tr: 0.07, ...L, tint: 0.95 },
     { u0: 137, u1: 252, v: 178, vR: 166, z: 120, tl: 0.19, tr: 0, ...L, tint: 1.06 },
     { u0: 468, u1: 506, v: 160, vR: 168, z: 128, tl: 0, tr: 0.24, ...L, tint: 1.02 },
@@ -672,8 +672,8 @@ function buildTrees() {
     return m;
   };
   // the two big pines framing the shot (tip pixel in the final pose, measured depth)
-  const tl = add(fromScreen(17, 300, 25.6), 6.2, { r: 1.5, tiers: 6, lit: '#4c8546', mid: '#36613b', shade: '#294b33' }, nearMat, true);
-  const tr = add(fromScreen(1262, 310, 26.2), 5.7, { r: 1.4, tiers: 6, lit: '#4e8846', mid: '#37613b', shade: '#2a4b34' }, nearMat, true);
+  const tl = add(fromScreen(17, 339, 25.6), 6.2, { r: 1.5, tiers: 6, lit: '#4c8546', mid: '#36613b', shade: '#294b33' }, nearMat, true);
+  const tr = add(fromScreen(1191, 332, 26.2), 5.7, { r: 1.4, tiers: 6, lit: '#4e8846', mid: '#37613b', shade: '#2a4b34' }, nearMat, true);
   sway.push([tl, 0.0], [tr, 1.7]);
   // distant small pines: [u, v of the tip in the final pose, depth, height, haze]
   const far = [
@@ -990,16 +990,20 @@ export function buildEnvironment(scene) {
   const tufts = buildTufts();
   const baseTufts = buildBaseTufts();
   scene.add(sky, cliffs, mist, rays, ground, trees.group, rocks, log, bush, tufts, baseTufts);
+  const skyRestX = sky.position.x;
+  const rayRestX = rays.position.x;
 
   return {
     update(t) {
       baseTufts.visible = t * 30 > 1454.5;
       log.visible = t * 30 >= 1455;
       for (const [m, ph] of trees.sway) {
-        m.rotation.z = Math.sin(t * 1.3 + ph) * 0.012;
-        m.rotation.x = Math.sin(t * 0.9 + ph * 2) * 0.008;
+        m.rotation.z = Math.sin(t * 1.3 + ph) * 0.045;
+        m.rotation.x = Math.sin(t * 0.9 + ph * 2) * 0.03;
       }
-      rays.material.opacity = 0.44 + Math.sin(t * 0.8) * 0.05;
+      sky.position.x = skyRestX + Math.sin(t * 1.7) * 4.5;
+      rays.position.x = rayRestX + Math.sin(t * 1.3) * 1.6;
+      rays.material.opacity = 0.82 + Math.sin(t * 0.8) * 0.12;
     },
   };
 }

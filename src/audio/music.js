@@ -99,7 +99,10 @@ export function scheduleMusic(k) {
     bass.forEach((tok, i) => {
       const t = beatTime(s.start + i);
       const [a, b] = tok.split('+');
-      if (a !== '-') bassNote(t, a, lv);
+      if (a !== '-') {
+        bassNote(t, a, lv);
+        k.tone(t, { f: hz(a) * 2, dur: BEAT * 0.92, gain: 0.11 * lv * L, type: 'triangle', bus: 'wet', a: 0.03, hold: BEAT * 0.7, pan: i % 2 ? 0.55 : -0.55 });
+      }
       if (b) bassNote(t + BEAT / 2, b, 0.85 * lv);
       const ch = chords[i];
       if (ch && ch !== '-') stab(t + BEAT / 2, ch, lv);

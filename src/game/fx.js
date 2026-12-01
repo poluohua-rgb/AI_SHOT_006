@@ -74,13 +74,19 @@ function drawFace(ctx, kind, r, time) {
     ctx.closePath();
     ctx.fill();
   } else if (kind === 'laugh') {
+    ctx.fillStyle = '#f0b000';
+    ctx.strokeStyle = '#8a5a00';
+    ctx.lineWidth = r * 0.06;
     for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(s * (ex - r * 0.17), ey - r * 0.16);
-      ctx.lineTo(s * (ex + r * 0.12), ey);
-      ctx.lineTo(s * (ex - r * 0.17), ey + r * 0.14);
+      ctx.save();
+      ctx.translate(s * ex, ey);
+      star(ctx, 4, r * 0.22, r * 0.09, 0, 0);
+      ctx.fill();
       ctx.stroke();
+      ctx.restore();
     }
+    ctx.fillStyle = BROWN;
+    ctx.strokeStyle = BROWN;
     ctx.beginPath();
     ctx.moveTo(-r * 0.6, r * 0.12);
     ctx.quadraticCurveTo(0, r * 1.0, r * 0.6, r * 0.12);
@@ -168,6 +174,19 @@ function drawFace(ctx, kind, r, time) {
     ctx.beginPath();
     ctx.arc(0, r * 0.72, r * 0.34, Math.PI * 1.22, Math.PI * 1.78);
     ctx.stroke();
+  } else if (kind === 'scream') {
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(s * ex, ey, r * 0.22, r * 0.28, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = BROWN;
+      circle(ctx, s * ex, ey, r * 0.08);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.42, r * 0.28, r * 0.36, 0, 0, TAU);
+    ctx.fill();
   }
   void time;
 }
@@ -245,7 +264,7 @@ export function drawRays(ctx, x, y, s = 1, alpha = 1) {
   ctx.translate(x, y);
   ctx.scale(s, s);
   ctx.fillStyle = '#ffe81a';
-  ctx.strokeStyle = '#a07a00';
+  ctx.strokeStyle = '#2b1b0c';
   ctx.lineWidth = 1.5;
   for (const a of [-0.62, 0, 0.62]) {
     ctx.save();
@@ -365,8 +384,8 @@ export function drawImpact(ctx, x, y, r, alpha = 1, rot = 0) {
 }
 
 export function drawHealthBar(ctx, x, y, frac, lag) {
-  const w = 104;
-  const h = 15;
+  const w = 118;
+  const h = 22;
   ctx.save();
   ctx.translate(x - w / 2, y - h / 2);
   ctx.beginPath();
@@ -498,9 +517,15 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.fill();
-  // cuffs
-  shape('#3b4a63', [[-54, -10], [-36, -18], [-28, 14], [-48, 18]]);
-  shape('#3b4a63', [[54, -8], [36, -18], [30, 12], [48, 18]]);
+  // cuffs with gold studs
+  shape('#3b2a22', [[-54, -10], [-36, -18], [-28, 14], [-48, 18]]);
+  shape('#3b2a22', [[54, -8], [36, -18], [30, 12], [48, 18]]);
+  ctx.fillStyle = '#f4b820';
+  for (const [sx, sy] of [[-46, -2], [-40, 6], [46, -2], [40, 6]]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.4, 0, TAU);
+    ctx.fill();
+  }
   // hands
   shape('#f7c8b4', [[-36, -18], [-8, -22], [20, -6], [26, 10], [8, 24], [-10, 20], [-28, 14]]);
   shape('#fbe3d6', [[36, -18], [10, -20], [-14, -4], [-18, 8], [-4, 14], [12, 2], [30, 12]]);
@@ -520,9 +545,9 @@ export function drawVignette(ctx, alpha) {
   if (alpha <= 0) return;
   ctx.save();
   const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 1.05);
-  g.addColorStop(0, 'rgba(255,40,60,0)');
-  g.addColorStop(0.5, `rgba(255,60,100,${0.1 * alpha})`);
-  g.addColorStop(1, `rgba(255,40,95,${0.46 * alpha})`);
+  g.addColorStop(0, 'rgba(255,30,70,0)');
+  g.addColorStop(0.42, `rgba(255,30,88,${0.16 * alpha})`);
+  g.addColorStop(1, `rgba(255,20,70,${0.62 * alpha})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
@@ -645,6 +670,22 @@ export function drawSplash(ctx, x, y, progress, alpha = 1, seed = 1) {
     circle(ctx, px, py, Math.max(0.6, rad));
     ctx.fill();
   }
+  ctx.restore();
+}
+
+/** Concentric splash ring under a coin that has hit the water. */
+export function drawRipple(ctx, x, y, r, alpha = 1) {
+  if (alpha <= 0 || r <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.36, 0, 0, TAU);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.55, r * 0.2, 0, 0, TAU);
+  ctx.stroke();
   ctx.restore();
 }
 

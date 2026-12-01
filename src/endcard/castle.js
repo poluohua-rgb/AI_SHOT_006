@@ -342,7 +342,7 @@ export function buildCastle() {
   finialHole.position.set(0, APEX - 0.16, 2.545);
   finialHole.rotation.z = Math.PI / 2;
   rafters.add(finial, finialHole);
-  piece(rafters, [[1487, [3.4, 0.5, -0.5]], [1488, 0]]);
+  piece(rafters, [[1489, [4.2, 0.4, -0.4]], [1492, 0]]);
 
   /* ---- door, body side walls ---- */
   const door = new THREE.Group();
@@ -369,6 +369,11 @@ export function buildCastle() {
   const gableWall = shadowed(new THREE.Mesh(wallGeo, M.wall));
   gableWall.position.z = 1.72;
   piece(gableWall, [[1498, 7.2], [1500, 3.2], [1502, 0]]);
+  for (const s of [-1, 1]) {
+    const panel = blk(s < 0 ? [-1.55, -0.55, 1.85, 2.25] : [0.55, 1.55, 1.85, 2.25], null, 2.4, 5.6, M.light);
+    piece(panel, [[1498, 6.8], [1500, 3.4], [1502, 0]]);
+  }
+  piece(blk([-0.32, 0.32, 1.9, 2.2], null, 5.5, 6.4, M.cap), [[1499, 5.8], [1501, 2.6], [1503, 0]]);
 
   /* ---- gold shields ---- */
   const shieldShape = (w, h1, h2) => {
@@ -622,7 +627,7 @@ export function buildCastle() {
       const u = (bx + FLAG_W / 2) / FLAG_W;
       const v = by / (FLAG_H / 2);
       const notch = u > 0.99 ? 0.3 * (1 - Math.abs(v)) : 0;
-      const w = Math.sin(u * 7.5 - t * 6.5) * 0.14 * u + Math.sin(u * 3.1 - t * 3.7 + 1) * 0.08 * u;
+      const w = Math.sin(u * 7.5 - t * 6.5) * 0.28 * u + Math.sin(u * 3.1 - t * 3.7 + 1) * 0.16 * u;
       cp3.setXYZ(i, -(u * FLAG_W - notch) * (1 - 0.03 * Math.sin(t * 2.3) * u), by + Math.sin(u * 5 - t * 5) * 0.035 * u - u * 0.03, w);
     }
     cp3.needsUpdate = true;
