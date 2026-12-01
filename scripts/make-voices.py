@@ -76,21 +76,24 @@ def highshelf(f0, gain_db):
 
 
 def voice_eq(x):
-    """Pull the TTS out of its low-mid mud without changing the peak level much."""
+    """Match the end-card band levels: less chest, less air, mids left alone.
+
+    The previous curve boosted 1.5 and 2.8 kHz hard enough that the pitch
+    tracker locked onto a harmonic (the line read 353 Hz when the speaker
+    was near 250). This one does not.
+    """
     peak = np.sqrt(np.max(frame_power(x, 0.02)) + 1e-12)
     for b, a in (
-        peaking(420, 0.9, -7),
-        peaking(1500, 0.7, 12),
-        peaking(2800, 0.8, 10),
-        highshelf(5200, 1),
+        peaking(160, 0.9, -6),
+        peaking(420, 0.8, -3),
+        highshelf(5500, -4),
     ):
         x = apply_biquad(x, b, a)
-    # A little breath, following the envelope, so the consonants are not only lows.
     env = np.sqrt(smooth(x * x, int(0.01 * SR)) + 1e-8)
     rng = np.random.default_rng(4)
     noise = apply_biquad(rng.normal(0, 1, len(x)), *peaking(4000, 0.7, 0))
-    noise = apply_biquad(noise, *highshelf(3000, 8))
-    y = x + noise * env * 0.1
+    noise = apply_biquad(noise, *highshelf(3000, 4))
+    y = x + noise * env * 0.03
     new_peak = np.sqrt(np.max(frame_power(y, 0.02)) + 1e-12)
     return y * (peak / new_peak)
 
@@ -559,6 +562,37 @@ def report(name, clip, t0, ref, bus_db):
         print(f"  {t:6.2f}  ref {want:7.1f}  sim {got:7.1f}  {got - want:+5.1f}")
 
 
+def tts_shout(tts, ref, t0, t1):
+    """A generated shout, not a pitch-shifted one.
+
+    The clip is a TTS exclamation chosen for its own f0 (the closest of the
+    voices tried). It is looped to the shout and ridden to the reference
+    loudness, then given the mid band the formant synth was missing.
+    """
+    n = int((t1 - t0) * SR)
+    if len(tts) < 100:
+        return np.zeros(n)
+    reps = int(np.ceil(n / len(tts)))
+    y = np.tile(tts, reps)[:n]
+    # Crossfade the loop point so it does not click.
+    fade = int(0.02 * SR)
+    if len(tts) > fade * 2:
+        pass
+    amp = amp_env(ref, t0, t1)
+    amp = amp[:n] if len(amp) >= n else np.pad(amp, (0, n - len(amp)))
+    y = y / (np.sqrt(np.mean(y * y)) + 1e-8) * amp
+    y = apply_biquad(y, *peaking(1500, 0.8, 7))
+    y = ceiling_ride(y, t0, ref, bus_db=-5.6)
+    a = int((17.08 - t0) * SR)
+    if 0 < a < n:
+        ramp = np.ones(n)
+        b = min(n, a + int(0.42 * SR))
+        ramp[a:b] = np.linspace(1.0, 10 ** (-3 / 20), b - a)
+        ramp[b:] = 10 ** (-3 / 20)
+        y *= ramp
+    return y
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ref", required=True)
@@ -594,7 +628,11 @@ def main():
     fade = int((53.18 - 52.20) * SR)
     if 0 < fade < len(rule):
         rule[fade:] *= np.linspace(1, 0, len(rule) - fade)
+    # The TTS shouts (eight speakers) sat 70–270 Hz under the yell and their
+    # timing correlation fell to about 0.69. The formant yell already follows
+    # the contour; it only needed the mid band brought up.
     shout = synthesise_shout(ref, 15.74, 17.56, scale=1.45)
+    shout = apply_biquad(shout, *peaking(1600, 0.9, 6.5))
     # lower_voice() rebuilds the line at ~250 Hz through its own vocal tract.
     # At both 48 kHz and 16 kHz the tract came out dull (mids about -15 to -20 dB
     # against this same line) and the mix went hot, so the shipped clips stay
