@@ -26,7 +26,7 @@ function masonryTexture(seed) {
     256,
     (g, w, h) => {
       const rng = mulberry32(seed);
-      g.fillStyle = '#9a8c8c';
+      g.fillStyle = '#cabfc0';
       g.fillRect(0, 0, w, h);
       const rows = 3;
       const rh = h / rows;
@@ -34,7 +34,7 @@ function masonryTexture(seed) {
         let x = -rng() * 60;
         while (x < w) {
           const bw = 64 + rng() * 64;
-          const t = 0.84 + rng() * 0.22;
+          const t = 0.95 + rng() * 0.07;
           const c = (v) => Math.round(Math.min(255, v * t));
           for (const bx of x + bw > w ? [x, x - w] : [x]) {
             g.fillStyle = `rgb(${c(250)},${c(244)},${c(248)})`;
@@ -47,7 +47,7 @@ function masonryTexture(seed) {
             g.fillStyle = sh;
             g.fillRect(bx + 2, r * rh + 2, bw - 4, rh - 4);
             for (let k = 0; k < 14; k++) {
-              g.fillStyle = rng() < 0.5 ? 'rgba(60,40,40,0.12)' : 'rgba(255,255,255,0.12)';
+              g.fillStyle = rng() < 0.5 ? 'rgba(60,40,40,0.04)' : 'rgba(255,255,255,0.04)';
               g.fillRect(bx + 4 + rng() * (bw - 10), r * rh + 4 + rng() * (rh - 10), 2 + rng() * 6, 2 + rng() * 3);
             }
           }
