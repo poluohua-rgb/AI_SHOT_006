@@ -3,10 +3,10 @@ import { buildLogoLetter } from '../core/logo-art.js';
 
 // Final rectangles (1280x720 px) of each letter including outline and extrusion, landing frame, tilt.
 const LETTERS = [
-  { ch: '奔', box: [429, 63, 546, 186], land: 1541, rot: -0.03 },
-  { ch: '奔', box: [543, 74, 651, 188], land: 1543, rot: 0.015 },
-  { ch: '王', box: [650, 71, 742, 174], land: 1545.2, rot: -0.012 },
-  { ch: '国', box: [746, 60, 845, 187], land: 1547.5, rot: 0.015 },
+  { ch: '奔', box: [429, 57, 551, 188], land: 1541, rot: -0.03 },
+  { ch: '奔', box: [541, 69, 653, 194], land: 1543, rot: 0.015 },
+  { ch: '王', box: [648, 68, 747, 186], land: 1545.2, rot: -0.012 },
+  { ch: '国', box: [744, 52, 843, 189], land: 1547.5, rot: 0.015 },
 ];
 // vertical offset (px) around the landing frame: fast fall, small overshoot, settle
 const DROP = [[-4, -310], [-3, -224], [-2, -146], [-1, -86], [0, -11], [1, 6], [2, -4], [3, 0]];
