@@ -737,6 +737,9 @@ export function createCity() {
     albedo(gu.uWater.value, water, lup);
     albedo(gu.uWaterHi.value, waterHi, lup);
     gu.uNightGlow.value = 0.35 * night;
+    albedo(gu.uHazeCol.value, [200, 140, 130], lup);
+    gu.uHaze.value = (0.26 - 0.2 * night) * smooth(seg(f, 1406, 1414));
+    gu.uHazeD.value.set(dist * 1.1, dist * 1.45);
     const sand = mix3([220, 160, 112], [226, 170, 124], farK);
     albedo(gu.uSand.value, sand, lupDay);
     const grow = Math.sin(Math.PI * seg(f, 1385.5, 1390.5));

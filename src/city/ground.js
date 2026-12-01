@@ -36,6 +36,9 @@ uniform float uSpokeP;
 uniform vec4 uBlob;
 uniform float uNightGlow;
 uniform float uGlowR;
+uniform vec3 uHazeCol;
+uniform vec2 uHazeD;
+uniform float uHaze;
 
 float h21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -119,6 +122,8 @@ vec3 cityGround(vec2 p) {
 
   vec3 col = mix(water, uSkirt, skirtM);
   col = mix(col, sand, sandM);
+  // dusk: warm lavender-peach haze over the farthest ground at the top of the frame
+  col = mix(col, uHazeCol, uHaze * smoothstep(uHazeD.x, uHazeD.y, distance(vCityWp, cameraPosition)));
   return col;
 }
 `;
@@ -166,6 +171,9 @@ export function createGround({ lobes, discs, corridor, corridorW, skirts, spokes
     uBlob: { value: new THREE.Vector4(0, 0, 1, 0) },
     uNightGlow: { value: 0 },
     uGlowR: { value: 25 },
+    uHazeCol: { value: new THREE.Color() },
+    uHazeD: { value: new THREE.Vector2(1e4, 2e4) },
+    uHaze: { value: 0 },
   };
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
