@@ -16,6 +16,7 @@ uniform vec3 uShallow;
 uniform vec3 uDeep;
 uniform vec3 uLight;
 uniform vec3 uSeabed;
+uniform vec3 uTint;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -52,6 +53,7 @@ void main() {
   vec2 p = vPos;
   float big = fbm(p * 0.06 + vec2(3.1, 9.2));
   vec3 col = mix(uShallow, uDeep, smoothstep(0.32, 0.7, big));
+  col *= uTint;
   // broad soft swells
   vec2 q = vec2(p.x * 0.12 + uTime * 0.02, p.y * 0.3 - uTime * 0.03);
   float swell = fbm(q + vec2(big * 1.5, 0.0));
@@ -75,6 +77,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const ONE = new THREE.Vector3(1, 1, 1);
+const LATE = new THREE.Vector3(1.27, 0.94, 1.0);
+
 export function createWater() {
   const material = new THREE.ShaderMaterial({
     transparent: true,
@@ -87,6 +92,7 @@ export function createWater() {
       uDeep: { value: new THREE.Color(0x52a2de) },
       uLight: { value: new THREE.Color(0x96def6) },
       uSeabed: { value: new THREE.Color(0xb8986e) },
+      uTint: { value: new THREE.Vector3(1, 1, 1) },
     },
   });
   const group = new THREE.Group();
@@ -109,6 +115,12 @@ export function createWater() {
     group,
     update(t) {
       material.uniforms.uTime.value = t;
+      const f = t * 30;
+      const ramp = (a, b) => Math.min(1, Math.max(0, (f - a) / (b - a)));
+      // linear-space tint per stretch of the clip: brighter and warmer at the opening, sandier and less green from the second lobe on
+      const tint = material.uniforms.uTint.value;
+      if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
+      else tint.set(1, 1, 1).lerp(LATE, ramp(470, 540));
     },
   };
 }
