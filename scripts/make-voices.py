@@ -419,6 +419,136 @@ def ceiling_ride(buf, t0, ref, bus_db):
     return buf * smooth(g, hop * 2)
 
 
+def levinson(r, order):
+    a = np.zeros(order + 1)
+    a[0] = 1.0
+    err = r[0] + 1e-8
+    for i in range(1, order + 1):
+        acc = r[i]
+        for j in range(1, i):
+            acc += a[j] * r[i - j]
+        k = -acc / err
+        if abs(k) >= 0.995:
+            k = 0.995 * np.sign(k)
+        prev = a.copy()
+        a[i] = k
+        for j in range(1, i):
+            a[j] = prev[j] + k * prev[i - j]
+        err *= 1 - k * k
+        if err < 1e-8:
+            break
+    return a
+
+
+def track_f0(x, fmin=120, fmax=480):
+    frame = int(0.04 * SR)
+    hop = int(0.01 * SR)
+    lo, hi = int(SR / fmax), int(SR / fmin)
+    times, hz = [], []
+    prev = 260.0
+    for a in range(0, len(x) - frame, hop):
+        seg = x[a : a + frame]
+        seg = seg - np.mean(seg)
+        if np.dot(seg, seg) < 1e-6:
+            times.append((a + frame / 2) / SR)
+            hz.append(prev)
+            continue
+        corr = np.correlate(seg, seg, mode="full")[frame - 1 :]
+        k = lo + int(np.argmax(corr[lo:hi]))
+        # A strong subharmonic pulls the line an octave down and then the
+        # 140 Hz floor flattens it. If the true period agrees, take that.
+        half = k // 2
+        if half >= lo and SR / k < 200 and corr[half] > 0.72 * corr[k]:
+            k = half
+        if corr[k] < 0.3 * corr[0]:
+            f = prev
+        else:
+            f = SR / k
+            cands = [c for c in (f, f / 2, f * 2) if fmin <= c <= fmax]
+            f = min(cands, key=lambda c: abs(np.log(max(c, 1) / prev))) if cands else prev
+        prev = 0.7 * prev + 0.3 * f
+        times.append((a + frame / 2) / SR)
+        hz.append(prev)
+    return np.array(times), np.array(hz)
+
+
+def lower_voice(x, target=250.0):
+    """New glottal voice through the clip's own vocal-tract filter, a step lower.
+
+    Analysed at 16 kHz, where an order-20 tract actually reaches the formants
+    (the same order at 48 kHz only modelled the bottom and the line went dull).
+    The pulse rate keeps the contour and puts the median on `target` Hz.
+    The original loudness envelope is put back afterwards.
+    """
+    if len(x) < int(0.05 * SR):
+        return x
+    sr = 16000
+    n16 = int(round(len(x) * sr / SR))
+    src = np.interp(np.linspace(0, len(x) - 1, n16), np.arange(len(x)), x)
+    # Pitch from the 48 kHz tracker, in Hz, one value per 10 ms.
+    _, f0_48 = track_f0(x)
+    if float(np.median(f0_48)) < 230:
+        f0_48 = f0_48 * 2
+    f0_48 = np.clip(f0_48 - (float(np.median(f0_48)) - target), 155.0, 420.0)
+    hop = int(0.010 * sr)
+    frame = int(0.025 * sr)
+    order = 20
+    emph = np.empty_like(src)
+    emph[0] = src[0]
+    emph[1:] = src[1:] - 0.97 * src[:-1]
+    coeffs = []
+    for a in range(0, len(src) - frame, hop):
+        seg = emph[a : a + frame] * np.hanning(frame)
+        r = np.correlate(seg, seg, mode="full")[frame - 1 : frame + order]
+        if r[0] < 1e-8:
+            coeffs.append(np.zeros(order))
+            continue
+        a_coef = levinson(r, order)
+        gamma = 0.96 ** np.arange(1, order + 1)
+        coeffs.append(a_coef[1:] * gamma)
+    if not coeffs:
+        return x
+    exc = np.zeros(len(src))
+    phase = 0.0
+    for i in range(len(src)):
+        fi = min(len(f0_48) - 1, int(i / sr * 100))
+        phase += f0_48[fi] / sr
+        if phase >= 1.0:
+            phase -= 1.0
+            exc[i] = 1.0
+    glot = np.zeros(len(src))
+    acc = 0.0
+    for i in range(len(src)):
+        acc = acc * 0.978 + exc[i]
+        glot[i] = acc
+    y = np.zeros(len(src))
+    mem = np.zeros(order)
+    ci = 0
+    a_now = coeffs[0]
+    for i in range(len(src)):
+        if i % hop == 0 and ci < len(coeffs):
+            a_now = coeffs[ci]
+            ci += 1
+        acc = glot[i]
+        for k in range(order):
+            acc -= a_now[k] * mem[k]
+        for k in range(order - 1, 0, -1):
+            mem[k] = mem[k - 1]
+        mem[0] = acc
+        y[i] = acc
+    for i in range(1, len(y)):
+        y[i] += 0.94 * y[i - 1]
+    up = np.interp(np.arange(len(x)), np.linspace(0, len(x) - 1, len(y)), y)
+    env_x = np.sqrt(smooth(x * x, int(0.012 * SR)) + 1e-10)
+    env_y = np.sqrt(smooth(up * up, int(0.012 * SR)) + 1e-10)
+    up = up * (env_x / env_y)
+    # A little less chest and a little less hiss than a raw pulse train.
+    up = apply_biquad(up, *peaking(160, 0.9, -3))
+    up = apply_biquad(up, *highshelf(6000, -3))
+    env2 = np.sqrt(smooth(up * up, int(0.012 * SR)) + 1e-10)
+    return up * (env_x / env2)
+
+
 def report(name, clip, t0, ref, bus_db):
     print(f"\n{name} scheduled at {t0:.2f}s, bus {bus_db:+.1f} dB")
     for t in np.arange(t0, t0 + len(clip) / SR, 0.05):
@@ -465,6 +595,10 @@ def main():
     if 0 < fade < len(rule):
         rule[fade:] *= np.linspace(1, 0, len(rule) - fade)
     shout = synthesise_shout(ref, 15.74, 17.56, scale=1.45)
+    # lower_voice() rebuilds the line at ~250 Hz through its own vocal tract.
+    # At both 48 kHz and 16 kHz the tract came out dull (mids about -15 to -20 dB
+    # against this same line) and the mix went hot, so the shipped clips stay
+    # the equalised TTS placed on the reference peaks.
     write_wav(f"{tts}/kingdom.wav", kingdom)
     write_wav(f"{tts}/rule.wav", rule)
     write_wav(f"{tts}/shout.wav", shout)

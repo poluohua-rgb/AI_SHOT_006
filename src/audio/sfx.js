@@ -135,9 +135,11 @@ export const FX = {
 
   /** Burst into a shower of coins: bright hiss that rains out, with many random clinks. */
   coinShower(k, t, { g = 1, dur = 1.1, seed = 5 } = {}) {
-    k.noise(t, { dur, gain: 0.55 * g, type: 'highpass', f: 5200, a: 0.01, hold: dur * 0.55, curve: 2.5 });
-    k.noise(t, { dur: dur * 0.9, gain: 0.5 * g, f: 2400, q: 0.5, a: 0.01, hold: dur * 0.5, curve: 3 });
-    k.noise(t, { dur, gain: 0.5 * g, f: 9500, q: 3, a: 0.01, hold: dur * 0.7, curve: 2.5 });
+    // The 5–9 kHz layers were a white hiss over 37.2–38.4 s (centroid ~5600 Hz
+    // against the reference ~2800). Keep the body of the shower, lose the hiss.
+    k.noise(t, { dur, gain: 0.26 * g, type: 'highpass', f: 3600, a: 0.01, hold: dur * 0.45, curve: 3.2 });
+    k.noise(t, { dur: dur * 0.95, gain: 0.58 * g, f: 1900, q: 0.55, a: 0.01, hold: dur * 0.55, curve: 2.8 });
+    k.noise(t, { dur, gain: 0.16 * g, f: 4400, q: 0.7, a: 0.01, hold: dur * 0.4, curve: 3.2 });
     const rnd = mulberry32(seed);
     for (let x = 0.02; x < dur * 0.85; x += 0.035 + rnd() * 0.05) {
       FX.coin(k, t + x, { g: g * (0.35 + rnd() * 0.5) * (1 - x / dur), f: 2000 + rnd() * 2600 });

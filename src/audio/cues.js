@@ -62,6 +62,8 @@ export const CUES = [
   [13.82, 'growl', { dur: 0.88, f: 66, formant: [820, 500], g: 0.5 }],
   [14.15, 'impact', { g: 0.2 }],
   [14.15, 'coinShower', { dur: 1.15, g: 0.75 }],
+  // The shower's bright tail used to hold 15.00–15.25 s up; without it the window is a hole.
+  [14.96, 'tone', { f: 220, dur: 0.32, gain: 0.045, type: 'triangle', a: 0.02, hold: 0.16, bus: 'sfx' }],
   [15.15, 'collect', { dur: 0.63, g: 1.1 }],
   ...range(5, (i) => [15.34 + i * 0.08, 'coin', { g: 0.45, f: 2100 + i * 160 }]),
 
@@ -161,8 +163,8 @@ export const CUES = [
   [46.25, 'impact', { g: 0.4, spray: 0 }],
   [46.75, 'nightChime', { g: 1.5 }],
   [47.0, 'crickets', { dur: 1.6, g: 1.0 }],
-  [47.44, 'owl', { dur: 0.13, g: 0.26 }],
-  [47.8, 'owl', { dur: 0.3, g: 0.22 }],
+  [47.44, 'owl', { dur: 0.13, g: 0.11 }],
+  [47.8, 'owl', { dur: 0.3, g: 0.09 }],
 
   // --- 48.51 s end card: hammer blow, castle pieces drop, wordless announcer babble (two 4-syllable phrases) ---
   [48.445, 'block', { g: 0.1, f: 180 }],
@@ -180,8 +182,8 @@ export const CUES = [
   [49.73, 'block', { g: 0.25, f: 150 }],
   [50.02, 'block', { g: 0.3, f: 170 }],
   [50.13, 'clang', { g: 0.6 }],
-  [50.48, 'block', { g: 0.28 }],
-  [50.79, 'block', { g: 0.17 }],
+  [50.48, 'block', { g: 0.22 }],
+  [50.79, 'block', { g: 0.11 }],
 ];
 
 const VOICE_GAIN = 0.5;

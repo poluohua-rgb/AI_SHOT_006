@@ -239,7 +239,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     buses[name] = g;
     return g;
   }
-  bus('music', 1, 0.2);
+  bus('music', 1, 0.34);
+  bus('strings', 1, 0.72);
   bus('sfx', 1, 0.2);
   bus('vox', 1, 0.28);
   bus('wet', 1, 0.45);
@@ -395,6 +396,74 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     g.gain.linearRampToValueAtTime(0, T(t + o.dur) + 0.015);
     s.connect(g);
     output(g, { bus: 'music', ...o });
+  }
+
+  /**
+   * Legato strings: detuned triangles through a dull low-pass, written for notes that
+   * overlap. { f, dur, gain, pan, lp, a }
+   */
+  function strings(t, o) {
+    if (!live(t, o.dur)) return;
+    const f0 = hz(o.f);
+    const mix = ctx.createGain();
+    // Mostly fundamental. A bright triangle's 3rd harmonic was reading as a
+    // different pitch class (G# turned into D#) and pulling the chroma off.
+    for (const [cents, lvl] of [[-5, 0.35], [0, 1], [6, 0.32]]) {
+      const src = osc('sine', t, o.dur);
+      src.frequency.value = f0 * 2 ** (cents / 1200);
+      if (o.vib && cents === 0) {
+        const l = osc('sine', t, o.dur);
+        l.frequency.value = o.vib[0];
+        const lg = ctx.createGain();
+        ramp(lg.gain, t, [[0, 0], [0.12, 0], [0.4, o.vib[1]]]);
+        l.connect(lg).connect(src.frequency);
+      }
+      const gg = ctx.createGain();
+      gg.gain.value = lvl;
+      src.connect(gg).connect(mix);
+    }
+    const body = osc('triangle', t, o.dur);
+    body.frequency.value = f0;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.22;
+    body.connect(bg).connect(mix);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = o.lp || 1500;
+    lp.Q.value = 0.6;
+    const g = ctx.createGain();
+    const a = Math.min(o.a ?? 0.07, o.dur * 0.4);
+    const rel = Math.min(0.14, o.dur * 0.35);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur - rel), o.gain * 0.92], [o.dur, 0]]);
+    mix.connect(lp).connect(g);
+    output(g, { bus: 'strings', pan: o.pan || 0 });
+  }
+
+  /**
+   * Sustained bass with a real fundamental and, above G2, a sub octave.
+   * Sines, so the 7th harmonic of a bright pluck cannot masquerade as another pitch. { f, dur, gain, pan }
+   */
+  function warmBass(t, o) {
+    if (!live(t, o.dur)) return;
+    const f0 = hz(o.f);
+    const partials = [[1, 1], [2, 0.22]];
+    if (f0 >= 75) partials.push([0.5, 1.2]);
+    const sum = partials.reduce((s, p) => s + p[1], 0);
+    const mix = ctx.createGain();
+    for (const [mult, lvl] of partials) {
+      const f = f0 * mult;
+      if (f < 30) continue;
+      const src = osc('sine', t, o.dur);
+      src.frequency.value = f;
+      const gg = ctx.createGain();
+      gg.gain.value = lvl / sum;
+      src.connect(gg).connect(mix);
+    }
+    const g = ctx.createGain();
+    const a = Math.min(0.03, o.dur * 0.25);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur * 0.82), o.gain * 0.88], [o.dur, 0]]);
+    mix.connect(g);
+    output(g, { bus: 'music', pan: o.pan || 0 });
   }
 
   /** Clarinet-like reed: odd harmonics, soft attack, a little delayed vibrato. { f, dur, gain, pan } */
@@ -562,5 +631,5 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
   }
 
-  return { ctx, noise, tone, bell, pluck, reed, voice, growl, pulses, sample, setWindow, dispose, makeup, from, startAt };
+  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, voice, growl, pulses, sample, setWindow, dispose, makeup, from, startAt };
 }

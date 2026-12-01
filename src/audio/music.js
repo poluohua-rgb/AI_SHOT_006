@@ -1,14 +1,25 @@
-// The background tune: a sneaky comedy "oom-pah" in A minor at 167.4 BPM (one beat = 0.3585 s).
-// Pizzicato bass on every beat, pizzicato chord stabs on every off-beat, a light tick of percussion and
-// an occasional clarinet line, following the bass line / harmony heard in the reference:
-//   2.78 s   pick-up (E F# G#) into section A (Am ... F ... E7 ... Am Dm E7), which stops dead at 14.8 s
-//   17.12 s  same pick-up into section B (Am Dm G C F Dm E7, four beats per chord, walking E D C B back to Am)
-//   32.0 s   section C, the circle of fifths two beats per chord (Am Dm G C F Bdim E7 Am), ending on C at 47.1 s
+// The background tune, played from the transcribed bass line. A 167 BPM grid (one beat = 0.3585 s)
+// is the one the reference bass onsets actually sit on: the F–C / D–A figures at 23.4–26.1 s and the
+// A–E figures at 17.5–19.5 s land within about 40 ms, while a rigid 150 BPM grid misses them (median
+// error about 96 ms). The autocorrelation also peaks at 167, with a weaker lobe at 150 — that lobe is
+// the loose bounce, not a second tempo. The grid is therefore 167, nudged 20 ms early (the mix lagged
+// the reference by that much) and swayed by a slow rubato so it is not a metronome.
+//
+// The notes are the same transcription as before (the bass line checked out). What changed is the
+// orchestra: sustained bass with a real fundamental and a sub octave, legato strings on the chords
+// and the melody, and a quiet string bed from the downbeat. No plucked noise transient.
+//   0.02 s   quiet Am bed under the opening, until the pick-up
+//   2.76 s   pick-up (E F# G#) into section A, which ends near 14.8 s
+//   17.10 s  same pick-up into section B
+//   31.98 s  section C, ending as the night falls (~46.9 s)
 import { hz } from './synth.js';
 
-export const BEAT0 = 17.66; // clip time of beat 0 (first downbeat of section B)
+export const BEAT0 = 17.64; // clip time of beat 0, 20 ms earlier than the old grid
 export const BEAT = 0.3585;
 export const beatTime = (k) => BEAT0 + k * BEAT;
+// Slow rubato, a couple of cents of a beat, so the pulse is not a click track.
+const sway = (k) => 0.008 * Math.sin(k * 0.47);
+const at = (k) => beatTime(k) + sway(k);
 
 const CHORDS = {
   Am: ['A4', 'C5', 'E5'],
@@ -73,56 +84,62 @@ const MELODY = [
   [80, 0.5, 'G5'], [80.5, 0.5, 'C6'], [81, 0.5, 'D6'], [81.5, 0.5, 'B5'], [82, 1, 'C6'],
 ];
 
-export const MUSIC_LEVEL = 0.375;
+export const MUSIC_LEVEL = 0.5;
 
 export function scheduleMusic(k) {
   const L = MUSIC_LEVEL;
-  const bassNote = (t, note, g = 1) => {
-    k.pluck(t, { f: note, dur: 0.3, gain: 0.62 * g * L, bright: 0.35 });
-    k.pluck(t, { f: hz(note) * 2, dur: 0.22, gain: 0.3 * g * L, bright: 0.55 });
-    k.tone(t, { f: hz(note) * 2, dur: 0.2, gain: 0.3 * g * L, type: 'triangle', bus: 'music', a: 0.006 });
-    k.noise(t, { dur: 0.03, gain: 0.16 * g * L, f: 3300, q: 0.6, a: 0.001, bus: 'music' });
+  // Sustained fundamental under a dull pluck. The pluck keeps the beat (and the
+  // chroma the bright arrangement had); the sine is the sub-bass the pluck lacked.
+  const bassNote = (t, note, g = 1, beats = 1) => {
+    const dur = Math.min(beats * BEAT * 0.98, 0.64);
+    k.warmBass(t, { f: note, dur, gain: 0.13 * g * L, pan: -0.12 });
+    k.pluck(t, { f: note, dur: Math.min(0.26, dur), gain: 0.42 * g * L, bright: 0.22 });
   };
-  const stab = (t, chord, g = 1) => {
-    CHORDS[chord].forEach((n, i) => {
-      k.pluck(t + i * 0.004, { f: n, dur: 0.16, gain: 0.2 * g * L, bright: 0.7, pan: i * 0.35 - 0.35 });
+  const pad = (t, chord, g = 1, beats = 1) => {
+    const notes = CHORDS[chord];
+    if (!notes) return;
+    const dur = Math.min(beats * BEAT * 1.05, 0.78);
+    notes.forEach((n, i) => {
+      k.strings(t, { f: n, dur, gain: 0.05 * g * L, pan: (i - 1) * 0.36, a: 0.04 });
+      k.pluck(t + BEAT * 0.48, { f: n, dur: 0.15, gain: 0.11 * g * L, bright: 0.28, pan: (i - 1) * 0.3 });
     });
-    k.pluck(t, { f: hz(CHORDS[chord][2]) * 2, dur: 0.12, gain: 0.07 * g * L, bright: 0.8, pan: 0.2 });
-    k.noise(t, { dur: 0.035, gain: 0.05 * g * L, type: 'highpass', f: 7000, bus: 'music' });
   };
+
+  // Opening: the reference is already musical at 0 s. A quiet Am bed fills the
+  // troughs until the transcribed pick-up, without a new melody.
+  k.warmBass(0.04, { f: 'A1', dur: 2.55, gain: 0.16 * L, pan: -0.1 });
+  ['A3', 'C4', 'E4'].forEach((n, i) => {
+    k.strings(0.04, { f: n, dur: 2.6, gain: 0.07 * L, pan: (i - 1) * 0.4, a: 0.12, lp: 1200 });
+  });
 
   for (const s of SECTIONS) {
     const bass = s.bass.trim().split(/\s+/);
     const chords = s.chords.trim().split(/\s+/);
     const lv = s.level || 1;
-    if (s.pickup) s.pickup.forEach((n, i) => bassNote(beatTime(s.start - 1.5 + i * 0.5), n, 0.7 * lv));
+    if (s.pickup) s.pickup.forEach((n, i) => bassNote(at(s.start - 1.5 + i * 0.5), n, 1.05 * lv, 0.5));
     bass.forEach((tok, i) => {
-      const t = beatTime(s.start + i);
+      const beat = s.start + i;
+      const t = at(beat);
       const [a, b] = tok.split('+');
-      if (a !== '-') {
-        bassNote(t, a, lv);
-        k.tone(t, { f: hz(a) * 2, dur: BEAT * 0.92, gain: 0.11 * lv * L, type: 'triangle', bus: 'wet', a: 0.03, hold: BEAT * 0.7, pan: i % 2 ? 0.55 : -0.55 });
-      }
-      if (b) bassNote(t + BEAT / 2, b, 0.85 * lv);
+      const last = i === bass.length - 1;
+      if (a !== '-') bassNote(t, a, lv * (last ? 0.7 : 1), b ? 0.5 : 1);
+      if (b) bassNote(at(beat + 0.5), b, 0.8 * lv, 0.5);
       const ch = chords[i];
-      if (ch && ch !== '-') stab(t + BEAT / 2, ch, lv);
+      if (ch && ch !== '-' && !last) pad(t, ch, lv * 0.9, 1);
     });
   }
-  // final chord: one last plucked C major under the held clarinet note
-  stab(beatTime(82), 'C', 1.2);
   for (const [b, len, note] of MELODY) {
-    k.reed(beatTime(b), { f: note, dur: len * BEAT * (len >= 1 ? 0.96 : 0.9), gain: 0.085 * L, pan: -0.15 });
+    const dur = len * BEAT * (len >= 1 ? 1.02 : 0.95);
+    k.strings(at(b), { f: note, dur, gain: 0.04 * L, pan: -0.08, lp: 1800, a: 0.02, vib: [5.2, hz(note) * 0.003] });
+    k.reed(at(b), { f: note, dur: dur * 0.96, gain: 0.055 * L, pan: 0.1 });
   }
-  k.reed(beatTime(82), { f: 'E5', dur: BEAT, gain: 0.05 * L, pan: 0.2 });
-  // The tune stops near 47.1 s. A bed that started at 47.35 made 47.5-48.3 s about
-  // 7-10 dB hot, so this one waits until the night air has settled. It underpins the
-  // blocks (48-51 s low-mid) and then gets out of the way before the title.
-  for (const [f, g] of [[165, 0.0055], [247, 0.004], [330, 0.0028]]) {
-    k.tone(48.55, { f, dur: 1.85, gain: g, type: 'sine', bus: 'music', a: 0.18, hold: 1.15, curve: 2.6, pan: f < 200 ? -0.25 : 0.3 });
+  // The tune is over before the night birds. A bed that started at 47.35 made
+  // 47.5-48.3 s hot, so this one waits, stays quiet, and leaves before the title.
+  for (const [f, g] of [[110, 0.01], [165, 0.004], [220, 0.0032]]) {
+    k.warmBass(48.7, { f, dur: 1.55, gain: g, pan: f < 150 ? -0.2 : 0.15 });
   }
-  k.noise(48.6, { dur: 1.7, gain: 0.0032, type: 'bandpass', f: 640, q: 0.55, a: 0.15, hold: 1.0, curve: 2.4, bus: 'music' });
-  // 50.75-50.95 was a few dB hot and 51.00-51.25 was a hole (the reference is already
-  // near -48 dB there, just not empty). A short quiet hiss bridges into the voice.
-  k.noise(49.02, { dur: 0.18, gain: 0.2, type: 'bandpass', f: 520, q: 0.7, a: 0.015, hold: 0.1, curve: 2.8, bus: 'music' });
-  k.noise(51.02, { dur: 0.22, gain: 0.013, type: 'lowpass', f: 900, a: 0.03, hold: 0.08, curve: 4.5, bus: 'music' });
+  k.strings(48.7, { f: 'E3', dur: 1.45, gain: 0.012, pan: 0.25, a: 0.2, lp: 900 });
+  k.strings(48.7, { f: 'A3', dur: 1.45, gain: 0.01, pan: -0.25, a: 0.2, lp: 900 });
+  // 51.00–51.25 is a hole: the reference is quiet there, not empty.
+  k.noise(51.0, { dur: 0.28, gain: 0.03, type: 'lowpass', f: 800, a: 0.03, hold: 0.12, curve: 4.0, bus: 'music' });
 }
