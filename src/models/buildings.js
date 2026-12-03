@@ -612,7 +612,7 @@ function brazier(color = 0x6f7f9c) {
   return g;
 }
 
-function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65, roofH = 1.3, shield = 1.25, porchH = 1.3, sideRoof = 0.72, leanH = 1.5, extras = false } = {}) {
+function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65, roofH = 1.3, shield = 1.25, porchH = 1.3, sideRoof = 0.72, leanH = 1.5, extras = false, clutter = false } = {}) {
   const b = new Batch();
   const T = teamMat;
   // hw = half width (X, along the ridge), hd = half depth (Z)
@@ -711,11 +711,24 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
     }
     b.rbox(1.25, 0.12, 0.28, RIDGE, { pos: [ax - 0.1, aTop + 0.06, az], r: 0.04 });
 
+  }
+  if (extras || clutter) {
     // under the floor: plank walls between the stilts
     const PLANK = 0x84504a;
     const encH = floorY - 0.25;
     b.box(hw + 0.2, encH, 0.08, PLANK, { pos: [-(hw + 0.2) / 2 - 0.05, encH / 2, sz0 - 0.02] });
     b.box(0.08, encH, hd * 2, PLANK, { pos: [-sx0 + 0.02, encH / 2, 0] });
+  }
+  if (clutter) {
+    // scaffold boards and a crate pile beside the ramp foot (ref Lv1 town hall f=1350)
+    for (const [a0, a1] of [[[-sx0 - 0.1, 0.15, sz0 + 0.12], [lx - 0.35, floorY - 0.15, sz0 + 0.12]], [[-sx0 - 0.1, floorY - 0.3, sz0 + 0.14], [lx - 0.35, 0.3, sz0 + 0.14]]]) {
+      b.beam(a0, a1, 0.07, 0.22, 0x945a50);
+    }
+    addCrate(b, lx - 0.4, 0, hd + 1.8, 0.62, 0.3, 2);
+    addCrate(b, lx - 0.35, 0.62, hd + 1.75, 0.5, -0.2, 2);
+    addCrate(b, lx - 0.95, 0, hd + 2.35, 0.56, 0.6, 2);
+  }
+  if (extras) {
 
     // red-brown crates on the landing and piled at the front-right corner
     addCrate(b, hw - 0.15, landY + 0.05, hd + 0.45, 0.6, 0.2, 2);
@@ -952,7 +965,7 @@ export function makeTownHall(stage = 2) {
     body.rotation.y = -58 * DEG;
     body.scale.x = -1;
     // ref f=1350: ~1.4x taller than the barracks-normalised build, mostly wall and stilts, body ~10% narrower
-    stiltHouse(teamMat, { hw: 0.85, hd: 0.8, floorY: 1.95, wallH: 3.9, roofH: 1.05, shield: 0.95, porchH: 0.95, sideRoof: 0.42, leanH: 1.15 }).build(body);
+    stiltHouse(teamMat, { hw: 0.85, hd: 0.8, floorY: 1.95, wallH: 3.9, roofH: 1.05, shield: 0.95, porchH: 0.95, sideRoof: 0.42, leanH: 1.15 , clutter: true }).build(body);
     const br = brazier();
     br.position.set(2.5, 0, 1.3);
     g.add(br);
