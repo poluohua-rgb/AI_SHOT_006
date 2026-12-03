@@ -997,15 +997,18 @@ export function createCity() {
       ctx.fillRect(x - b.r, y - b.r, b.r * 2, b.r * 2);
     }
     ctx.restore();
-    // f=1425-1435: the left water is still night-blue (about 32,63,135) where the
-    // reference has warm haze over it (about 67,59,100). The top of the frame is
-    // already redder than the reference, so this wash stays on the left water only.
+    // The left haze stays. Only the bottom-left water is pulled to cool navy
+    // (35,44,90); it was reading (67,59,106). A faint peach veil on the far right.
     if (state.f >= 1422 && state.f < 1440) {
       const g = ctx.createLinearGradient(0, 200, 380, 200);
       g.addColorStop(0, 'rgba(130, 55, 60, 0.38)');
       g.addColorStop(1, 'rgba(130, 55, 60, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 180, 400, 540);
+      ctx.fillStyle = 'rgba(16, 24, 62, 0.48)';
+      ctx.fillRect(0, 640, 200, 80);
+      ctx.fillStyle = 'rgba(210, 165, 120, 0.10)';
+      ctx.fillRect(1080, 300, 200, 200);
       // Warm window on each of the three enemy buildings. A corner mist here
       // scored +3 on the lower left, so it stays off.
       for (const [x, z] of [[CAMP_KEEP[0], CAMP_KEEP[1]], [CAMP_TENTS[0][0], CAMP_TENTS[0][1]], [CAMP_TENTS[1][0], CAMP_TENTS[1][1]]]) {
