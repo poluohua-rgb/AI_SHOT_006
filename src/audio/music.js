@@ -33,7 +33,7 @@ function cut(t, dur) {
 function palette(t) {
   // Through the cadence at 46.1 s the notes are already written short.
   // Stretching them would turn the off-beat chops back into a pad.
-  if (t < 46.1) return { kind: 'horn', chord: 0.16, bass: 0.18, mel: 0.055, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
+  if (t < 46.1) return { kind: 'horn', chord: 0.16, bass: 0.18, mel: 0.11, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
   // City fanfare: brass and timpani, and it is over at 47.45 s.
   if (t < 47.45) return { kind: 'brass', chord: 0.14, bass: 0.22, mel: 0, lp: 1800, a: 0.04, rel: 0.12, stretch: 1 };
   // Dark percussion under the castle, and nothing at all once the line starts.
@@ -101,7 +101,9 @@ export function scheduleMusic(k) {
       if (p.mel === 0) return;
       const gain = p.mel * vel * barGain(t);
       if (t < 46.1) {
-        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 5200, a: 0.005, pan: 0.2 });
+        // The two notes inside the 31.5 s hole stay centred and dry.
+        const flick = t >= 31.55 && t < 31.95;
+        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 5200, a: 0.005, pan: flick ? 0 : 0.2, bus: flick ? 'voice' : 'music' });
       } else if (p.kind === 'mallet') {
         const f = hz(note);
         k.bell(tt, {

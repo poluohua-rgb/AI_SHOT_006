@@ -19,7 +19,10 @@ export const CUES = [
   // Ends where the music stops (15.03 s), so the shouts are not sitting on a bed.
   [9.0, 'bed', { dur: 6.03, g: 0.20, low: 0.35, f: 1500 }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
-  [25.4, 'bed', { dur: 8.6, g: 0.20, low: 0.3, f: 1500 }],
+  // Stops for the break at 31.50 s. The chops and the bass are already
+  // out; this bed was the side energy that kept the gap from going quiet.
+  [25.4, 'bed', { dur: 6.10, g: 0.20, low: 0.3, f: 1500 }],
+  [31.93, 'bed', { dur: 1.27, g: 0.20, low: 0.3, f: 1500 }],
   // 37.2–38.4 s is already as bright as the reference. A full bed there
   // pulls the centroid down, so this stretch stays lighter.
   [33.2, 'bed', { dur: 8.6, g: 0.12, low: 0.2, f: 1500 }],
@@ -142,7 +145,7 @@ export const CUES = [
   [29.2, 'ticks', { dur: 0.95, g: 1.15 }],
   [29.845, 'ding', { g: 0.5 }],
   ...[100, 75, 150, 88, 250, 100, 88, 100, 100, 100, 100, 112, 125, 88, 88, 100].map((f, i) => [30.38 + i * 0.1, 'post', { g: 0.2 + 0.05 * ((i * 3) % 4) / 3, f }]),
-  [31.86, 'sandFill', { dur: 0.6, g: 0.5 }],
+  [31.96, 'sandFill', { dur: 0.6, g: 0.5 }],
   v(32.4, 0.6, [[0, 526], [0.1, 620], [0.2, 670], [0.33, 684], [0.42, 630], [0.5, 540], [0.6, 440]], ['e', 'a'], 0.95),
   // 32.75 s: the worker's pick is in the gold. The reference has a short
   // knock at 120–250 Hz (it rises in about 45 ms), and the coins start

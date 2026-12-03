@@ -288,6 +288,12 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const wet = ctx.createGain();
   wet.gain.value = 0.9;
   reverb.connect(wet).connect(master);
+  // The bar at 31.5 s is a hole. The reverb tail was the side energy
+  // still sitting in it, so the tail ducks out and comes back after.
+  wet.gain.setValueAtTime(0.9, T(31.50));
+  wet.gain.linearRampToValueAtTime(0.02, T(31.54));
+  wet.gain.setValueAtTime(0.02, T(31.90));
+  wet.gain.linearRampToValueAtTime(0.9, T(31.96));
 
   const buses = {};
   function bus(name, gain, send, dest) {
