@@ -26,15 +26,15 @@ function masonryTexture(seed) {
     256,
     (g, w, h) => {
       const rng = mulberry32(seed);
-      g.fillStyle = '#cabfc0';
+      g.fillStyle = '#a89c9f';
       g.fillRect(0, 0, w, h);
-      const rows = 3;
+      const rows = 5;
       const rh = h / rows;
       for (let r = 0; r < rows; r++) {
-        let x = -rng() * 60;
+        let x = -rng() * 40;
         while (x < w) {
-          const bw = 64 + rng() * 64;
-          const t = 0.95 + rng() * 0.07;
+          const bw = 40 + rng() * 44;
+          const t = 0.94 + rng() * 0.09;
           const c = (v) => Math.round(Math.min(255, v * t));
           for (const bx of x + bw > w ? [x, x - w] : [x]) {
             g.fillStyle = `rgb(${c(250)},${c(244)},${c(248)})`;
@@ -46,22 +46,18 @@ function masonryTexture(seed) {
             sh.addColorStop(1, 'rgba(40,25,25,0.18)');
             g.fillStyle = sh;
             g.fillRect(bx + 2, r * rh + 2, bw - 4, rh - 4);
-            for (let k = 0; k < 14; k++) {
-              g.fillStyle = rng() < 0.5 ? 'rgba(60,40,40,0.04)' : 'rgba(255,255,255,0.04)';
-              g.fillRect(bx + 4 + rng() * (bw - 10), r * rh + 4 + rng() * (rh - 10), 2 + rng() * 6, 2 + rng() * 3);
-            }
           }
           x += bw;
         }
       }
-      // vertical weathering streaks running down the stone, the ref's main grain on pilasters and recesses
+      // faint vertical weathering streaks running down the stone
       for (let i = 0; i < 46; i++) {
         const sx = rng() * w;
         const sy = rng() * h;
         const len = 40 + rng() * 170;
         const sw = 1.5 + rng() * 4.5;
         const st = g.createLinearGradient(0, sy, 0, sy + len);
-        const a = 0.05 + rng() * 0.1;
+        const a = 0.02 + rng() * 0.05;
         st.addColorStop(0, `rgba(70,52,56,${a})`);
         st.addColorStop(1, 'rgba(70,52,56,0)');
         g.fillStyle = st;
