@@ -23,7 +23,7 @@ export const TOWNHALL_YAW = 38 * DEG;
 export const TOWER_AIM0 = 50 * DEG;
 
 const WOOD = 0xf0aa6c; // light structural timber
-const WOOD_PALE = 0xf0c09a; // deck planks
+const WOOD_PALE = 0xdea885; // deck planks
 const WOOD_DARK = 0xb87c60; // ladders, stilts
 const WOOD_RED = 0xa9695a; // enemy-camp stilts and stairs
 const BEAM = 0xe2a262; // roof frame beams
