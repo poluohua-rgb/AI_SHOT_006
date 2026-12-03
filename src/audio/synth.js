@@ -421,7 +421,23 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   voiceShelf.type = 'highshelf';
   voiceShelf.frequency.value = 3500;
   voiceShelf.gain.value = -2.5;
-  voiceIn.connect(voiceClip).connect(voiceShelf).connect(voiceBus);
+  // The spoken line is thin under 350 Hz and a little hard at 2–4 kHz.
+  // The shelf only comes up for that line.
+  const chest = ctx.createBiquadFilter();
+  chest.type = 'lowshelf';
+  chest.frequency.value = 380;
+  const edge = ctx.createBiquadFilter();
+  edge.type = 'peaking';
+  edge.frequency.value = 2800;
+  edge.Q.value = 0.7;
+  chest.gain.setValueAtTime(0, T(0));
+  chest.gain.setValueAtTime(0, T(51.05));
+  chest.gain.linearRampToValueAtTime(7.5, T(51.22));
+  edge.gain.setValueAtTime(0, T(0));
+  edge.gain.setValueAtTime(0, T(51.05));
+  edge.gain.linearRampToValueAtTime(-3, T(51.22));
+  // Ahead of the clipper, so the extra lows cannot set the sample peak.
+  voiceIn.connect(chest).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceBus);
   voiceBus.connect(wide, 0, 0);
   voiceBus.connect(wide, 0, 1);
   const voiceDL = ctx.createDelay(0.05);
