@@ -850,6 +850,13 @@ function poseKing(j, anim, t, opts) {
       capeA = 0.75;
       capeCurl = 0.75;
       capeWave = 0.07;
+    } else if (opts.haul) {
+      // Rescue only: cape drapes off the shoulders instead of sitting board-stiff.
+      // The 45 degree heading is the king's yaw for this window, not a mesh pitch.
+      body.rotation.x = 0.28;
+      capeA = 0.3;
+      capeCurl = -0.7;
+      capeWave = 0.16;
     } else {
       body.rotation.x = 0.12;
       armL.rotation.set(-1.15 + Math.sin(w) * 0.5, 0, 0.7 + Math.cos(w) * 0.25);

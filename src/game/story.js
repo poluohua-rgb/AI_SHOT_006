@@ -521,6 +521,8 @@ export function createStory({ scene, camera, fence }) {
     let yaw = headingOf(kingPos, kingFace, f);
     // Paying for the tower: side-on toward the pad, not still facing the way he walked in.
     if (f >= 312 && f < 352) yaw = yawTo(POS.towerPad[0] - 1.6 - p[0], POS.towerPad[1] - 3.4 - p[1]);
+    // Rescue haul: face down-right so the horse reads diagonal, not flat across the frame.
+    if (f >= 160 && f < 190) yaw = Math.PI * 0.28;
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     // Hidden only for the opening frames. At f=1350 he is riding off the right edge of the corridor.
@@ -529,7 +531,7 @@ export function createStory({ scene, camera, fence }) {
     place(king, p[0], p[1], yaw, circle ? 0.9 : 0);
     if (kingPushing(f)) king.userData.pose('push', t);
     else if (circle) king.userData.pose('swim', t, { horse: false });
-    else if (water) king.userData.pose('swim', t);
+    else if (water) king.userData.pose('swim', t, { haul: f >= 160 && f < 190 });
     else if (f >= 556 && f < 574) king.userData.pose('work', (f - 556) / 30, { period: 0.3 });
     else if (f >= 1058 && f < 1088) king.userData.pose('scream', t);
     else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1) });
