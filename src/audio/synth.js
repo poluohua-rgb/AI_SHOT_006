@@ -169,8 +169,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   }
 
   const master = ctx.createGain();
-  // About +0.7 dB: the whole mix sat that far under the reference.
-  master.gain.value = 1.09;
+  // The beds and the filled holes left the whole clip 0.26 dB over the
+  // reference. This is that much back off the old +0.7 dB, and it is a
+  // level, so the shape of the bed (the flatness) does not move.
+  master.gain.value = 1.058;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
