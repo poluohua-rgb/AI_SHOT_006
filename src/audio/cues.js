@@ -35,11 +35,19 @@ export const CUES = [
   [2.44, 'whoosh', { dur: 0.3, g: 1.2 }],
   v(2.44, 0.25, [[0, 388], [0.08, 424], [0.25, 400]], ['u', 'a'], 1.2),
   [3.68, 'click', { g: 0.8 }],
+  // 4.00 s: the two of them thrash beside the crocodile. The reference
+  // jumps there in the top end (about +14 dB at 1–2 kHz, +22 at 2–4, +38
+  // at 4–8) and holds it for a quarter second, until the wail at 4.37.
+  [4.0, 'spray', { dur: 0.26, g: 0.7 }],
 
   // --- 4.37-7.3 s: villager wails, king answers, handshake pop, recruit ---
   // The reference wail's strong partial is the second harmonic, near 820 Hz, not the fundamental.
   v(4.37, 0.53, [[0, 400], [0.1, 430], [0.23, 400], [0.39, 362], [0.53, 380]], ['u', 'u'], 2.7, { body: 0.12, breath: 0.05, amp: [[0, 0], [0.08, 0.6], [0.2, 1], [0.42, 1], [0.53, 0]] }),
   v(5.08, 0.32, [[0, 100], [0.1, 184], [0.15, 184], [0.32, 100]], 'o', 2.6, { a: 0.06 }),
+  // 5.50 s: the king is in the water under the crocodile's tail. The
+  // reference keeps a bright spray (2–8 kHz, about +12 to +26 dB) for
+  // the moment before the handshake pop.
+  [5.48, 'spray', { dur: 0.16, g: 0.42 }],
   [5.58, 'pop', { g: 0.7 }],
   [5.59, 'sparkle', { g: 1 }],
   [5.83, 'click', { g: 0.3 }],
@@ -56,6 +64,10 @@ export const CUES = [
   v(8.45, 0.2, [[0, 220], [0.08, 262], [0.2, 200]], 'o', 0.6),
   v(8.74, 0.22, [[0, 300], [0.08, 340], [0.22, 250]], 'a', 0.6),
   v(9.23, 0.27, [[0, 256], [0.1, 220], [0.27, 195]], 'o', 1.2),
+  // 9.00 s: the crocodile has the swimmer (the dizzy face). What we lack
+  // is the low end of that grab, 40–250 Hz for under a tenth of a second,
+  // not more splash. The highs there are already louder than the reference.
+  [9.0, 'thump', { g: 0.08, f: 85 }],
   [9.5, 'splashing', { dur: 0.42, g: 0.7, seed: 11 }],
 
   // --- 9.9 s: fence ring closes, water turns to sand; 10.76-11.2 s coins paid; 11.32 s tower ---
@@ -129,6 +141,10 @@ export const CUES = [
   ...[100, 75, 150, 88, 250, 100, 88, 100, 100, 100, 100, 112, 125, 88, 88, 100].map((f, i) => [30.38 + i * 0.1, 'post', { g: 0.2 + 0.05 * ((i * 3) % 4) / 3, f }]),
   [31.86, 'sandFill', { dur: 0.6, g: 0.5 }],
   v(32.4, 0.6, [[0, 526], [0.1, 620], [0.2, 670], [0.33, 684], [0.42, 630], [0.5, 540], [0.6, 440]], ['e', 'a'], 0.95),
+  // 32.75 s: the worker's pick is in the gold. The reference has a short
+  // knock at 120–250 Hz (it rises in about 45 ms), and the coins start
+  // just after, at 33.06.
+  [32.75, 'thump', { g: 0.16, f: 170 }],
 
   // --- 33.06-33.5 s coins land on the pad; 33.72 s whip to the enemy; hissing horde; worker knocked down ---
   [33.06, 'coin', { g: 0.55, f: 2100 }],
@@ -178,12 +194,25 @@ export const CUES = [
   [43.81, 'poof', { g: 0.27 }],
   ...[[43.92, 467], [43.99, 467], [44.06, 517], [44.13, 533]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   ...[44.35, 44.55, 44.75, 44.9].map((t) => [t, 'thump', { g: 0.16 }]),
+  // 44.00 s: the soldiers are formed up in the camp. The reference swells
+  // over about a quarter second (from 43.90, peaking near 44.13) across
+  // the lows and from 500 Hz up, and we were 5–17 dB under it. A crowd
+  // swell, not another call.
+  [43.68, 'swell', { dur: 0.62, g: 0.66 }],
+  // 44.75 s: the whip back to the home shore. From 44.43 to 44.75 the
+  // reference still has the whoosh (air and some low) and ours had already
+  // ended at 44.45. This one starts where that gap opens.
+  [44.46, 'whoosh', { dur: 0.4, g: 0.85, f1: 420, f2: 2400 }],
 
   // --- 44.58 s whip home; 45.05-47.0 s construction rumble (town hall, time-lapse); night falls ---
   [44.58, 'whoosh', { dur: 0.3, g: 0.2 }],
   [45.05, 'rumble', { dur: 2.25, g: 0.2 }],
   [45.3, 'poof', { g: 0.15 }],
   [46.1, 'whoosh', { dur: 0.6, g: 0.35, f1: 300, f2: 1800 }],
+  // 46.25 s: the town hall goes up (the orange glow, wood jumping to 800).
+  // The reference is brighter in the 80 ms before the impact, 500 Hz–4 kHz,
+  // which the build whoosh was not covering.
+  [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400 }],
   [46.25, 'impact', { g: 0.4, spray: 0 }],
   [46.75, 'nightChime', { g: 1.5 }],
   [47.0, 'crickets', { dur: 1.6, g: 1.0 }],

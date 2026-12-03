@@ -41,6 +41,26 @@ export const FX = {
     }
   },
 
+  /**
+   * Water thrown into the air. High band first, a little body under it,
+   * no slap. The holes at 4.0 s and 5.5 s are this shape.
+   */
+  spray(k, t, { g = 1, dur = 0.25 } = {}) {
+    k.noise(t, { dur, gain: 0.5 * g, type: 'highpass', f: 2400, a: 0.004, hold: dur * 0.22, curve: 3.4 });
+    k.noise(t, { dur: dur * 0.75, gain: 0.32 * g, f: 1500, q: 0.55, a: 0.006, hold: dur * 0.18, curve: 3 });
+    k.noise(t, { dur: dur * 0.45, gain: 0.16 * g, type: 'lowpass', f: 480, kind: 'brown', a: 0.008, curve: 3 });
+  },
+
+  /**
+   * A crowd or a build arriving: low weight, a pink mid band and some air,
+   * rising and falling rather than cracking.
+   */
+  swell(k, t, { g = 1, dur = 0.5 } = {}) {
+    k.noise(t, { dur, gain: 0.5 * g, type: 'lowpass', f: 260, kind: 'brown', swell: 0.42 });
+    k.noise(t, { dur, gain: 0.55 * g, f: 900, q: 0.45, kind: 'pink', swell: 0.4 });
+    k.noise(t, { dur, gain: 0.28 * g, type: 'highpass', f: 2800, kind: 'pink', swell: 0.5 });
+  },
+
   /** Water being thrashed: a bed of spray with random bubbly accents. { dur } */
   splashing(k, t, { g = 1, dur = 1, seed = 1 } = {}) {
     k.noise(t, { dur, gain: 0.3 * g, f: 1700, q: 0.5, swell: 0.3 });
