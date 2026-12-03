@@ -329,10 +329,11 @@ function addHair(head, style, color, cfg) {
     head.add(ball(0.41, color, { seg: 16, segH: 10, pos: [0, 0.5, -0.01], scale: [0.98, 0.62, 0.95] }));
     head.add(rbox(0.75, 0.42, 0.34, 0.14, color, { pos: [0, 0.32, -0.19] }));
     head.add(ball(0.2, new THREE.Color(color).lerp(new THREE.Color('#d8a074'), 0.25).getHex(), { pos: [-0.08, 0.69, 0.04], scale: [1.25, 0.2, 1], cast: false }));
-  } else if (style === 'bun') {
+  } else if (style === 'bun' || style === 'cap') {
     head.add(ball(0.4, color, { seg: 16, segH: 10, pos: [0, 0.47, -0.05], scale: [0.98, 0.68, 0.9] }));
     head.add(rbox(0.72, 0.48, 0.3, 0.14, color, { k: 3, pos: [0, 0.28, -0.2] }));
-    if (cfg.bun) head.add(ball(0.13, cfg.bun, { pos: [0, 0.72, -0.2], scale: [1.3, 0.8, 0.9] }));
+    if (style === 'cap') head.add(ball(0.2, new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.12).getHex(), { pos: [-0.08, 0.66, 0.02], scale: [1.25, 0.2, 1], cast: false }));
+    else if (cfg.bun) head.add(ball(0.13, cfg.bun, { pos: [0, 0.72, -0.2], scale: [1.3, 0.8, 0.9] }));
     else head.add(ball(0.16, color, { pos: [0, 0.74, -0.18] }));
   } else if (style === 'fluffy') {
     head.add(ball(0.43, color, { pos: [0, 0.45, -0.05], scale: [1, 0.86, 1] }));
@@ -366,10 +367,11 @@ function makeHuman(cfg) {
     // open vest over the whole torso, shirt showing down the front
     body.add(rbox(0.555, 0.5, 0.39, 0.1, cfg.vest, { pos: [0, 0.255, 0] }));
     body.add(box(0.17, 0.34, 0.02, cfg.shirt, { pos: [0, 0.31, 0.196], cast: false }));
-    if (cfg.trim) {
-      body.add(box(0.56, 0.05, 0.4, cfg.trim, { pos: [0, 0.07, 0], cast: false }));
-      body.add(box(0.56, 0.05, 0.4, cfg.trim, { pos: [0, 0.36, 0], cast: false }));
-    }
+  }
+  if (cfg.trim) {
+    // thin collar and hem only (ref f=1065)
+    body.add(box(0.44, 0.035, 0.3, cfg.trim, { pos: [0, 0.51, 0], cast: false }));
+    body.add(box(0.53, 0.035, 0.37, cfg.trim, { pos: [0, 0.02, 0], cast: false }));
   }
   if (cfg.belt) body.add(box(0.54, 0.07, 0.38, cfg.belt, { pos: [0, 0.07, 0], cast: false }));
   if (cfg.pads) {
@@ -629,8 +631,9 @@ const HUMAN_ANIMS = ['idle', 'run', 'panic', 'cling', 'swim', 'tread', 'lie', 's
 
 const VILLAGERS = [
   { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#56392c', eyes: 'slit' },
-  { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', shoes: '#6b4632', scale: 0.86 },
-  { shirt: '#dcc5b8', vest: '#573330', trim: '#c9ac9c', pants: '#46292a', hair: 'bun', hairColor: '#40282b', shoes: '#2e1c1d' },
+  // ref f=1065 (sheets 05/08): rounded caps without topknots, no white front straps
+  { shirt: '#c9a476', sleeve: '#e8ded4', belt: '#6c4a32', pants: '#8a5a40', skirt: '#c4a070', hair: 'cap', hairColor: '#f3d59a', shoes: '#583a2c', scale: 0.86 },
+  { shirt: '#623f34', sleeve: '#e4dad2', trim: '#e4dad2', pants: '#3e2c26', hair: 'cap', hairColor: '#4c3238', shoes: '#2e1c1d' },
   { shirt: '#b4a096', vest: '#5d4338', sleeve: '#7a5e52', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#4a2a22', brows: '#55342a' },
 ];
 
