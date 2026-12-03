@@ -277,7 +277,7 @@ const WALL_BREAK = [1236, 1240];
 
 // --- crocodile: [f, x, z, heading in degrees (180 = up the screen, 360 = toward the camera)]
 const CROC_KEYS = [
-  [0, -2.8, -13.0, 206], [36, -2.6, -12.8, 206], [44, -2.7, -12.4, 212], [60, -2.6, -12.8, 210], [84, -2.5, -15.0, 197], [112, -2.6, -15.0, 197],
+  [0, -2.8, -13.0, 214], [30, -2.7, -12.85, 228], [36, -2.6, -12.8, 214], [44, -2.7, -12.4, 220], [60, -2.6, -12.8, 210], [84, -2.5, -15.0, 197], [112, -2.6, -15.0, 197],
   [120, -4.6, -12.2, 200], [128, -5.6, -11.2, 210], [135, -6.0, -10.4, 200], [142, -4.8, -12.0, 190], [152, -2.5, -15.0, 197],
   [214, -2.5, -15.0, 197], [222, -5.2, -8.8, 205], [228, -5.6, -7.8, 198], [236, -4.4, -10.2, 188], [286, -3.3, -13.2, 185], [292, -4.0, -14.8, 215],
   [296, -5.3, -16.4, 255], [300, -7.4, -17.9, 300], [305, -7.4, -18.2, 345], [310, -6.4, -17.7, 364], [314, -6.2, -17.5, 366],
@@ -704,7 +704,8 @@ export function createStory({ scene, camera, fence }) {
     }
     let flash = 0;
     for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 0.62;
-    return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail, flash };
+    const sink = f < 46 ? 0.85 * (1 - Math.max(0, (f - 40) / 6)) : 0;
+    return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail, flash, sink };
   }
   function updateCroc(f, t) {
     croc.visible = f < CROC_GONE;
@@ -715,7 +716,7 @@ export function createStory({ scene, camera, fence }) {
     const cs = 1 - 0.3 * sink;
     croc.scale.set(1.36 * cs, 1.2 * cs, 1.12 * cs);
     const moving = Math.hypot(...lin(f + 1, CROC_KEYS).slice(0, 2).map((v, k) => v - [s.x, s.z][k])) * 30;
-    croc.userData.pose({ time: t, tail: s.tail, jaw: s.jaw, rear: s.rear, flash: s.flash, swim: clamp(moving / 4) });
+    croc.userData.pose({ time: t, tail: s.tail, jaw: s.jaw, rear: s.rear, flash: s.flash, swim: clamp(moving / 4), sink: s.sink });
   }
 
   function updateFlying(f) {

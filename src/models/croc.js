@@ -461,7 +461,10 @@ export function makeCroc() {
       const yaw = bend * ((80 * Math.PI) / 180 / TAIL_SEGS) * w;
       const idle = Math.sin(time * 1.3 - i * 0.45) * 0.03 * (0.4 + i / TAIL_SEGS);
       const wave = Math.sin(sw - i * 0.7) * 0.13 * swim;
-      tail[i].rotation.set(i === 0 ? rear * 0.12 : 0, -(yaw + idle + wave), 0);
+      // The reference tail tip is under the water through the opening. A downward
+      // pitch on the outer segments sinks it; the slap (no sink) still clears the surface.
+      const sink = (p.sink || 0) * (i / (TAIL_SEGS - 1));
+      tail[i].rotation.set((i === 0 ? rear * 0.12 : 0) - sink, -(yaw + idle + wave), 0);
     }
 
     for (const m of mats) {
