@@ -337,7 +337,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sideR.gain.setValueAtTime(0.50, T(31.6));
   sideR.gain.linearRampToValueAtTime(0.38, T(32.3));
   sideR.gain.linearRampToValueAtTime(0.36, T(48.15));
-  sideR.gain.setValueAtTime(0.36, T(50.9));
+  sideR.gain.linearRampToValueAtTime(0.30, T(48.40));
+  sideR.gain.setValueAtTime(0.30, T(50.9));
   sideR.gain.linearRampToValueAtTime(0.345, T(51.2));
   sideL.gain.setValueAtTime(0.26, T(0));
   sideL.gain.setValueAtTime(0.26, T(17.4));
@@ -345,7 +346,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sideL.gain.setValueAtTime(0.38, T(31.6));
   sideL.gain.linearRampToValueAtTime(0.29, T(32.3));
   sideL.gain.linearRampToValueAtTime(0.28, T(48.15));
-  sideL.gain.setValueAtTime(0.28, T(50.9));
+  sideL.gain.linearRampToValueAtTime(0.24, T(48.40));
+  sideL.gain.setValueAtTime(0.24, T(50.9));
   sideL.gain.linearRampToValueAtTime(0.26, T(51.2));
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
@@ -495,12 +497,25 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     [41.68, db(2.72)], [41.74, db(4.1)], [41.98, db(4.1)], [42.08, db(2.72)],
     [42.40, db(2.72)], [42.50, db(-1.8)], [42.70, db(-1.8)], [42.80, db(2.72)],
     [43.40, db(2.72)], [43.50, db(-0.8)], [43.70, db(-0.8)], [43.80, db(2.72)],
-    [44.65, db(2.72)], [44.75, db(-0.3)], [44.95, db(-0.3)], [45.05, db(2.72)],
+    [44.02, db(2.72)], [44.10, db(4.4)], [44.22, db(4.4)], [44.32, db(2.72)],
+    [44.65, db(2.72)], [44.75, db(0.6)], [44.95, db(0.6)], [45.05, db(2.72)],
     [45.95, db(2.72)], [46.15, db(1.72)],
     [46.68, db(1.72)], [46.75, db(1.0)], [46.86, db(1.0)], [46.96, db(1.72)],
     [48.05, db(1.72)], [48.25, db(2.50)],
     [51.10, db(2.50)], [51.32, db(0.50)],
     [53.5, db(0.50)],
+  ]);
+  // The pocket lifts sit on the whole mix. The bass skips them, so the
+  // half-note pulse is not flattened by a boost between the strong beats.
+  const bassExempt = ctx.createGain();
+  glide(bassExempt.gain, [
+    [0, 1],
+    [18.42, 1], [18.50, db(-2.25)], [18.76, db(-2.25)], [18.90, 1],
+    [34.42, 1], [34.50, db(-2.28)], [34.76, db(-2.28)], [34.90, 1],
+    [35.66, 1], [35.74, db(-1.88)], [36.26, db(-1.88)], [36.40, 1],
+    [40.18, 1], [40.25, db(-2.38)], [40.50, db(-2.38)], [40.64, 1],
+    [41.18, 1], [41.24, db(-1.48)], [41.50, db(-1.48)], [41.64, 1],
+    [41.70, 1], [41.76, db(-1.38)], [41.96, db(-1.38)], [42.10, 1],
   ]);
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = ceilingCurve();
@@ -922,6 +937,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   centerLevel.connect(wide, 0, 0);
   centerLevel.connect(wide, 0, 1);
   buses.center = center;
+  bassExempt.connect(center);
   // Build hit, raid impacts and the whoosh. These are on the effects bus,
   // centred, and the 220 Hz high-pass was the whole of their side.
   const sfxLow = ctx.createGain();
@@ -1307,7 +1323,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     shadeWob.stop(T(t + o.dur) + 0.02);
     sources.push(shadeWob);
     g.connect(high).connect(shade);
-    output(low, { bus: 'center' });
+    low.connect(bassExempt);
     output(shade, { bus: o.bus || 'music', pan: o.pan || 0 });
     // A little bow noise in the band the body was losing, under the note.
     const bow = noiseSource(t, o.dur, 'white');

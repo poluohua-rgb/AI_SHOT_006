@@ -260,6 +260,10 @@ export const CUES = [
   // the lows and from 500 Hz up, and we were 5–17 dB under it. A crowd
   // swell, not another call.
   [43.75, 'swell', { dur: 0.70, g: 0.62 }],
+  // The middle of that swell, 1.5–4 kHz, was still short.
+  [44.10, 'bed', { dur: 0.14, g: 0.05, low: 0, f: 3800, flat: true, hp: 1500 }],
+  // The pre-whoosh trough at 44.65 and 44.85.
+  [44.62, 'bed', { dur: 0.32, g: 0.03, low: 0.4, f: 1200, flat: true, hp: 180 }],
   // The whip whoosh. Its body was peaking at 44.73 s; the reference peaks
   // at 45.10 s. The picture's one-frame nudge is not this offset.
   // 44.45-44.55 s falls about 10 dB before the whoosh. This only fills that
