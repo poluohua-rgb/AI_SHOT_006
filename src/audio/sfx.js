@@ -178,16 +178,18 @@ export const FX = {
   },
 
   /** Coin clink (picked up / dropped on a pad). */
-  coin(k, t, { g = 1, f = 2250, roof = 0, air = 1 } = {}) {
+  coin(k, t, { g = 1, f = 2250, roof = 0, air = 1, ring = 1, body = 0 } = {}) {
     // `air` is the bright partial the pickup window is missing, near 6 kHz.
-    // Left at 1, a coin is the same clink as before.
-    const partials = [[f, 1, 0.14], [f * 1.48, 0.7, 0.12], [f * 2.7, 0.3 * air, air > 1 ? 0.21 : 0.07]].filter(([ff]) => !roof || ff < roof);
+    // Left at 1, a coin is the same clink as before. `ring` holds the
+    // partials so a run of coins overlaps instead of ticking apart, and
+    // `body` is the 250-600 Hz weight under the metal.
+    const partials = [[f, 1, 0.14 * ring], [f * 1.48, 0.7, 0.12 * ring], [f * 2.7, 0.3 * air, (air > 1 ? 0.21 : 0.07) * ring], ...(body ? [[430, body, 0.5]] : [])].filter(([ff]) => !roof || ff < roof);
     k.bell(t, { gain: 0.15 * g, bus: 'sfx', partials });
     k.noise(t, { dur: air > 1 ? 0.04 : 0.02, gain: 0.12 * g * air, type: 'highpass', f: air > 1 ? 4200 : 6000, roof });
   },
 
   /** Burst into a shower of coins: bright hiss that rains out, with many random clinks. */
-  coinShower(k, t, { g = 1, dur = 1.1, seed = 5, bright = 1, move = false, roof = 0, body = 1 } = {}) {
+  coinShower(k, t, { g = 1, dur = 1.1, seed = 5, bright = 1, move = false, roof = 0, body = 1, ring = 1 } = {}) {
     // The 5–9 kHz layers were a white hiss over 37.2–38.4 s (centroid ~5600 Hz
     // against the reference ~2800). Keep the body of the shower, lose the hiss.
     // `move` breaks the wall into short gusts so it is not one flat block.
@@ -207,7 +209,7 @@ export const FX = {
     }
     const rnd = mulberry32(seed);
     for (let x = 0.02; x < dur * 0.85; x += 0.035 + rnd() * 0.05) {
-      FX.coin(k, t + x, { g: g * (0.35 + rnd() * 0.5) * (1 - x / dur), f: 2000 + rnd() * 2600, roof });
+      FX.coin(k, t + x, { g: g * (0.35 + rnd() * 0.5) * (1 - x / dur), f: 2000 + rnd() * 2600, roof, ring });
     }
   },
 

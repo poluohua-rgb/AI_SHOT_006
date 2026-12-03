@@ -310,7 +310,24 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // effects shelf. Four overdamped poles rather than a ringing Butterworth:
   // a peaked 8 kHz cascade here pushed the output to full scale.
   wide.connect(air);
-  let roof = air;
+  // Hiss pockets the lowpass leaves in place: 10-14 kHz around the coin
+  // shower and the build, and 6-10 kHz under the chopping and the city.
+  const hissHi = ctx.createBiquadFilter();
+  hissHi.type = 'peaking';
+  hissHi.frequency.value = 12000;
+  hissHi.Q.value = 2.0;
+  const hissMid = ctx.createBiquadFilter();
+  hissMid.type = 'peaking';
+  hissMid.frequency.value = 7800;
+  hissMid.Q.value = 1.5;
+  // Each pocket sits at a different frequency, so the notch moves there
+  // while its gain is still at zero and only then opens.
+  glide(hissHi.frequency, [[0, 12000], [14.7, 12000], [14.78, 10600], [15.1, 10600], [15.2, 12000], [44.9, 12000], [44.98, 10300], [45.96, 10300], [46.08, 12000]]);
+  glide(hissHi.Q, [[0, 2], [14.7, 2], [14.78, 5], [15.1, 5], [15.2, 2], [44.9, 2], [44.98, 6], [45.96, 6], [46.08, 2]]);
+  glide(hissHi.gain, [[0, 0], [14.78, 0], [14.86, -24], [15.02, -24], [15.12, 0], [26.95, 0], [27.08, -7], [27.92, -7], [28.08, 0], [44.98, 0], [45.08, -22], [45.88, -22], [46.0, 0]]);
+  glide(hissMid.gain, [[0, 0], [26.95, 0], [27.08, -9], [27.92, -9], [28.08, 0], [46.95, 0], [47.08, -17], [47.9, -17], [48.08, 0]]);
+  air.connect(hissHi).connect(hissMid);
+  let roof = hissMid;
   for (let i = 0; i < 4; i++) {
     const pole = ctx.createBiquadFilter();
     pole.type = 'lowpass';

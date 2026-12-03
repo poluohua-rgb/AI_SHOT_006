@@ -180,12 +180,16 @@ export const CUES = [
   [36.62, 'growl', { dur: 0.75, f: 95, formant: [620, 450], g: 0.2, rattle: 22, breath: 0.1 }],
 
   // --- 37.45-38.3 s coins picked up; 38.64-39.14 s 50 coins paid; 39.385 s barracks pops up ---
-  ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05, 38.3].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130 }]),
+  // The last one, near 38.35 s, was an isolated edge about 10 dB proud of the run.
+  ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130, ring: 2.6, body: 0.4 }]),
+  [38.3, 'coin', { g: 0.42, f: 2880, ring: 2.6, body: 0.4 }],
   // The reference's pickup clinks ring near 2.2, 2.5 and 6.1 kHz at the
   // moments this window is empty. These are those clinks, not a louder band.
-  ...[[37.34, 2180], [37.58, 2540], [37.74, 3200], [37.98, 2280], [38.08, 2460]].map(([t, f]) => [t, 'coin', { g: 1.0, f, air: 3 }]),
+  // 37.34 s was the other isolated edge. It sits down with the rest.
+  ...[[37.34, 2180, 0.38], [37.58, 2540, 1], [37.74, 3200, 1], [37.98, 2280, 1], [38.08, 2460, 1]].map(([t, f, g]) => [t, 'coin', { g, f, air: 3, ring: 2.6, body: 0.3 }]),
   ...['D5', 'G5', 'B5'].map((n, i) => [37.42, 'tone', { f: n, dur: 1.0, gain: 0.045, type: 'triangle', a: 0.05, hold: 0.8, bus: 'wet', pan: i * 0.3 - 0.3 }]),
-  [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true }],
+  [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true, ring: 2.4 }],
+  [37.22, 'bed', { dur: 1.2, g: 0.06, low: 0.3, f: 640, flat: true }],
   [37.42, 'bed', { dur: 0.9, g: 0.17, low: 1, f: 320 }],
   ...range(6, (i) => [38.64 + i * 0.1, 'coinTick', { g: 0.5 }]),
   [39.385, 'thump', { g: 0.62 }],
@@ -235,7 +239,9 @@ export const CUES = [
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400, crack: 0.33 }],
   [46.25, 'impact', { g: 0.22, spray: 0, crack: 0.33, boom: 0.8 }],
   // The timpani band over the whole fanfare, after the hit so it is not the peak.
-  [46.48, 'bed', { dur: 1.05, g: 0.18, low: 1.3, f: 90, flat: true }],
+  // The overhang past 47.1 s is the same bed, 5 dB down.
+  [46.48, 'bed', { dur: 0.62, g: 0.18, low: 1.3, f: 90, flat: true }],
+  [47.10, 'bed', { dur: 0.42, g: 0.10, low: 1.3, f: 90, flat: true }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
   [46.40, 'fanfareBell', { f: 784, g: 1.01 }],
   [46.75, 'fanfareBell', { f: 1046, g: 0.90 }],
