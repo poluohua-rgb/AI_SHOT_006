@@ -138,7 +138,7 @@ function pluckBuffer(freq, bright) {
 
 function impulseResponse() {
   return cached('ir', () => {
-    const n = Math.floor(SAMPLE_RATE * 1.1);
+    const n = Math.floor(SAMPLE_RATE * 0.55);
     const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 2 });
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
@@ -146,7 +146,8 @@ function impulseResponse() {
       let lp = 0;
       for (let i = 0; i < n; i++) {
         const x = i / SAMPLE_RATE;
-        const w = (rnd() * 2 - 1) * Math.exp(-x * 6.2) * (x < 0.004 ? x / 0.004 : 1);
+        // RT60 about 0.45 s. A longer tail was still ringing through the rests.
+        const w = (rnd() * 2 - 1) * Math.exp(-x * 15.3) * (x < 0.018 ? x / 0.018 : 1);
         lp += (0.75 - 0.5 * Math.min(1, x / 0.6)) * (w - lp); // the tail gets duller as it decays
         d[i] = lp;
       }
@@ -205,7 +206,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const master = ctx.createGain();
   // The short notes, and the noise with its top rolled off, sit a little
   // under the reference. This puts the level back. The shape stays put.
-  master.gain.value = 1.16;
+  master.gain.value = 1.18;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
@@ -267,6 +268,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sideR.gain.value = 0.345;
   const sideL = ctx.createGain();
   sideL.gain.value = 0.26;
+  // Bass under 140 Hz skips the delays, so that register is centred.
+  const center = ctx.createGain();
+  center.gain.value = 0.75;
   ride.connect(dryL).connect(wide, 0, 0);
   ride.connect(dryR).connect(wide, 0, 1);
   ride.connect(delR).connect(sideR).connect(wide, 0, 1);
@@ -281,9 +285,6 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sideL.gain.linearRampToValueAtTime(0.34, T(48.15));
   sideL.gain.setValueAtTime(0.34, T(50.9));
   sideL.gain.linearRampToValueAtTime(0.26, T(51.2));
-  // Bass under 140 Hz skips the delays, so that register is centred.
-  const center = ctx.createGain();
-  center.gain.value = 0.75;
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
   air.Q.value = 0.7;
@@ -316,20 +317,23 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   reverb.normalize = true;
   reverb.buffer = impulseResponse();
   const wet = ctx.createGain();
-  wet.gain.value = 0.9;
+  wet.gain.value = 0.42;
   reverb.connect(wet).connect(master);
   // The bar at 31.5 s is a hole. The reverb tail was the side energy
   // still sitting in it, so the tail ducks out and comes back after.
   // The bar before the shouts has to fall away. The notes already stop
   // at 15.03 s; this is the tail.
-  wet.gain.setValueAtTime(0.9, T(15.05));
+  wet.gain.setValueAtTime(0.42, T(15.05));
   wet.gain.linearRampToValueAtTime(0.1, T(15.22));
   wet.gain.setValueAtTime(0.1, T(15.70));
-  wet.gain.linearRampToValueAtTime(0.9, T(15.88));
-  wet.gain.setValueAtTime(0.9, T(31.50));
+  wet.gain.linearRampToValueAtTime(0.42, T(15.88));
+  wet.gain.setValueAtTime(0.42, T(31.50));
   wet.gain.linearRampToValueAtTime(0.08, T(31.56));
   wet.gain.setValueAtTime(0.08, T(31.90));
-  wet.gain.linearRampToValueAtTime(0.9, T(31.96));
+  wet.gain.linearRampToValueAtTime(0.42, T(31.96));
+  // The spoken line is dry. The room closes before it starts.
+  wet.gain.setValueAtTime(0.42, T(50.75));
+  wet.gain.linearRampToValueAtTime(0.02, T(51.00));
 
   const buses = {};
   function bus(name, gain, send, dest) {
@@ -430,8 +434,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   shoutBus.connect(shoutDL).connect(shoutGL).connect(wide, 0, 0);
   shoutBus.connect(shoutDR).connect(shoutGR).connect(wide, 0, 1);
   buses.shout = shoutIn;
-  center.connect(wide, 0, 0);
-  center.connect(wide, 0, 1);
+  // The centred lows skip the master clipper. Without one of their own
+  // a loud bed stacks on a hit and reaches full scale.
+  const centerIn = ctx.createGain();
+  centerIn.gain.value = 1 / CLIP_RANGE;
+  const centerClip = ctx.createWaveShaper();
+  centerClip.curve = clipCurve(0.34, 0.63);
+  centerClip.oversample = '4x';
+  center.connect(centerIn).connect(centerClip);
+  centerClip.connect(wide, 0, 0);
+  centerClip.connect(wide, 0, 1);
   buses.center = center;
   buses.harm.channelCount = 2;
   buses.harm.channelCountMode = 'explicit';
@@ -442,7 +454,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // H5 at -9.7 dB, with the evens only a little quieter (H2 -7.2, H4 -11.1).
   const reedWave = ctx.createPeriodicWave(
     new Float32Array(8),
-    new Float32Array([0, 1, 0.88, 0.78, 0.28, 0.33, 0.14, 0.08])
+    new Float32Array([0, 1, 0.98, 1.05, 0.26, 0.38, 0.12, 0.08])
   );
 
   function osc(type, t, dur) {

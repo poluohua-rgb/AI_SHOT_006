@@ -294,7 +294,7 @@ export const FX = {
   rumble(k, t, { g = 1, dur = 1.9, seed = 21 } = {}) {
     // The low layer was peaking near 150 Hz and sat about 19 dB over the
     // reference in the 20 ms before 47 s. Keep the weight under 120 Hz.
-    k.noise(t, { dur, gain: 1.45 * g, type: 'lowpass', f: 70, a: 0.05, hold: dur * 0.86, curve: 3, kind: 'brown' });
+    k.noise(t, { dur, gain: 2.5 * g, type: 'lowpass', f: 70, a: 0.05, hold: dur * 0.86, curve: 3, kind: 'brown', bus: 'center' });
     k.noise(t, { dur, gain: 0.5 * g, f: 700, q: 0.4, a: 0.05, hold: dur * 0.86, curve: 3 });
     k.noise(t, { dur, gain: 0.07 * g, type: 'highpass', f: 3000, a: 0.05, hold: dur * 0.84, curve: 3 });
     const rnd = mulberry32(seed);
@@ -358,13 +358,13 @@ export const FX = {
    * shape rather than a noise floor.
    */
   bed(k, t, { g = 1, dur = 4, low = 0.6, f = 1400, flat = false } = {}) {
-    if (flat) {
-      // Hold the level. A swell leaves the first and last moments as a gate.
-      k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', a: 0.04, hold: dur * 0.9, curve: 1.4 });
-      if (low > 0) k.noise(t, { dur, gain: g * low, type: 'lowpass', f: 320, q: 0.6, kind: 'brown', a: 0.04, hold: dur * 0.9, curve: 1.4 });
-      return;
+    // Under 140 Hz the bed is centred. That band was the wide bass.
+    const env = flat ? { a: 0.04, hold: dur * 0.9, curve: 1.4 } : { swell: 0.42 };
+    k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', ...env });
+    k.noise(t, { dur, gain: g * 0.35, type: 'lowpass', f: 120, q: 0.7, kind: 'brown', bus: 'center', ...env });
+    if (low > 0) {
+      const lowEnv = flat ? { a: 0.04, hold: dur * 0.9, curve: 1.4 } : { swell: 0.5 };
+      k.noise(t, { dur, gain: g * low, type: 'lowpass', f: 140, q: 0.6, kind: 'brown', bus: 'center', ...lowEnv });
     }
-    k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', swell: 0.42 });
-    if (low > 0) k.noise(t, { dur, gain: g * low, type: 'lowpass', f: 320, q: 0.6, kind: 'brown', swell: 0.5 });
   },
 };

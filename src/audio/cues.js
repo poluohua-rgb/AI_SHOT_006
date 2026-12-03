@@ -153,11 +153,10 @@ export const CUES = [
   // that kept the break from going quiet.
   ...[100, 75, 150, 88, 250, 100, 88, 100, 100, 100, 100, 112].map((f, i) => [30.38 + i * 0.1, 'post', { g: 0.2 + 0.05 * ((i * 3) % 4) / 3, f }]),
   [31.96, 'sandFill', { dur: 0.6, g: 0.5 }],
-  v(32.4, 0.6, [[0, 526], [0.1, 620], [0.2, 670], [0.33, 684], [0.42, 630], [0.5, 540], [0.6, 440]], ['e', 'a'], 0.95),
-  // 32.75 s: the worker's pick is in the gold. The reference has a short
-  // knock at 120–250 Hz (it rises in about 45 ms), and the coins start
-  // just after, at 33.06.
-  [32.94, 'thump', { g: 0.16, f: 170, bright: 1 }],
+  v(32.58, 0.6, [[0, 526], [0.1, 620], [0.2, 670], [0.33, 684], [0.42, 630], [0.5, 540], [0.6, 440]], ['e', 'a'], 1.25),
+  // The cry is the event at 32.72 s. The knock sits with it; pushing the
+  // knock later left it a quarter second behind the reference.
+  [32.72, 'thump', { g: 0.16, f: 170, bright: 1 }],
 
   // --- 33.06-33.5 s coins land on the pad; 33.72 s whip to the enemy; hissing horde; worker knocked down ---
   [33.06, 'coin', { g: 0.55, f: 2100 }],
@@ -212,20 +211,20 @@ export const CUES = [
   // over about a quarter second (from 43.90, peaking near 44.13) across
   // the lows and from 500 Hz up, and we were 5–17 dB under it. A crowd
   // swell, not another call.
-  [43.93, 'swell', { dur: 0.62, g: 0.66 }],
-  // 44.75 s: the whip back to the home shore. One whoosh covers 44.40 to
-  // 45.10, so 44.45 and 44.85 stay in it and the middle is not the old peak.
-  [44.40, 'whoosh', { dur: 0.70, g: 0.34, f1: 480, f2: 3600 }],
+  [43.75, 'swell', { dur: 0.70, g: 0.62 }],
+  // The whip whoosh. Its body was peaking at 44.73 s; the reference peaks
+  // at 45.10 s. The picture's one-frame nudge is not this offset.
+  [44.76, 'whoosh', { dur: 0.70, g: 0.34, f1: 480, f2: 3600 }],
 
   // --- 44.58 s whip home; 45.05-47.0 s construction rumble (town hall, time-lapse); night falls ---
-  [45.05, 'rumble', { dur: 2.25, g: 0.2 }],
+  [44.90, 'rumble', { dur: 2.40, g: 0.2 }],
   [45.3, 'poof', { g: 0.15 }],
   [46.1, 'whoosh', { dur: 0.6, g: 0.35, f1: 300, f2: 1800 }],
   // 46.25 s: the town hall goes up (the orange glow, wood jumping to 800).
   // The reference is brighter in the 80 ms before the impact, 500 Hz–4 kHz,
   // which the build whoosh was not covering.
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400 }],
-  [46.25, 'impact', { g: 0.4, spray: 0 }],
+  [46.25, 'impact', { g: 0.22, spray: 0 }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
   [46.40, 'fanfareBell', { f: 784, g: 1.01 }],
   [46.75, 'fanfareBell', { f: 1046, g: 0.90 }],
@@ -242,6 +241,8 @@ export const CUES = [
   // --- 48.51 s end card: hammer blow, castle pieces drop, wordless announcer babble (two 4-syllable phrases) ---
   [48.445, 'block', { g: 0.1, f: 180 }],
   [48.51, 'hammer', { g: 0.4 }],
+  // The hammer dies and the next blocks leave 48.75 s about 8 dB under.
+  [48.58, 'bed', { dur: 0.7, g: 0.12, low: 0.8, f: 900, flat: true }],
   [48.56, 'clatter', { dur: 0.7, g: 0.07, seed: 9 }],
   [49.26, 'clatter', { dur: 0.76, g: 0.15, seed: 10 }],
   [49.94, 'clatter', { dur: 0.92, g: 0.13, seed: 11 }],
