@@ -220,6 +220,9 @@ export const CUES = [
   [43.75, 'swell', { dur: 0.70, g: 0.62 }],
   // The whip whoosh. Its body was peaking at 44.73 s; the reference peaks
   // at 45.10 s. The picture's one-frame nudge is not this offset.
+  // 44.45-44.55 s falls about 10 dB before the whoosh. This only fills that
+  // gap; the whoosh itself stays where the picture has it.
+  [44.41, 'bed', { dur: 0.22, g: 0.46, low: 0.3, f: 2400, flat: true }],
   [44.76, 'whoosh', { dur: 0.70, g: 0.34, f1: 480, f2: 3600 }],
 
   // --- 44.58 s whip home; 45.05-47.0 s construction rumble (town hall, time-lapse); night falls ---
@@ -247,6 +250,9 @@ export const CUES = [
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],
 
   // --- 48.51 s end card: hammer blow, castle pieces drop, wordless announcer babble (two 4-syllable phrases) ---
+  // Sub under the dusk bed, split so it is not under the 48.80 s hit.
+  [48.15, 'bed', { dur: 0.58, g: 0.082, low: 1.6, f: 400, flat: true }],
+  [48.98, 'bed', { dur: 2.15, g: 0.082, low: 1.6, f: 400, flat: true }],
   [48.445, 'block', { g: 0.1, f: 180 }],
   [48.51, 'hammer', { g: 0.28 }],
   // The hammer dies and the next blocks leave 48.75 s about 8 dB under.
