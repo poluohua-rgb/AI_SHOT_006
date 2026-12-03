@@ -72,12 +72,14 @@ export function scheduleMusic(k) {
     const p = palette(t);
     const level = vel * barGain(t);
     if (p.chord === 0) continue;
-    // The off-beat chops were landing about 20 ms early of the reference pocket.
-    const pocket = t >= 17.6 && t < 42 ? 0.02 : 0;
+    // The rise wants to sit about 11 ms after the eighth, not 20 ms after it.
+    // The bellows itself takes the rest of the way to the peak.
+    const pocket = t >= 17.6 && t < 42 ? -0.009 : 0;
     // C4 on the bottom of every triad was a straight line through M1–M8.
     // The same pitch class an octave up breaks that line.
     const voiced = note === 'C4' && t < 46.1 ? 'C5' : note;
-    const pan = ((voiced.charCodeAt(0) + (voiced.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28;
+    const spread = t >= 17.6 && t < 42 ? 2.4 : 1;
+    const pan = Math.max(-0.72, Math.min(0.72, (((voiced.charCodeAt(0) + (voiced.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28) * spread));
     play(t + pocket, dur * p.stretch, (tt, dd) => {
       if (p.kind === 'brass') {
         const low = hz(note) < 200;
@@ -89,9 +91,11 @@ export function scheduleMusic(k) {
       } else if (t < 46.1) {
         // Reed body plus a short pizzicato. The pad is what made the chords
         // into a bar-long slab; these two stop when the written note stops.
-        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.5, lp: 4200, a: pocket ? 0.004 : 0.014, pan, chop: true });
-        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.28, lp: 4200, a: pocket ? 0.004 : 0.014, pan: -pan, detune: 1.005, chop: true });
-        k.pluck(tt, { f: voiced, dur: Math.min(0.028, dd), gain: p.chord * level * 0.55, bright: 0.95, pan: -pan });
+        // The pluck used to be the whole attack. It is only the tongue now,
+        // so the bellows sets the peak.
+        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.48, lp: 4200, a: 0.05, pan, chop: true });
+        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.28, lp: 4200, a: 0.05, pan: -pan, detune: 1.001, chop: true });
+        k.pluck(tt, { f: voiced, dur: Math.min(0.02, dd), gain: p.chord * level * 0.16, bright: 0.55, pan: -pan });
       }
     });
   }
@@ -126,11 +130,15 @@ export function scheduleMusic(k) {
         // The two notes inside the 31.5 s hole stay centred and dry.
         const flick = t >= 31.55 && t < 31.95;
         const trem = t >= 42.0 && t < 44.9;
-        const bus = flick ? 'voice' : 'music';
+        // Gameplay lead skips the Haas pair. On the wide bus it was the side
+        // energy sitting on the downbeat between the chops.
+        const bus = flick ? 'voice' : trem ? 'music' : 'mid';
         // E5 is the root of the tremolo and should lead. G#5 and B5 sit back.
         // The harm bus skips the clipper, so this has to sit under the roof by itself.
         const root = trem ? (note === 'E5' ? 0.44 : note === 'G#5' ? 0.24 : 0.19) : 1;
-        const side = trem ? ((Math.round(t * 20) % 2) ? 0.6 : -0.6) : 0.34;
+        // Centred on the downbeat. A panned lead was the side energy between
+        // the chops, and that is what kept the side from dropping.
+        const side = trem ? ((Math.round(t * 20) % 2) ? 0.6 : -0.6) : 0.14;
         // The tremolo skips the Haas pair, which was folding it back to the middle.
         const lineBus = trem ? 'harm' : bus;
         k.reed(tt, { f: note, dur: dd, gain: gain * 1.05 * root, lp: 6400, a: 0.02, pan: flick ? 0 : side, bus: lineBus, vib: !flick && dd >= 0.3, lead: true });

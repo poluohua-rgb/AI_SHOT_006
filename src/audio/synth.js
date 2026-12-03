@@ -435,6 +435,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   voiceBus.connect(voiceDL).connect(voiceGL).connect(wide, 0, 0);
   voiceBus.connect(voiceDR).connect(voiceGR).connect(wide, 0, 1);
   buses.voice = voiceIn;
+  // Melody that should not fill the side between the chops. It is clipped
+  // on its own and joins both channels at the dry level, with no Haas delay.
+  const midIn = ctx.createGain();
+  midIn.gain.value = 1 / CLIP_RANGE;
+  const midClip = ctx.createWaveShaper();
+  midClip.curve = clipCurve(0.34, 0.63);
+  midClip.oversample = '4x';
+  const midBus = ctx.createGain();
+  midBus.gain.value = 0.76;
+  midIn.connect(midClip).connect(midBus);
+  midBus.connect(wide, 0, 0);
+  midBus.connect(wide, 0, 1);
+  buses.mid = midIn;
   // Shouts skip the Haas pair too, with a slightly wider halo than the
   // spoken line. The full Haas held that window at side/mid 0.29.
   const shoutIn = ctx.createGain();
@@ -484,7 +497,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   );
   const chopWave = ctx.createPeriodicWave(
     new Float32Array(8),
-    new Float32Array([0, 1, 1.35, 1.45, 0.42, 0.5, 0.16, 0.08])
+    new Float32Array([0, 1, 1.2, 2.35, 0.38, 0.62, 0.14, 0.08])
   );
 
   function osc(type, t, dur) {
@@ -810,7 +823,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   /** Accordion reed: the odd-strong wave above, a short attack, no held pad. { f, dur, gain, pan, lp, a } */
   function reed(t, o) {
     if (!live(t, o.dur)) return;
-    const src = osc(o.lead ? leadWave : chopWave, t, o.dur + (o.vib ? 0.05 : 0));
+    const src = osc(o.lead ? leadWave : chopWave, t, o.dur + (o.chop ? 0.08 : o.vib ? 0.05 : 0));
     src.frequency.value = hz(o.f) * (o.detune || 1);
     if (o.vib) {
       const lfo = ctx.createOscillator();
@@ -824,40 +837,50 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.Q.value = 0.9;
+    // A resonant chop rings when the bellows lets go, and that ring is a
+    // bright peak at the end of the note.
+    f.Q.value = o.chop ? 0.5 : 0.9;
     // The cutoff has to cross the strong harmonics on every hop, or the
     // centroid inside the note stays put. A sweep up above them did that
     // for the first 30 ms and then nothing.
     const f0 = hz(o.f) * (o.detune || 1);
     // Sit the wobble on the second and third harmonics. Above them, the
     // fundamental holds the centroid still no matter how the cutoff moves.
-    const center = Math.max(500, Math.min(o.lead ? 2600 : 2200, f0 * (o.lead ? 2.4 : 2.6)));
+    const center = Math.max(500, Math.min(o.lead ? 2600 : o.chop ? 3600 : 2200, f0 * (o.lead ? 2.4 : o.chop ? 3.6 : 2.6)));
     // The tremolo is on the harm bus, which skips the clipper, so it must
-    // not get the bright attack on top of an already hot line.
-    const open = o.bus === 'harm' ? center : Math.min(7500, center * 2.4);
+    // not get the bright attack on top of an already hot line. A chop's
+    // third harmonic has to be in the body, not only in a 28 ms spike.
+    const open = o.bus === 'harm' || o.chop ? center : Math.min(7500, center * 2.4);
     f.frequency.setValueAtTime(open, T(t));
     if (o.bus !== 'harm') f.frequency.exponentialRampToValueAtTime(center, T(t + 0.028));
-    const wob = ctx.createOscillator();
-    wob.frequency.value = o.chop ? 14 : 12;
-    const depth = ctx.createGain();
-    depth.gain.value = center * 0.62;
-    wob.connect(depth).connect(f.frequency);
-    wob.start(T(t));
-    wob.stop(T(t + o.dur) + 0.02);
-    sources.push(wob);
+    // A chop's cutoff stays put. A wobble on it moved the bright peak to
+    // the end of the note, so the bellows no longer had a top.
+    if (!o.chop) {
+      const wob = ctx.createOscillator();
+      wob.frequency.value = 12;
+      const depth = ctx.createGain();
+      depth.gain.value = center * 0.62;
+      wob.connect(depth).connect(f.frequency);
+      wob.start(T(t));
+      wob.stop(T(t + o.dur) + 0.02);
+      sources.push(wob);
+    }
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.014, o.dur * 0.3);
     // Chops peak in the first 20 ms and are half gone by 50 ms. Melody notes
     // keep a body, or a long line turns into a row of clicks.
+    // A bellows: a fifth of the way up at 11 ms, half at 24 ms, the top at
+    // 50 ms, and that top held for about 35 ms. The old shape peaked in
+    // 4 ms and was gone.
     const shape = o.chop
-      ? [[0, 0], [a, o.gain], [Math.min(o.dur, a + 0.035), o.gain * 0.5], [o.dur, o.gain * 0.12], [o.dur + 0.025, 0]]
+      ? [[0, 0], [0.005, o.gain * 0.16], [0.011, o.gain * 0.42], [0.024, o.gain * 0.64], [0.046, o.gain], [0.082, o.gain], [0.125, o.gain * 0.16], [0.160, 0]]
       : [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.55), o.gain * 0.6], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]];
     ramp(g.gain, t, shape);
     src.connect(f).connect(g);
     // Tongue / reed chiff, held to 2–5 kHz so the first 25 ms are the bite
     // and the darkened body after 60 ms is not. Not on the harm bus.
     if (o.bus !== 'harm') {
-      const puff = noiseSource(t, 0.04, 'white');
+      const puff = noiseSource(t, o.chop ? 0.15 : 0.04, 'white');
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 2000;
@@ -865,8 +888,13 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       chiffLp.type = 'lowpass';
       chiffLp.frequency.value = 5000;
       const pg = ctx.createGain();
-      const bite = o.gain * (o.chop ? 1.2 : 0.45);
-      ramp(pg.gain, t, [[0, bite * 0.5], [0.007, bite], [0.024, 0]]);
+      const bite = o.gain * (o.chop ? 0.9 : 0.45);
+      // On a chop the 2–5 kHz tongue lasts the whole bellows, so the bright
+      // part of the note swells and holds with the reed instead of clicking
+      // at the start and vanishing.
+      ramp(pg.gain, t, o.chop
+        ? [[0, 0], [0.004, bite], [0.09, bite], [0.14, 0]]
+        : [[0, 0], [0.007, bite], [0.024, 0]]);
       puff.connect(hp).connect(chiffLp).connect(pg).connect(g);
     }
     output(g, { bus: 'music', ...o });
