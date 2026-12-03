@@ -30,12 +30,15 @@ export const CUES = [
   // The reference keeps a low note and some room through the break, and
   // the last tenth of a second is the loud part, not a fade. Centred,
   // and nothing above the room.
-  [31.50, 'bed', { dur: 0.46, g: 0.16, low: 0.4, f: 600, flat: true }],
+  // 250–800 Hz was about 5 dB under through the hole, and the last tenth
+  // about 6 dB under, while the centred lows were already level. The room
+  // layer is the only thing that comes up, and it holds through the tail.
+  [31.50, 'bed', { dur: 0.52, g: 0.16, low: 0.4, f: 600, flat: true, room: 6, band: true }],
   [31.50, 'tone', { f: 120, dur: 0.16, gain: 0.036, a: 0.008, hold: 0.1, curve: 2, bus: 'center' }],
   [31.50, 'tone', { f: 270, dur: 0.14, gain: 0.03, a: 0.008, hold: 0.08, curve: 2, bus: 'center' }],
   [31.66, 'tone', { f: 100, dur: 0.2, gain: 0.032, a: 0.015, hold: 0.12, curve: 1.6, bus: 'center' }],
   [31.86, 'tone', { f: 115, dur: 0.1, gain: 0.05, a: 0.004, hold: 0.06, curve: 2, bus: 'center' }],
-  [31.86, 'tone', { f: 470, dur: 0.09, gain: 0.035, a: 0.004, hold: 0.05, curve: 2, bus: 'center' }],
+  [31.86, 'tone', { f: 470, dur: 0.1, gain: 0.08, a: 0.004, hold: 0.07, curve: 2, bus: 'center' }],
   [31.93, 'bed', { dur: 1.27, g: 0.20, low: 0.3, f: 1500 }],
   // 37.2–38.4 s is already as bright as the reference. A full bed there
   // pulls the centroid down, so this stretch stays lighter.

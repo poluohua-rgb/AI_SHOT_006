@@ -393,10 +393,12 @@ export const FX = {
    * was thin down low. The level swells and falls, so it is a bed with a
    * shape rather than a noise floor.
    */
-  bed(k, t, { g = 1, dur = 4, low = 0.6, f = 1400, flat = false } = {}) {
+  bed(k, t, { g = 1, dur = 4, low = 0.6, f = 1400, flat = false, room = 1, band = false } = {}) {
     // Under 140 Hz the bed is centred. That band was the wide bass.
-    const env = flat ? { a: 0.04, hold: dur * 0.9, curve: 1.4 } : { swell: 0.42 };
-    k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', ...env });
+    // `room` lifts the band above that without touching the centred lows.
+    // `band` keeps that lift between about 250 and 800 Hz.
+    const env = flat ? { a: band ? 0.012 : 0.04, hold: dur * 0.9, curve: 1.4 } : { swell: 0.42 };
+    k.noise(t, { dur, gain: g * room, type: band ? 'bandpass' : 'lowpass', f: band ? 480 : f, q: band ? 0.85 : 0.55, kind: 'pink', ...env });
     k.noise(t, { dur, gain: g * 0.35, type: 'lowpass', f: 120, q: 0.7, kind: 'brown', bus: 'center', ...env });
     if (low > 0) {
       const lowEnv = flat ? { a: 0.04, hold: dur * 0.9, curve: 1.4 } : { swell: 0.5 };
