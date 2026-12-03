@@ -215,6 +215,13 @@ export function buildBuilder() {
       toL = gripA.lerp(handR, rest);
       toR = gripB.lerp(handL, rest);
     }
+    if (frame >= 1574) {
+      // Victory stride: lean to screen-right, right mitten on the brow, left foot back.
+      body.rotation.z = -0.26;
+      body.rotation.x = -0.06;
+      toL = new THREE.Vector3(-0.08, hipY + 1.02, 0.2);
+      legs[1].rotation.set(0.9, 0, 0.2);
+    }
     placeArm(arms[0], fromL, toL);
     placeArm(arms[1], fromR, toR);
 
