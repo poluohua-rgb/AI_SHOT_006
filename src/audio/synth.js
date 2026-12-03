@@ -1359,5 +1359,20 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
   }
 
-  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, horn, voice, growl, pulses, sample, harmony, setWindow, dispose, makeup, from, startAt };
+  /** A 25 ms stick, 4–10 kHz, on the beat. { gain } */
+  function pick(t, o) {
+    if (!live(t, 0.03)) return;
+    const n = noiseSource(t, 0.03, 'white');
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 8000;
+    bp.Q.value = 1.1;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    ramp(g.gain, t, [[0, 0], [0.004, o.gain], [0.012, o.gain * 0.4], [0.024, 0]]);
+    n.connect(bp).connect(g);
+    output(g, { bus: 'music', pan: 0.2 });
+  }
+
+  return { ctx, noise, tone, bell, pluck, reed, strings, warmBass, horn, voice, growl, pulses, sample, harmony, pick, setWindow, dispose, makeup, from, startAt };
 }
