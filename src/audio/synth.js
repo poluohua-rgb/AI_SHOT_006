@@ -371,8 +371,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const wet = ctx.createGain();
   wet.gain.value = 0.48;
   retSum.connect(wet);
-  wet.connect(wide, 0, 0);
-  wet.connect(wide, 0, 1);
+  // The steady 2–6 kHz return sits about 4 dB over the reference there.
+  const roomHi = ctx.createBiquadFilter();
+  roomHi.type = 'peaking';
+  roomHi.frequency.value = 3500;
+  roomHi.Q.value = 0.6;
+  glide(roomHi.gain, [[0, 0], [17.5, 0], [17.7, -4], [41.85, -4], [42.05, 0]]);
+  wet.connect(roomHi);
+  roomHi.connect(wide, 0, 0);
+  roomHi.connect(wide, 0, 1);
   // The bar at 31.5 s is a hole. The reverb tail was the side energy
   // still sitting in it, so the tail ducks out and comes back after.
   // The bar before the shouts has to fall away. The notes already stop
@@ -403,6 +410,30 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     return g;
   }
   const musicBus = bus('music', 1, 0.43);
+  // Gameplay only. The chords are hot through 600–1600 Hz and short of
+  // their own upper harmonics, and the bass under them is light.
+  musicBus.disconnect(master);
+  const musicBass = ctx.createBiquadFilter();
+  musicBass.type = 'peaking';
+  musicBass.frequency.value = 160;
+  musicBass.Q.value = 0.7;
+  const musicBody = ctx.createBiquadFilter();
+  musicBody.type = 'peaking';
+  musicBody.frequency.value = 1000;
+  musicBody.Q.value = 0.7;
+  const musicHi = ctx.createBiquadFilter();
+  musicHi.type = 'peaking';
+  musicHi.frequency.value = 3400;
+  musicHi.Q.value = 0.55;
+  const musicAir = ctx.createBiquadFilter();
+  musicAir.type = 'peaking';
+  musicAir.frequency.value = 8000;
+  musicAir.Q.value = 1.1;
+  glide(musicBass.gain, [[0, 0], [17.5, 0], [17.7, 5], [41.85, 5], [42.05, 0]]);
+  glide(musicBody.gain, [[0, 0], [17.5, 0], [17.7, -6], [41.85, -6], [42.05, 0]]);
+  glide(musicHi.gain, [[0, 0], [17.5, 0], [17.7, 7], [41.85, 7], [42.05, 0]]);
+  glide(musicAir.gain, [[0, 0], [17.5, 0], [17.7, 9], [41.85, 9], [42.05, 0]]);
+  musicBus.connect(musicBass).connect(musicBody).connect(musicHi).connect(musicAir).connect(master);
   // The 31.5 s hole. Chords and bass are already out; this kills the dry
   // tail and the send, so the side drops with them. The pickup is on the
   // voice bus and stays.
@@ -429,7 +460,63 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sfxRoofB.frequency.value = 14000;
   sfxRoofB.Q.value = 1.3066;
   buses.sfx.disconnect(master);
-  buses.sfx.connect(sfxPresence).connect(sfxRoofA).connect(sfxRoofB).connect(master);
+  buses.sfx.channelCount = 2;
+  buses.sfx.channelCountMode = 'explicit';
+  buses.sfx.channelInterpretation = 'speakers';
+  // Gameplay effects sit about 5 dB over the reference from 2 kHz up.
+  // The shelf eases off through the chopping, where a hiss notch is
+  // already doing that job.
+  const sfxTop = ctx.createBiquadFilter();
+  sfxTop.type = 'highshelf';
+  sfxTop.frequency.value = 2400;
+  glide(sfxTop.gain, [[0, 0], [17.5, 0], [17.7, -5], [26.8, -5], [27.0, -2], [28.2, -2], [28.4, -5], [41.85, -5], [42.05, 0]]);
+  sfxTop.frequency.value = 2400;
+  // Centre the bus while the shelf is down, so the side of those hits
+  // falls further than the middle. Outside that window the pan is as written.
+  const sfxMid = ctx.createGain();
+  const sfxSide = ctx.createGain();
+  glide(sfxMid.gain, [[0, 0.5]]);
+  glide(sfxSide.gain, [[0, 0.5], [17.5, 0.5], [17.7, 0.22], [41.85, 0.22], [42.05, 0.5]]);
+  const sfxSplit = ctx.createChannelSplitter(2);
+  const sfxMerge = ctx.createChannelMerger(2);
+  buses.sfx.connect(sfxPresence).connect(sfxRoofA).connect(sfxRoofB).connect(sfxTop).connect(sfxSplit);
+  sfxSplit.connect(sfxMid, 0);
+  sfxSplit.connect(sfxMid, 1);
+  const sfxInv = ctx.createGain();
+  sfxInv.gain.value = -1;
+  sfxSplit.connect(sfxSide, 0);
+  sfxSplit.connect(sfxInv, 1);
+  sfxInv.connect(sfxSide);
+  sfxMid.connect(sfxMerge, 0, 0);
+  sfxMid.connect(sfxMerge, 0, 1);
+  sfxSide.connect(sfxMerge, 0, 0);
+  const sfxSideR = ctx.createGain();
+  sfxSideR.gain.value = -1;
+  sfxSide.connect(sfxSideR).connect(sfxMerge, 0, 1);
+  // 0.45 keeps the delays, so the side of the bus falls about 7 dB.
+  // The rest is summed to the middle at the dry-path gain, and the
+  // level of the hit stays where the shelf put it.
+  const sfxSend = ctx.createGain();
+  const sfxNear = ctx.createGain();
+  // The chopping already has its own notch. The bypass comes back after it.
+  glide(sfxSend.gain, [[0, 1], [17.5, 1], [17.7, 0.45], [26.7, 0.45], [26.9, 1], [28.35, 1], [28.55, 0.45], [41.85, 0.45], [42.05, 1]]);
+  glide(sfxNear.gain, [[0, 0], [17.5, 0], [17.7, 0.55], [26.7, 0.55], [26.9, 0], [28.35, 0], [28.55, 0.55], [41.85, 0.55], [42.05, 0]]);
+  sfxMerge.connect(sfxSend).connect(master);
+  const nearSplit = ctx.createChannelSplitter(2);
+  const nearSum = ctx.createGain();
+  nearSum.gain.value = 0.5;
+  sfxNear.connect(nearSplit);
+  nearSplit.connect(nearSum, 0);
+  nearSplit.connect(nearSum, 1);
+  const nearLow = ctx.createBiquadFilter();
+  nearLow.type = 'lowshelf';
+  nearLow.frequency.value = 220;
+  nearLow.gain.value = 3;
+  const nearMatch = ctx.createGain();
+  nearMatch.gain.value = 0.56;
+  nearSum.connect(nearLow).connect(nearMatch);
+  nearMatch.connect(wide, 0, 0);
+  nearMatch.connect(wide, 0, 1);
   bus('vox', 1, 0.28);
   bus('wet', 1, 0.45);
   // After the clipper and past the Haas comb, with a send for the tail.
@@ -490,7 +577,24 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   midClip.oversample = '4x';
   const midBus = ctx.createGain();
   midBus.gain.value = 0.76;
-  midIn.connect(midClip).connect(midBus);
+  // The lead, including the low bar at 29.1 s, is on this bus rather than
+  // the music bus. Same tilt as the chords: less 600–1600 Hz, more above.
+  const leadBody = ctx.createBiquadFilter();
+  leadBody.type = 'peaking';
+  leadBody.frequency.value = 1000;
+  leadBody.Q.value = 0.7;
+  const leadHi = ctx.createBiquadFilter();
+  leadHi.type = 'peaking';
+  leadHi.frequency.value = 3400;
+  leadHi.Q.value = 0.55;
+  const leadAir = ctx.createBiquadFilter();
+  leadAir.type = 'peaking';
+  leadAir.frequency.value = 8000;
+  leadAir.Q.value = 1.1;
+  glide(leadBody.gain, [[0, 0], [17.5, 0], [17.7, -3], [41.85, -3], [42.05, 0]]);
+  glide(leadHi.gain, [[0, 0], [17.5, 0], [17.7, 7], [41.85, 7], [42.05, 0]]);
+  glide(leadAir.gain, [[0, 0], [17.5, 0], [17.7, 9], [41.85, 9], [42.05, 0]]);
+  midIn.connect(leadBody).connect(leadHi).connect(leadAir).connect(midClip).connect(midBus);
   midBus.connect(wide, 0, 0);
   midBus.connect(wide, 0, 1);
   buses.mid = midIn;
@@ -535,8 +639,13 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   centerClip.curve = clipCurve(0.34, 0.63);
   centerClip.oversample = '4x';
   center.connect(centerIn).connect(centerClip);
-  centerClip.connect(wide, 0, 0);
-  centerClip.connect(wide, 0, 1);
+  // The centred bass is about 4 dB under through the gameplay. Mono, so
+  // the side stays out of it.
+  const centerLevel = ctx.createGain();
+  glide(centerLevel.gain, [[0, 1], [17.5, 1], [17.7, 1.78], [41.85, 1.78], [42.05, 1]]);
+  centerClip.connect(centerLevel);
+  centerLevel.connect(wide, 0, 0);
+  centerLevel.connect(wide, 0, 1);
   buses.center = center;
   buses.harm.channelCount = 2;
   buses.harm.channelCountMode = 'explicit';
@@ -844,6 +953,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     bowF.frequency.value = 2400;
     bowF.Q.value = 0.7;
     const bowG = ctx.createGain();
+    bowG.gain.value = 0;
     ramp(bowG.gain, t, [[0, 0], [0.03, o.gain * 0.05], [o.dur * 0.7, o.gain * 0.04], [o.dur, 0]]);
     bow.connect(bowF).connect(bowG);
     output(bowG, { bus: 'music', pan: 0.25 });
@@ -962,6 +1072,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       chiffLp.type = 'lowpass';
       chiffLp.frequency.value = 4800;
       const pg = ctx.createGain();
+      pg.gain.value = 0;
       const bite = o.gain * (o.chop ? 0.85 : 0.28);
       // The bright band stays up for the body of the note and flutters, so
       // 2–5 kHz does not die after the attack. The lead's attack itself is
@@ -978,6 +1089,20 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       fd.gain.value = bite * 0.4;
       flutter.connect(slow).connect(fd).connect(pg.gain);
       puff.connect(hp).connect(chiffLp).connect(pg).connect(g);
+      // Low melody, the bar at 29.1 s in particular, never reaches 2 kHz:
+      // the reed tops out near the third harmonic. A few higher partials
+      // put that bar into the band. They start at zero, so they don't tick.
+      if (o.lead && f0 < 500 && o.bus !== 'harm') {
+        [8, 10, 12, 16, 20].forEach((h, i) => {
+          const p = osc('sine', t, o.dur);
+          p.frequency.value = f0 * h;
+          const pgain = ctx.createGain();
+          pgain.gain.value = 0;
+          const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i];
+          ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
+          p.connect(pgain).connect(g);
+        });
+      }
       // Part of the lead goes wide, so the side hears the moving harmonics
       // and not only the centred tone. The centred part is what keeps the
       // downbeat from filling the side the way the whole lead used to.
