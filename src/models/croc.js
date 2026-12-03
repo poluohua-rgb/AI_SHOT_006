@@ -438,12 +438,13 @@ export function makeCroc() {
   add(head, smallGeo, throatMat, { pos: [0, -0.06, 0.2], scale: [0.5, 0.3, 0.3] });
 
   for (const side of [1, -1]) {
-    const eye = grp(skull, side * 0.56, 0.5, 0.5);
+    const eye = grp(skull, side * 0.6, 0.56, 0.5);
     // ref sheet 03: big bulging yellow-olive eye with a slit pupil under a raised fleshy brow, no eyelid pill
-    add(eye, smallGeo, eyeMat, { scale: 0.21 });
-    add(eye, new THREE.BoxGeometry(0.035, 0.24, 0.07), darkMat, { pos: [side * 0.12, 0.03, 0.1], rot: [0, side * 0.7, 0], cast: false });
-    add(skull, ballGeo, socketMat, { pos: [side * 0.52, 0.64, 0.4], rot: [0.1, side * 0.35, -side * 0.2], scale: [0.18, 0.09, 0.3] });
-    add(skull, smallGeo, legMat, { pos: [side * 0.24, 0.33, 1.98], scale: [0.16, 0.11, 0.19] });
+    add(eye, smallGeo, eyeMat, { scale: 0.24 });
+    add(eye, new THREE.BoxGeometry(0.04, 0.27, 0.08), darkMat, { pos: [side * 0.14, 0.04, 0.1], rot: [0, side * 0.7, 0], cast: false });
+    // brow and nostril bulbs stay inked-free so the eye and snout read as one smooth hide from above (ref f=24)
+    add(skull, ballGeo, socketMat, { pos: [side * 0.47, 0.66, 0.3], rot: [0.1, side * 0.35, -side * 0.2], scale: [0.15, 0.08, 0.24] }).userData.boss = true;
+    add(skull, smallGeo, legMat, { pos: [side * 0.24, 0.33, 1.98], scale: [0.12, 0.08, 0.15] }).userData.boss = true;
     add(skull, smallGeo, darkMat, { pos: [side * 0.25, 0.39, 2.05], scale: [0.055, 0.035, 0.065], cast: false });
     // the ref shows a few big ivory fangs rather than a row of small ones
     for (let i = 0; i < 4; i++) {
