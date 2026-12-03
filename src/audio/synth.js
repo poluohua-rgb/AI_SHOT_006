@@ -851,12 +851,18 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   shoutF1.frequency.value = 722;
   shoutF1.Q.value = 3.2;
   shoutF1.gain.value = 9;
+  // The whole 450–1000 Hz band sat 2.5 dB over the reference.
+  const shoutF1wide = ctx.createBiquadFilter();
+  shoutF1wide.type = 'peaking';
+  shoutF1wide.frequency.value = 700;
+  shoutF1wide.Q.value = 0.7;
+  shoutF1wide.gain.value = -2.5;
   const shoutF2 = ctx.createBiquadFilter();
   shoutF2.type = 'peaking';
   shoutF2.frequency.value = 1664;
   shoutF2.Q.value = 2.4;
   shoutF2.gain.value = 7;
-  shoutIn.connect(shoutClip).connect(shoutTrim).connect(shoutHp).connect(shoutF1).connect(shoutF2).connect(shoutRoof).connect(shoutRoof2).connect(shoutBus);
+  shoutIn.connect(shoutClip).connect(shoutTrim).connect(shoutHp).connect(shoutF1).connect(shoutF1wide).connect(shoutF2).connect(shoutRoof).connect(shoutRoof2).connect(shoutBus);
   shoutBus.connect(wide, 0, 0);
   shoutBus.connect(wide, 0, 1);
   const shoutDL = ctx.createDelay(0.05);
@@ -1078,7 +1084,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function tone(t, o) {
     if (!live(t, o.dur)) return;
     const src = osc(o.type || 'sine', t, o.dur);
-    if (o.f2) ramp(src.frequency, t, [[0, hz(o.f)], [o.fdur ?? o.dur, hz(o.f2)]], true);
+    if (o.pitch) ramp(src.frequency, t, o.pitch.map(([dt, f]) => [dt, hz(f)]), true);
+    else if (o.f2) ramp(src.frequency, t, [[0, hz(o.f)], [o.fdur ?? o.dur, hz(o.f2)]], true);
     else src.frequency.value = hz(o.f);
     if (o.vib) {
       const l = osc('sine', t, o.dur);

@@ -27,11 +27,11 @@ export const CUES = [
   [16.70, 'bed', { dur: 0.16, g: 0.18, low: 0, f: 1400, flat: true, hp: 250 }],
   // Haul-out thump, 40–100 Hz, into the downbeat. The rumble stays out.
   [17.10, 'noise', { dur: 0.55, gain: 0.18, type: 'lowpass', f: 90, q: 0.7, kind: 'brown', a: 0.02, hold: 0.32, curve: 1.6, bus: 'center' }],
-  // The reference's 240–440 Hz under the cries is a lower voice, peaking
-  // near 328 Hz. It follows the three shouts instead of a high-pass on them.
-  [15.90, 'tone', { f: 300, f2: 328, dur: 0.32, gain: 0.075, a: 0.03, hold: 0.1, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
-  [16.32, 'tone', { f: 348, f2: 300, dur: 0.38, gain: 0.085, a: 0.025, hold: 0.12, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
-  [16.88, 'tone', { f: 420, f2: 290, dur: 0.58, gain: 0.09, a: 0.03, hold: 0.16, curve: 2.2, type: 'triangle', lp: 480, bus: 'center' }],
+  // The chest follows the cry's own pitch at about half, so it arches with
+  // the wail and reaches down near 200 Hz instead of gliding in a straight line.
+  [15.88, 'tone', { pitch: [[0, 254], [0.06, 261], [0.12, 268], [0.18, 229], [0.24, 200]], dur: 0.30, gain: 0.09, a: 0.03, hold: 0.1, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
+  [16.16, 'tone', { pitch: [[0, 241], [0.06, 297], [0.09, 313], [0.15, 283], [0.21, 254], [0.27, 223], [0.33, 200]], dur: 0.42, gain: 0.10, a: 0.025, hold: 0.12, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
+  [16.93, 'tone', { pitch: [[0, 289], [0.06, 330], [0.12, 268], [0.18, 223], [0.24, 217], [0.33, 275], [0.42, 241], [0.54, 235]], dur: 0.66, gain: 0.10, a: 0.03, hold: 0.16, curve: 2.2, type: 'triangle', lp: 480, bus: 'center' }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
   // The A5–G#5 over M9 is a falling whistle, 29.10–29.45 s, not a lead line.
   [29.10, 'tone', { f: 932, f2: 784, fdur: 0.34, dur: 0.36, gain: 0.042, a: 0.015, hold: 0.06, curve: 3.2, type: 'sine', bus: 'sfx' }],
