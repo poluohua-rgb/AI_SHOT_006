@@ -392,7 +392,7 @@ function makeHuman(cfg) {
   }
   if (cfg.cape) {
     const [cw0, cw1, cl] = cfg.capeSize || [0.56, 0.78, 0.8];
-    j.cape = makeCape(cw0, cw1, cl, cfg.cape, { rows: 5, cols: 3, wrap: 0.16 });
+    j.cape = makeCape(cw0, cw1, cl, cfg.cape, { rows: 5, cols: 3, wrap: 0.16, deep: cfg.capeDeep });
     j.cape.position.set(0, 0.5, -0.2);
     body.add(j.cape);
   }
@@ -612,9 +612,10 @@ export function makeHelper() {
     hand: '#5a3a33',
     hair: 'hood',
     hairColor: '#1f5ddc',
-    cape: '#1b62d8',
+    cape: '#2672ea',
     // the ref archer is mostly cloak: hood to deck, wider than the body (f=480)
-    capeSize: [0.64, 0.98, 1.0],
+    capeSize: [0.64, 1.12, 1.0],
+    capeDeep: { n: 2, dark: 0.5, light: 0.1 },
     pads: '#c4c0c4',
     nose: false,
     anims: ['idle', 'run', 'swim', 'push', 'aim'],
