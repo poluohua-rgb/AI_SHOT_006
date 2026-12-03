@@ -330,6 +330,8 @@ export function createCity() {
   // team roofs (vertex-coloured, shared per building) turn a muted rose under the camp lamps
   const campRoofs = [];
   const CAMP_ROSE = new THREE.Color(0.62, 0.3, 0.32);
+  // the ref's camp tiles are a pink crimson even before dusk
+  const CAMP_PINK = new THREE.Color(0.75, 0.3, 0.36);
   const campBuild = (obj, [x, z, ry, sc]) => {
     obj.position.set(x, 0, z);
     obj.rotation.y = ry;
@@ -339,8 +341,24 @@ export function createCity() {
       if (o.isMesh && o.material && o.material.emissive && !o.material.vertexColors) {
         o.material = o.material.clone();
         campMats.push(o.material);
-      } else if (o.isMesh && o.material?.userData.team && !campRoofs.some((r) => r.m === o.material)) {
-        campRoofs.push({ m: o.material, base: o.material.color.clone() });
+      } else if (o.isMesh && o.material?.userData.team) {
+        if (!campRoofs.some((r) => r.m === o.material)) campRoofs.push({ m: o.material, base: o.material.color.clone() });
+        // the ref's camp tiles are smooth crimson: neutral, low-contrast shading instead of the blue-dark tile rows
+        o.userData.noOutline = true;
+        for (const h of o.children) if (h.userData.isHull) h.visible = false;
+        const col = o.geometry.getAttribute('color');
+        if (col) {
+          o.geometry = o.geometry.clone();
+          const c = o.geometry.getAttribute('color');
+          for (let i = 0; i < c.count; i++) {
+            const l = 0.62 + 0.4 * ((c.getX(i) + c.getY(i) + c.getZ(i)) / 3);
+            c.setXYZ(i, l, l, l);
+          }
+        }
+      } else if (o.isLineSegments && o.material?.color?.getHex() === 0x14287a) {
+        o.material = o.material.clone();
+        o.material.color.setHex(0x4a1a24);
+        o.material.opacity = 0.45;
       }
     });
     scene.add(obj);
@@ -767,7 +785,7 @@ export function createCity() {
     gu.uNightGlow.value = 0.35 * night;
     for (const m of campMats) m.emissive.setRGB(0.34, 0.22, 0.2).multiplyScalar(night);
     for (const r of campRoofs) {
-      r.m.color.copy(r.base).lerp(CAMP_ROSE, 0.45 * night);
+      r.m.color.copy(r.base).lerp(CAMP_PINK, 0.42 * (1 - night)).lerp(CAMP_ROSE, 0.45 * night);
       r.m.emissive.setRGB(0.09, 0.025, 0.03).multiplyScalar(night);
     }
     albedo(gu.uHazeCol.value, [200, 140, 130], lup);
