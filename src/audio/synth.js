@@ -332,12 +332,20 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // Dusk is the narrow part. Open the delays there, and close them again
   // before the spoken line, which has its own small halo.
   sideR.gain.setValueAtTime(0.345, T(0));
-  sideR.gain.linearRampToValueAtTime(0.42, T(48.15));
-  sideR.gain.setValueAtTime(0.42, T(50.9));
+  sideR.gain.setValueAtTime(0.345, T(17.4));
+  sideR.gain.linearRampToValueAtTime(0.50, T(17.8));
+  sideR.gain.setValueAtTime(0.50, T(31.6));
+  sideR.gain.linearRampToValueAtTime(0.38, T(32.3));
+  sideR.gain.linearRampToValueAtTime(0.36, T(48.15));
+  sideR.gain.setValueAtTime(0.36, T(50.9));
   sideR.gain.linearRampToValueAtTime(0.345, T(51.2));
   sideL.gain.setValueAtTime(0.26, T(0));
-  sideL.gain.linearRampToValueAtTime(0.34, T(48.15));
-  sideL.gain.setValueAtTime(0.34, T(50.9));
+  sideL.gain.setValueAtTime(0.26, T(17.4));
+  sideL.gain.linearRampToValueAtTime(0.38, T(17.8));
+  sideL.gain.setValueAtTime(0.38, T(31.6));
+  sideL.gain.linearRampToValueAtTime(0.29, T(32.3));
+  sideL.gain.linearRampToValueAtTime(0.28, T(48.15));
+  sideL.gain.setValueAtTime(0.28, T(50.9));
   sideL.gain.linearRampToValueAtTime(0.26, T(51.2));
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
@@ -468,12 +476,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const db = (d) => Math.pow(10, d / 20);
   glide(level.gain, [
     [0, db(1.78)],
+    [2.92, db(1.78)], [3.00, db(-1.7)], [3.20, db(-1.7)], [3.30, db(1.78)],
+    [6.90, db(1.78)], [7.00, db(-2.2)], [7.20, db(-2.2)], [7.30, db(1.78)],
     [8.85, db(1.78)], [9.05, db(2.18)],
     [15.50, db(2.18)], [15.70, db(1.0)],
     [17.50, db(1.0)], [17.75, db(2.45)],
+    [19.40, db(2.45)], [19.50, db(-2.0)], [19.70, db(-2.0)], [19.80, db(2.45)],
     [31.90, db(2.45)], [32.10, db(2.72)],
+    [32.40, db(2.72)], [32.50, db(-1.3)], [32.95, db(-1.3)], [33.05, db(2.72)],
     [37.70, db(2.72)], [37.75, db(1.60)], [37.82, db(1.60)], [37.88, db(2.72)],
     [39.38, db(2.72)], [39.42, db(2.20)], [39.55, db(2.20)], [39.62, db(2.72)],
+    [42.40, db(2.72)], [42.50, db(-1.8)], [42.70, db(-1.8)], [42.80, db(2.72)],
+    [43.40, db(2.72)], [43.50, db(-0.8)], [43.70, db(-0.8)], [43.80, db(2.72)],
+    [44.65, db(2.72)], [44.75, db(-0.3)], [44.95, db(-0.3)], [45.05, db(2.72)],
     [45.95, db(2.72)], [46.15, db(1.72)],
     [46.68, db(1.72)], [46.75, db(1.0)], [46.86, db(1.0)], [46.96, db(1.72)],
     [48.05, db(1.72)], [48.25, db(2.50)],
