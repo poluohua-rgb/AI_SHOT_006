@@ -296,6 +296,12 @@ const HIP = 0.36;
 function addFace(head, cfg) {
   const z = 0.325;
   for (const s of [-1, 1]) {
+    if (cfg.eyes === 'slit') {
+      // ref f=60 swimmer: brown lid slits (117,86,73) under heavy dark brows (86,59,46), no whites
+      head.add(box(0.11, 0.04, 0.03, '#6e4c3e', { pos: [s * 0.14, 0.39, z], cast: false }));
+      head.add(box(0.22, 0.06, 0.04, cfg.brows, { pos: [s * 0.15, 0.455, z + 0.005], rot: [0, 0, s * 0.18], cast: false }));
+      continue;
+    }
     if (cfg.brows) {
       head.add(box(0.13, 0.095, 0.02, '#fbf3ee', { pos: [s * 0.15, 0.4, z - 0.004], cast: false }));
       head.add(box(0.065, 0.085, 0.03, C.eye, { pos: [s * 0.135, 0.395, z], cast: false }));
@@ -311,7 +317,8 @@ function addFace(head, cfg) {
     head.add(rbox(0.42, 0.13, 0.1, 0.05, '#4e281f', { k: 1, pos: [0, 0.26, 0.345] }));
   }
   if (cfg.moustache) head.add(rbox(0.4, 0.13, 0.1, 0.05, cfg.moustache, { k: 1, pos: [0, 0.19, 0.33] }));
-  if (cfg.nose !== false) head.add(rbox(cfg.beard ? 0.13 : 0.1, cfg.beard ? 0.11 : 0.09, 0.08, 0.04, C.skinDark, { k: 1, pos: [0, cfg.brows ? 0.33 : 0.29, 0.345], cast: false }));
+  if (cfg.eyes === 'slit') head.add(rbox(0.17, 0.14, 0.1, 0.05, '#f2c6b4', { k: 1, pos: [0, 0.31, 0.35], cast: false }));
+  else if (cfg.nose !== false) head.add(rbox(cfg.beard ? 0.13 : 0.1, cfg.beard ? 0.11 : 0.09, 0.08, 0.04, C.skinDark, { k: 1, pos: [0, cfg.brows ? 0.33 : 0.29, 0.345], cast: false }));
 }
 
 function addHair(head, style, color, cfg) {
@@ -592,7 +599,7 @@ function poseHuman(j, cfg, anim, t, opts) {
 const HUMAN_ANIMS = ['idle', 'run', 'panic', 'cling', 'swim', 'tread', 'lie', 'scared', 'chop', 'mine', 'push', 'aim'];
 
 const VILLAGERS = [
-  { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#a07c6c' },
+  { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#56392c', eyes: 'slit' },
   { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', shoes: '#6b4632', scale: 0.86 },
   { shirt: '#dcc5b8', vest: '#573330', trim: '#c9ac9c', pants: '#46292a', hair: 'bun', hairColor: '#40282b', shoes: '#2e1c1d' },
   { shirt: '#b4a096', vest: '#5d4338', sleeve: '#7a5e52', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#4a2a22', brows: '#55342a' },
