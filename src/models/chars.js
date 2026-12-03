@@ -12,7 +12,7 @@ const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
 
 const C = {
-  skin: '#f6d3bd',
+  skin: '#fbd8cc',
   skinDark: '#e9bd9f',
   gold: '#fbc934',
   goldDark: '#7a4a22',
@@ -365,6 +365,8 @@ function makeHuman(cfg) {
   }
 
   const head = group(body, 0, 0.5, 0);
+  // ref villagers' heads are about torso-wide (f=945, 975)
+  head.scale.setScalar(0.9);
   head.add(rbox(0.68, 0.62, 0.64, 0.21, cfg.skin || C.skin, { k: 3, pos: [0, 0.33, 0] }));
   if (cfg.hair) addHair(head, cfg.hair, cfg.hairColor, cfg);
   addFace(head, cfg);
@@ -376,7 +378,8 @@ function makeHuman(cfg) {
     j.tool = tool;
   }
   if (cfg.cape) {
-    j.cape = makeCape(0.56, 0.78, 0.8, cfg.cape, { rows: 5, cols: 3, wrap: 0.16 });
+    const [cw0, cw1, cl] = cfg.capeSize || [0.56, 0.78, 0.8];
+    j.cape = makeCape(cw0, cw1, cl, cfg.cape, { rows: 5, cols: 3, wrap: 0.16 });
     j.cape.position.set(0, 0.5, -0.2);
     body.add(j.cape);
   }
@@ -590,6 +593,8 @@ export function makeHelper() {
     hair: 'hood',
     hairColor: '#1f5ddc',
     cape: '#1b62d8',
+    // the ref archer is mostly cloak: hood to deck, wider than the body (f=480)
+    capeSize: [0.64, 0.98, 1.0],
     pads: '#c4c0c4',
     nose: false,
     anims: ['idle', 'run', 'swim', 'push', 'aim'],
