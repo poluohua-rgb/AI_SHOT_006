@@ -359,14 +359,39 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   hissMid.Q.value = 1.5;
   // Each pocket sits at a different frequency, so the notch moves there
   // while its gain is still at zero and only then opens.
-  glide(hissHi.frequency, [[0, 12000], [14.7, 12000], [14.78, 10600], [15.1, 10600], [15.2, 12000], [44.9, 12000], [44.98, 10300], [45.96, 10300], [46.08, 12000]]);
-  glide(hissHi.Q, [[0, 2], [14.7, 2], [14.78, 5], [15.1, 5], [15.2, 2], [44.9, 2], [44.98, 6], [45.96, 6], [46.08, 2]]);
-  glide(hissHi.gain, [[0, 0], [14.78, 0], [14.86, -24], [15.02, -24], [15.12, 0], [26.95, 0], [27.08, -7], [27.92, -7], [28.08, 0], [44.98, 0], [45.08, -22], [45.88, -22], [46.0, 0]]);
+  // The ten seconds still over the reference from 10 kHz up: 1, 5, 7, 8,
+  // 10, 12, 14, 18, 28 and 45. The notch sits on 11 kHz for each of them
+  // and is wide enough to cover the band, then closes before the city.
+  glide(hissHi.frequency, [
+    [0, 11000], [9.7, 11000], [9.85, 10000], [11.1, 10000], [11.25, 11000],
+    [44.7, 11000], [44.85, 11200], [46.05, 11200], [46.2, 12000],
+  ]);
+  glide(hissHi.Q, [[0, 1.2], [53.5, 1.2]]);
+  glide(hissHi.gain, [
+    [0, 0],
+    [0.90, 0], [1.02, -14], [1.80, -14], [1.95, 0],
+    [4.90, 0], [5.02, -12], [5.75, -12], [5.90, 0],
+    [6.90, 0], [7.02, -12], [8.85, -12], [9.00, 0],
+    [9.90, 0], [10.05, -16], [10.95, -16], [11.10, 0],
+    [12.00, 0], [12.12, -14], [12.90, -14], [13.05, 0],
+    [14.10, 0], [14.22, -15], [15.08, -15], [15.22, 0],
+    [17.90, 0], [18.02, -12], [18.85, -12], [19.00, 0],
+    [27.00, 0], [27.15, -14], [28.95, -14], [29.10, 0],
+    [44.90, 0], [45.05, -20], [45.95, -20], [46.10, 0],
+  ]);
   // 47-48 s is the fanfare's own top. A cut there took the 46.1-48.1 s
   // rolloff from 4160 Hz to 2677 Hz, so that second is left alone.
   glide(hissMid.gain, [[0, 0], [26.95, 0], [27.08, -9], [27.92, -9], [28.08, 0]]);
-  air.connect(hissHi).connect(hissMid);
-  let roof = hissMid;
+  // 16-20 kHz still leaks at 1 s and 12 s, above the roof's skirt.
+  const hissTop = ctx.createBiquadFilter();
+  hissTop.type = 'highshelf';
+  hissTop.frequency.value = 15500;
+  glide(hissTop.gain, [
+    [0, 0], [0.90, 0], [1.05, -12], [1.90, -12], [2.05, 0],
+    [12.00, 0], [12.15, -14], [13.05, -14], [13.20, 0],
+  ]);
+  air.connect(hissHi).connect(hissMid).connect(hissTop);
+  let roof = hissTop;
   for (let i = 0; i < 4; i++) {
     const pole = ctx.createBiquadFilter();
     pole.type = 'lowpass';
