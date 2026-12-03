@@ -674,8 +674,20 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   edge.gain.setValueAtTime(0, T(0));
   edge.gain.setValueAtTime(0, T(51.05));
   edge.gain.linearRampToValueAtTime(-3, T(51.22));
+  // The line's second formant sits high of the reference. The boost is
+  // the warmer band, the cut is the one the voice was leaning on.
+  const formLo = ctx.createBiquadFilter();
+  formLo.type = 'peaking';
+  formLo.frequency.value = 1020;
+  formLo.Q.value = 1.1;
+  const formHi = ctx.createBiquadFilter();
+  formHi.type = 'peaking';
+  formHi.frequency.value = 1500;
+  formHi.Q.value = 1.3;
+  glide(formLo.gain, [[0, 0], [51.10, 0], [51.24, 8], [53.40, 8], [53.50, 0]]);
+  glide(formHi.gain, [[0, 0], [51.10, 0], [51.24, -9], [53.40, -9], [53.50, 0]]);
   // Ahead of the clipper, so the extra lows cannot set the sample peak.
-  voiceIn.connect(chest).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceBus);
+  voiceIn.connect(chest).connect(formLo).connect(formHi).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceBus);
   voiceBus.connect(wide, 0, 0);
   voiceBus.connect(wide, 0, 1);
   const voiceDL = ctx.createDelay(0.05);
