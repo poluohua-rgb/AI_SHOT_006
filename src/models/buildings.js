@@ -973,6 +973,9 @@ export function makeTownHall(stage = 2) {
     g.userData.doorPos = turnY(V(-0.85, 0, 0.7 + 2.9), body.rotation.y);
   } else {
     body.rotation.y = TOWNHALL_YAW;
+    // ref f=1376: the Lv2 hall is ~15% narrower than the stage-2 build at the same height
+    const NARROW = 0.87;
+    body.scale.set(NARROW, 1, NARROW);
     const hb = townHallStage2(teamMat);
     // own (double-sided) wall materials so a clip plane can raise the tower from its foundation without touching shared materials
     const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
@@ -994,11 +997,11 @@ export function makeTownHall(stage = 2) {
     body.add(roof);
     g.userData.roof = roof;
     const la = lantern();
-    la.position.set(2.75, 0, 2.1);
+    la.position.set(2.75 * NARROW, 0, 2.1 * NARROW);
     la.rotation.y = 0.5;
     g.add(la);
     g.userData.yaw = TOWNHALL_YAW;
-    g.userData.doorPos = turnY(V(0.75, 0, 3.0), TOWNHALL_YAW);
+    g.userData.doorPos = turnY(V(0.75 * NARROW, 0, 3.0 * NARROW), TOWNHALL_YAW);
   }
   g.userData.stage = stage;
   teamApi(g, teamMat, 'blue');
