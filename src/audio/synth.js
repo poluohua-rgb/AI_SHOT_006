@@ -1140,20 +1140,48 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
         g.connect(body).connect(bg);
         output(bg, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
       }
-      // Low melody, the bar at 29.1 s in particular, never reaches 2 kHz:
-      // the reed tops out near the third harmonic. A few higher partials
-      // put that bar into the band. They start at zero, so they don't tick.
-      if (o.lead && f0 < 500 && o.bus !== 'harm') {
+      // The reed tops out near its third harmonic, so a C4 or an E4 has
+      // nothing at 3–4 kHz. The 8th to the 20th are that band. The C4
+      // that ends at 29.62 s is the one the reference still holds there
+      // (its 8th–12th, around 2.1–3.3 kHz) for the following fifth of a
+      // second. Every other low note still ends with the written duration.
+      // B4 is 494 Hz, so it used to take this series too, and its 8th
+      // landed at 4 kHz about 20 dB over the reference. In the bar at
+      // 24.8 s that note gets the quieter 6th–9th written below instead.
+      const m6 = t >= 24.75 && t < 26.25;
+      if (o.lead && f0 < 500 && o.bus !== 'harm' && !(m6 && f0 >= 450)) {
+        const ring = t + o.dur > 29.55 && t + o.dur < 29.85;
+        const tail = ring ? 0.18 : 0;
         [8, 10, 12, 16, 20].forEach((h, i) => {
-          const p = osc('sine', t, o.dur);
+          const p = osc('sine', t, o.dur + tail);
           p.frequency.value = f0 * h;
           const pgain = ctx.createGain();
           pgain.gain.value = 0;
           const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i];
+          const env = [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7]];
+          if (ring) env.push([o.dur, lvl * 0.4], [o.dur + tail, 0]);
+          else env.push([o.dur, 0]);
+          ramp(pgain.gain, t, env);
+          p.connect(pgain).connect(g);
+          const wideP = ctx.createGain();
+          wideP.gain.value = 0.8;
+          pgain.connect(wideP);
+          output(wideP, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
+        });
+      }
+      // The bar at 24.8 s is D5, C5, B4. The reference's 3.5–5 kHz there
+      // is their 6th to 9th (D5's 6th is 3.5 kHz, B4's 9th is 4.4 kHz).
+      // The reed's lowpass stops near 1.8 kHz, so those partials are
+      // written in after it, and only in that bar.
+      if (o.lead && o.bus !== 'harm' && m6 && f0 >= 450 && f0 < 720) {
+        [[6, 0.1], [7, 0.08], [8, 0.06], [9, 0.045]].forEach(([h, amt]) => {
+          const p = osc('sine', t, o.dur);
+          p.frequency.value = f0 * h;
+          const pgain = ctx.createGain();
+          pgain.gain.value = 0;
+          const lvl = o.gain * amt;
           ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
           p.connect(pgain).connect(g);
-          // The same partial, harder to one side, so 2–8 kHz is as wide
-          // as the reference. The fundamental stays in the centred lead.
           const wideP = ctx.createGain();
           wideP.gain.value = 0.8;
           pgain.connect(wideP);
