@@ -527,7 +527,9 @@ export function createStory({ scene, camera, fence }) {
     // Paying for the tower: side-on toward the pad, not still facing the way he walked in.
     if (f >= 312 && f < 352) yaw = yawTo(POS.towerPad[0] - 1.6 - p[0], POS.towerPad[1] - 3.4 - p[1]);
     // Rescue haul: face down-right so the horse reads diagonal, not flat across the frame.
-    if (f >= 160 && f < 190) yaw = Math.PI * 0.28;
+    // Rescue: face west-south-west toward the swimmer. The old heading
+    // (down-right) put the horse's head in empty water on the far side.
+    if (f >= 158 && f < 186) yaw = Math.PI * 0.28 - (135 * Math.PI) / 180;
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     // Hidden only for the opening frames. At f=1350 he is riding off the right edge of the corridor.
