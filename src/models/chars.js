@@ -123,8 +123,9 @@ function strike(p) {
  */
 const capeTex = new Map();
 /** Cloth shading for a cape: soft vertical fold bands, darker toward the hem, a deeper lining edge. */
-function capeTexture(color) {
-  if (capeTex.has(color)) return capeTex.get(color);
+function capeTexture(color, deep = null) {
+  const key = deep ? `${color}|${deep.n}|${deep.dark}|${deep.light}` : color;
+  if (capeTex.has(key)) return capeTex.get(key);
   const W = 128;
   const H = 128;
   const c = document.createElement('canvas');
@@ -133,7 +134,16 @@ function capeTexture(color) {
   const x = c.getContext('2d');
   x.fillStyle = color;
   x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 7; i++) {
+  if (deep) {
+    // full-depth folds: sky-lit crests and saturated deep-blue troughs across the whole width
+    for (let px = 0; px < W; px++) {
+      const s = Math.sin(((px + 0.5) / W) * deep.n * TAU + 0.6);
+      const k = Math.sign(s) * Math.abs(s) ** 0.7;
+      x.fillStyle = k > 0 ? `rgba(200,240,255,${(k * deep.light).toFixed(3)})` : `rgba(0,46,190,${(-k * deep.dark).toFixed(3)})`;
+      x.fillRect(px, 0, 1, H);
+    }
+  }
+  for (let i = 0; !deep && i < 7; i++) {
     const cx = ((i + 0.5) / 7) * W;
     const gr = x.createLinearGradient(cx - 10, 0, cx + 10, 0);
     gr.addColorStop(0, 'rgba(0,20,80,0)');
@@ -154,17 +164,18 @@ function capeTexture(color) {
   x.fillRect(W - 4, 0, 4, H);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  capeTex.set(color, t);
+  capeTex.set(key, t);
   return t;
 }
 
 const capeMats = new Map();
-function capeMaterial(color) {
-  if (!capeMats.has(color)) capeMats.set(color, mat('#ffffff', { unique: true, side: THREE.DoubleSide, map: capeTexture(color) }));
-  return capeMats.get(color);
+function capeMaterial(color, deep) {
+  const key = deep ? `${color}|deep` : color;
+  if (!capeMats.has(key)) capeMats.set(key, mat('#ffffff', { unique: true, side: THREE.DoubleSide, map: capeTexture(color, deep) }));
+  return capeMats.get(key);
 }
 
-function makeCape(wTop, wBot, len, color, { rows = 6, cols = 4, wrap = 0.1, folds = 0 } = {}) {
+function makeCape(wTop, wBot, len, color, { rows = 6, cols = 4, wrap = 0.1, folds = 0, deep = null } = {}) {
   const n = (rows + 1) * (cols + 1);
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3);
@@ -189,7 +200,7 @@ function makeCape(wTop, wBot, len, color, { rows = 6, cols = 4, wrap = 0.1, fold
   }
   geo.setIndex(idx);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), len * 1.4);
-  const m = mesh(geo, capeMaterial(color));
+  const m = mesh(geo, capeMaterial(color, deep));
   m.userData.set = (a0, curl, wave, t, billow = 0) => {
     let y = 0;
     let z = 0;
@@ -763,7 +774,8 @@ export function makeKing() {
   // the ref crown is inked in dark amber, not the body's near-black
   addOutlines(crown, { color: 0x7a3e0c, scale: 0.7 });
 
-  j.cape = makeCape(0.7, 0.9, 0.84, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06 });
+  // ref cape spread 0.80 (f=480-540): deep troughs and pale crests, not the light bands of the villagers' capes
+  j.cape = makeCape(0.7, 0.9, 0.84, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06, deep: { n: 2.5, dark: 0.6, light: 0.04 } });
   j.cape.position.set(0, 0.52, -0.26);
   body.add(j.cape);
 
