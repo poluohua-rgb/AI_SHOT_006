@@ -117,7 +117,7 @@ export function scheduleMusic(k) {
       });
       // The beat attack is short of the reference above 4 kHz. One stick,
       // 25 ms, on the four beats of the bar.
-      if (p.kind === 'horn' && tt >= 17.6 && tt < 42) k.pick(tt, { gain: p.bass * level * 0.084 });
+      if (p.kind === 'horn' && tt >= 17.6 && tt < 42) k.pick(tt, { gain: p.bass * level * 0.071 });
     });
   }
 

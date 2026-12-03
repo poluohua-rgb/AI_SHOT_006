@@ -1409,14 +1409,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
   }
 
-  /** A 25 ms stick, 4–10 kHz, on the beat. { gain } */
+  /** A 25 ms stick on the beat. Centred at 6.8 kHz so the 8–12 kHz
+   *  bite matches the reference and the 4–8 kHz bite stays. { gain } */
   function pick(t, o) {
     if (!live(t, 0.03)) return;
     const n = noiseSource(t, 0.03, 'white');
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = 8000;
-    bp.Q.value = 1.1;
+    bp.frequency.value = 6800;
+    bp.Q.value = 1.3;
     const g = ctx.createGain();
     g.gain.value = 0;
     ramp(g.gain, t, [[0, 0], [0.004, o.gain], [0.012, o.gain * 0.4], [0.024, 0]]);
