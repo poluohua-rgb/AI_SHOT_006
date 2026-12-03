@@ -607,68 +607,86 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.beginPath();
   ctx.ellipse(0, 2, 98, 68, 0, 0, TAU);
   ctx.fill();
+  // ref f=176-184 (5x crop): level emoji clasp between two tilted metallic cuffs with gold hex studs; the
+  // right hand's fingers wrap down-left over the left hand, the left thumb lies along the top
+  const INKC = '#1e1214';
   const cuff = (sx) => {
     ctx.save();
-    ctx.translate(sx, 6);
-    ctx.rotate(sx < 0 ? -0.55 : 0.55);
-    const g = ctx.createLinearGradient(0, -30, 0, 28);
-    g.addColorStop(0, '#9aa3ad');
-    g.addColorStop(0.5, '#e4e9ee');
-    g.addColorStop(1, '#6d7580');
+    ctx.translate(sx * 56, -6);
+    ctx.rotate(sx * -0.42);
+    const g = ctx.createLinearGradient(0, -30, 0, 30);
+    g.addColorStop(0, '#dccbcf');
+    g.addColorStop(0.45, '#9c8486');
+    g.addColorStop(1, '#5e3a30');
     ctx.fillStyle = g;
-    ctx.strokeStyle = '#3c434c';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = INKC;
+    ctx.lineWidth = 3.6;
     ctx.beginPath();
-    ctx.roundRect(-18, -32, 36, 58, 7);
+    ctx.roundRect(-20, -30, 40, 60, 9);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#f0b41e';
-    ctx.strokeStyle = '#8a5a08';
-    ctx.lineWidth = 1.4;
+    const sg = ctx.createLinearGradient(0, -9, 0, 9);
+    sg.addColorStop(0, '#ffdc56');
+    sg.addColorStop(1, '#d08a10');
+    ctx.fillStyle = sg;
+    ctx.strokeStyle = '#7a4a08';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(0, -9);
-    ctx.lineTo(7, 0);
-    ctx.lineTo(0, 9);
-    ctx.lineTo(-7, 0);
+    for (let i = 0; i < 6; i++) ctx.lineTo(Math.cos((i / 6) * TAU) * 9, 2 + Math.sin((i / 6) * TAU) * 9);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   };
-  cuff(-62);
-  cuff(62);
-  const hand = (dx, rot, hi) => {
-    ctx.save();
-    ctx.translate(dx, 2);
-    ctx.rotate(rot);
-    const g = ctx.createLinearGradient(-20, -24, 20, 24);
-    g.addColorStop(0, '#e7a88e');
-    g.addColorStop(0.45, hi);
-    g.addColorStop(1, '#d4896e');
-    ctx.fillStyle = g;
-    ctx.strokeStyle = '#2a1810';
-    ctx.lineWidth = 3;
+  cuff(-1);
+  cuff(1);
+  const skin = ctx.createLinearGradient(0, -30, 0, 46);
+  skin.addColorStop(0, '#fff0ea');
+  skin.addColorStop(0.45, '#fcd6cc');
+  skin.addColorStop(1, '#eba292');
+  ctx.fillStyle = skin;
+  ctx.strokeStyle = INKC;
+  ctx.lineWidth = 3.6;
+  ctx.beginPath();
+  ctx.moveTo(-38, -20);
+  ctx.bezierCurveTo(-16, -30, 14, -30, 36, -22);
+  ctx.lineTo(42, 18);
+  ctx.bezierCurveTo(30, 34, 12, 46, -6, 46);
+  ctx.bezierCurveTo(-22, 46, -34, 40, -40, 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // left hand's lower fingers peeking out under the clasp
+  for (const [fx, fy] of [[-30, 36], [-17, 43]]) {
     ctx.beginPath();
-    ctx.ellipse(0, 0, 34, 26, 0, 0, TAU);
+    ctx.ellipse(fx, fy, 9, 6, 0.5, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
-  };
-  hand(-6, -0.15, '#f6c2a8');
-  hand(8, 0.18, '#fbe0d2');
-  ctx.fillStyle = '#f8d2be';
-  ctx.strokeStyle = '#2a1810';
-  ctx.lineWidth = 2.4;
-  for (const [fx, fy, rot] of [[-28, -18, -0.7], [-10, -24, -0.2], [8, -22, 0.15], [26, -14, 0.55]]) {
-    ctx.save();
-    ctx.translate(fx, fy);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 16, 8, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
   }
+  // right hand's fingers: creases running down-left
+  ctx.strokeStyle = '#a85448';
+  ctx.lineWidth = 2.6;
+  for (const k of [0, 1, 2]) {
+    ctx.beginPath();
+    ctx.moveTo(30 - k * 3, 2 + k * 10);
+    ctx.quadraticCurveTo(12 - k * 3, 14 + k * 9, -2 - k * 5, 30 + k * 6);
+    ctx.stroke();
+  }
+  // left thumb along the top with its shadow underneath
+  ctx.strokeStyle = 'rgba(176,92,80,0.75)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4);
+  ctx.quadraticCurveTo(0, 2, 18, -6);
+  ctx.stroke();
+  ctx.fillStyle = '#ffe6de';
+  ctx.beginPath();
+  ctx.ellipse(-2, -11, 19, 7, 0.12, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(-16, -18, 9, 3.2, -0.15, 0, TAU);
+  ctx.fill();
   ctx.restore();
 }
 
