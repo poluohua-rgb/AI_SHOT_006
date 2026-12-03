@@ -1,21 +1,10 @@
 // The tune, played from the score in score.js.
 //
-// The 167 BPM grid stands (one beat = 0.3585 s, beat 0 at 17.64 s). The notes
-// are the transcription consolidated to a bass note, a chord and a melody per
-// bar — onsets, durations, pitches and velocities — not a frame of spectrum
-// played back as sines.
-//
-// What the reference's harmonic part actually is, section by section: a
-// sustained layer with its centroid around 1400–1600 Hz and a slow envelope,
-// which is the string pad. Opening (0–9 s) and the city conversions (42–45 s)
-// put short mallet notes on the melody. Through the gameplay the melody is a
-// soft horn over the strings, with a dull pizzicato on the downbeat so the
-// grid stays in the onset flux. Dusk darkens the pad and drops the horn.
-// The end card is a thin string chord under the spoken line. Percussion is
-// the effects, not a part in this score.
-//
-// 15.82–17.62 s is left empty. The reference ducks the bed there so the
-// swimmer's shout is the only thing in the midrange.
+// Gameplay is the chart: detached bass notes on the beats, chord chops only
+// on the off-beat eighths, a melody on top. The written duration is the
+// duration. 15.03–17.63 s is cut, because the reference stops the music
+// there for the shouts. The city and the end card still use the older
+// held voices; the next pass replaces them.
 import { hz } from './synth.js';
 import { BASS, CHORDS, MELODY } from './score.js';
 
@@ -23,7 +12,7 @@ export const BEAT0 = 17.64;
 export const BEAT = 0.3585;
 export const beatTime = (k) => BEAT0 + k * BEAT;
 
-const SHOUT = [15.82, 17.62];
+const SHOUT = [15.03, 17.63];
 
 /** Split a note so it does not play across the shout. */
 function cut(t, dur) {
@@ -42,15 +31,9 @@ function cut(t, dur) {
  * low (a pad), shorter on the end card where the voice has to be the peak.
  */
 function palette(t) {
-  // The opening chord used to be held across the bar, and the spectrum
-  // barely moved in 107 ms (persistence 0.67 against the reference 0.41).
-  // The water bed now carries the floor, so the chord can be a short
-  // voice that gets out of the way before the next one.
-  if (t < 9) return { kind: 'string', chord: 0.1, bass: 0.05, mel: 0.014, lp: 1200, a: 0.03, rel: 0.16, stretch: 0.42 };
-  if (t < 42) return { kind: 'horn', chord: 0.105, bass: 0.085, mel: 0.05, lp: 1600, a: 0.08, rel: 0.5, stretch: 1.15 };
-  // A little shorter than the old pad, so the city calls can move the spectrum,
-  // without leaving the hits bare.
-  if (t < 45) return { kind: 'mallet', chord: 0.07, bass: 0.04, mel: 0.04, lp: 1900, a: 0.03, rel: 0.16, stretch: 0.6 };
+  // Through the cadence at 46.1 s the notes are already written short.
+  // Stretching them would turn the off-beat chops back into a pad.
+  if (t < 46.1) return { kind: 'horn', chord: 0.10, bass: 0.13, mel: 0.04, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
   if (t < 48.15) return { kind: 'string', chord: 0.1, bass: 0.06, mel: 0.03, lp: 980, a: 0.06, rel: 0.28, stretch: 0.8 };
   return { kind: 'string', chord: 0.05, bass: 0.014, mel: 0.012, lp: 1400, a: 0.08, rel: 0.45, stretch: 1.05 };
 }
@@ -104,11 +87,6 @@ export function scheduleMusic(k) {
     play(t, dur * Math.min(p.stretch, 1.15), (tt, dd) => {
       k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level, pan: -0.18 });
     });
-    if (t >= 9 && t < 45) {
-      play(t, 0.2, (tt) => {
-        k.pluck(tt, { f: note, dur: 0.2, gain: 0.03 * level, bright: 0.1, pan: -0.08 });
-      });
-    }
   }
 
   for (const [t, dur, note, vel] of MELODY) {

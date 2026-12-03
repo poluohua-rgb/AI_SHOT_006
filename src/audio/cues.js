@@ -16,7 +16,8 @@ export const CUES = [
   [0.0, 'bed', { dur: 4.4, g: 0.25, low: 0.9, f: 1300 }],
   [3.4, 'bed', { dur: 3.4, g: 0.28, low: 0.85, f: 1300 }],
   [6.2, 'bed', { dur: 2.9, g: 0.22, low: 0.7, f: 1400 }],
-  [9.0, 'bed', { dur: 6.7, g: 0.20, low: 0.35, f: 1500 }],
+  // Ends where the music stops (15.03 s), so the shouts are not sitting on a bed.
+  [9.0, 'bed', { dur: 6.03, g: 0.20, low: 0.35, f: 1500 }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
   [25.4, 'bed', { dur: 8.6, g: 0.20, low: 0.3, f: 1500 }],
   // 37.2–38.4 s is already as bright as the reference. A full bed there
