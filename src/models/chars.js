@@ -621,7 +621,7 @@ function makeCrown() {
     const a = ((i + 0.5) / 5) * TAU;
     const p = group(g, Math.sin(a) * 0.275, 0.14, Math.cos(a) * 0.275);
     p.rotation.y = a;
-    p.add(rbox(0.26, 0.26, 0.18, 0.055, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
+    p.add(rbox(0.21, 0.24, 0.14, 0.07, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
   }
   return g;
 }
@@ -724,7 +724,7 @@ export function makeKing() {
   const head = group(body, 0, 0.5, 0);
   j.head = head;
   head.add(rbox(0.56, 0.42, 0.52, 0.14, C.skin, { pos: [0, 0.2, 0] }));
-  head.add(rbox(0.62, 0.38, 0.42, 0.1, C.brownHair, { k: 1, pos: [0, 0.25, -0.09] }));
+  head.add(rbox(0.58, 0.22, 0.5, 0.08, C.brownHair, { k: 1, pos: [0, 0.34, -0.03] }));
   head.add(rbox(0.54, 0.2, 0.16, 0.06, C.brownHair, { k: 1, pos: [0, 0.07, 0.21] }));
   head.add(rbox(0.6, 0.2, 0.3, 0.06, C.brownHair, { k: 1, pos: [0, 0.09, 0.08] }));
   head.add(rbox(0.32, 0.08, 0.08, 0.03, '#59301f', { k: 1, pos: [0, 0.14, 0.27] }));
@@ -734,11 +734,13 @@ export function makeKing() {
     head.add(box(0.14, 0.04, 0.04, '#59301f', { pos: [s * 0.13, 0.315, 0.26], rot: [0, 0, s * 0.2], cast: false }));
   }
   const crown = makeCrown();
-  crown.scale.setScalar(0.84);
+  crown.scale.setScalar(1.02);
   crown.position.set(0, 0.24, -0.01);
   head.add(crown);
+  // the ref crown is inked in dark amber, not the body's near-black
+  addOutlines(crown, { color: 0x7a3e0c, scale: 0.7 });
 
-  j.cape = makeCape(0.86, 1.36, 1.12, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06 });
+  j.cape = makeCape(0.8, 1.08, 0.95, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06 });
   j.cape.position.set(0, 0.52, -0.26);
   body.add(j.cape);
 
