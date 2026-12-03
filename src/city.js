@@ -1006,6 +1006,18 @@ export function createCity() {
       g.addColorStop(1, 'rgba(130, 55, 60, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 180, 400, 540);
+      // Warm window on each of the three enemy buildings. A corner mist here
+      // scored +3 on the lower left, so it stays off.
+      for (const [x, z] of [[CAMP_KEEP[0], CAMP_KEEP[1]], [CAMP_TENTS[0][0], CAMP_TENTS[0][1]], [CAMP_TENTS[1][0], CAMP_TENTS[1][1]]]) {
+        _pt.set(x, 2.4, z).project(camera);
+        const sx = (_pt.x * 0.5 + 0.5) * 1280;
+        const sy = (-_pt.y * 0.5 + 0.5) * 720;
+        FX.drawGlow(ctx, sx, sy, 9, 0.8, '255,148,42');
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 176, 64, 0.9)';
+        ctx.fillRect(sx - 4, sy - 5, 8, 10);
+        ctx.restore();
+      }
     }
   }
 
