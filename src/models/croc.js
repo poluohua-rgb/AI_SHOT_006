@@ -13,11 +13,11 @@ const FLASH_GLOW = new THREE.Color('#e8f6ff');
 const FLASH_EDGE = new THREE.Color('#8fd6f2');
 
 const COL = {
-  crevice: '#64644c',
-  scaleLight: '#c4bda3',
-  side: '#87836b',
-  band: '#968f81',
-  bandDark: '#7e836e',
+  crevice: '#6a6646',
+  scaleLight: '#c6bd98',
+  side: '#8a835f',
+  band: '#979075',
+  bandDark: '#7e8364',
   belly: '#b2a294',
   spike: '#8e8370',
   leg: '#857a69',
@@ -42,8 +42,8 @@ function skinTexture(band = true, seed = 77, cells = true) {
   const rnd = mulberry32(seed);
   x.fillStyle = COL.crevice;
   x.fillRect(0, 0, S, S);
-  const cols = 16;
-  const rows = 10;
+  const cols = 13;
+  const rows = 8;
   const cw = S / cols;
   const ch = S / rows;
   const base = new THREE.Color(COL.side);
@@ -77,14 +77,16 @@ function skinTexture(band = true, seed = 77, cells = true) {
           const Y = py + oy - h / 2;
           x.fillStyle = `#${col.clone().multiplyScalar(0.84).lerp(moss, 0.25).getHexString()}`;
           x.beginPath();
-          x.roundRect(X, Y, w, h, 3);
+          x.roundRect(X, Y, w, h, Math.min(w, h) * 0.38);
           x.fill();
-          const g = x.createLinearGradient(X, Y, X + w * 0.4, Y + h);
-          g.addColorStop(0, `#${col.clone().lerp(tip, 0.28).getHexString()}`);
-          g.addColorStop(1, `#${col.getHexString()}`);
+          // soft domed scute (ref f=30-60): lit crown fading into the crevice, no hard rim
+          const g = x.createRadialGradient(X + w * 0.42, Y + h * 0.36, 1, X + w / 2, Y + h / 2, Math.max(w, h) * 0.62);
+          g.addColorStop(0, `#${col.clone().lerp(tip, 0.3).getHexString()}`);
+          g.addColorStop(0.6, `#${col.getHexString()}`);
+          g.addColorStop(1, `#${col.clone().multiplyScalar(0.86).lerp(moss, 0.2).getHexString()}`);
           x.fillStyle = g;
           x.beginPath();
-          x.roundRect(X + 1.5, Y + 1.5, w - 3.5, h - 5, 2.5);
+          x.roundRect(X + 1, Y + 1, w - 2.5, h - 3.5, Math.min(w, h) * 0.34);
           x.fill();
         }
       }
@@ -283,13 +285,14 @@ export function makeCroc() {
 
   const spikeGeo = new THREE.LatheGeometry(
     [
-      [0.5, 0],
-      [0.47, 0.3],
-      [0.36, 0.62],
-      [0.2, 0.88],
-      [0, 1],
+      [0.52, 0],
+      [0.5, 0.24],
+      [0.42, 0.5],
+      [0.28, 0.7],
+      [0.1, 0.8],
+      [0, 0.82],
     ].map(([r, y]) => new THREE.Vector2(r, y)),
-    7
+    8
   );
   spikeGeo.translate(0, -0.1, 0);
   {
