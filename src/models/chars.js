@@ -1089,8 +1089,8 @@ export function makeGhost() {
   }
   geo.setIndex(idx);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H / 2, 0), H);
-  const top = new THREE.Color('#f4f8e4');
-  const hem = new THREE.Color('#a9d37e');
+  const top = new THREE.Color('#e8ffd4');
+  const hem = new THREE.Color('#7ed050');
   const shape = (time) => {
     for (let i = 0; i <= rows; i++) {
       const f = i / rows;
@@ -1128,7 +1128,7 @@ export function makeGhost() {
     vertexColors: true,
     transparent: true,
     opacity: 0.8,
-    emissive: '#8fae78',
+    emissive: '#5ec040',
     emissiveIntensity: 0.55,
     depthWrite: false,
     side: THREE.DoubleSide,

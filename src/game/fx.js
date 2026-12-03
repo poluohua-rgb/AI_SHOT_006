@@ -191,28 +191,19 @@ function drawFace(ctx, kind, r, time) {
     ctx.ellipse(0, r * 0.42, r * 0.22, r * 0.28, 0, 0, TAU);
     ctx.fill();
   } else if (kind === 'scream') {
-    ctx.fillStyle = '#fce03a';
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.12, r * 0.62, r * 0.7, 0, 0, TAU);
-    ctx.fill();
+    // Hands on the cheeks, not a blue-forehead surprised face.
     for (const s of [-1, 1]) {
-      ctx.fillStyle = '#f8c2a8';
+      ctx.fillStyle = '#f4b89a';
+      ctx.strokeStyle = '#c4846a';
+      ctx.lineWidth = r * 0.06;
       ctx.beginPath();
-      ctx.ellipse(s * r * 0.42, r * 0.08, r * 0.22, r * 0.28, s * 0.4, 0, 0, TAU);
+      ctx.ellipse(s * r * 0.62, r * 0.02, r * 0.38, r * 0.5, s * 0.15, 0, 0, TAU);
       ctx.fill();
-    }
-    for (const s of [-1, 1]) {
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(s * ex, ey, r * 0.16, r * 0.2, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = '#3a2418';
-      circle(ctx, s * ex, ey, r * 0.06);
-      ctx.fill();
+      ctx.stroke();
     }
     ctx.fillStyle = '#3a2418';
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.42, r * 0.16, r * 0.22, 0, 0, TAU);
+    ctx.ellipse(0, r * 0.28, r * 0.22, r * 0.32, 0, 0, TAU);
     ctx.fill();
   }
   void time;

@@ -627,8 +627,9 @@ export function createStory({ scene, camera, fence }) {
           place(wk, p[0], p[1], lieYaw);
           wk.userData.pose('lie', t);
         } else if (f >= 1062) {
-          place(wk, p[0], p[1], f >= 1060 && speedOf(posFn, f) > 0.3 ? yawTo(-0.5, 1) : yawTo(1, 0.6));
-          wk.userData.pose(f >= 1060 && speedOf(posFn, f) > 0.3 ? 'run' : 'scared', t);
+          // Overhead V even while they run. The run pose kept the blonde's arms down.
+          place(wk, p[0], p[1], yawTo(-0.4, 1));
+          wk.userData.pose('scared', t);
         } else if (f >= chopFrom) {
           place(wk, p[0], p[1], yawTo(tree[0] - p[0], tree[1] - p[1]));
           wk.userData.pose('chop', (f - chopFrom) / 30);
@@ -671,8 +672,10 @@ export function createStory({ scene, camera, fence }) {
       g.visible = f >= f0 && f < f1;
       if (!g.visible) return;
       const u = seg(f, f0, f1);
-      place(g, p[0], p[1] - 0.15 - u * 0.35, 0, 0.4 + u * 0.1);
-      g.userData.pose('rise', t, { opacity: clamp(Math.min(u * 5, (1 - u) * 2.5)) });
+      // Visible on the first frame. The old fade started at opacity 0, so f=1072 had no ghost.
+      place(g, p[0], p[1] - 0.15, 0, 0.95 + u * 1.1);
+      g.scale.setScalar(0.62);
+      g.userData.pose('rise', t, { opacity: clamp(Math.min(0.8, (1 - u) * 2.2)) });
     });
   }
 
@@ -1264,10 +1267,10 @@ export function createStory({ scene, camera, fence }) {
       const a = w1Pos(f);
       const b = w2Pos(f);
       const pa = project(a[0], 2.5, a[1]);
-      FX.drawBubble(ctx, pa.x, pa.y, 'scared', 34 * bubbleScale(f, 1062, 1080), 1, t);
+      FX.drawBubble(ctx, pa.x, pa.y, 'scream', 34 * bubbleScale(f, 1062, 1080), 1, t);
       if (f < 1074) {
         const pb = project(b[0], 2.5, b[1]);
-        FX.drawBubble(ctx, pb.x, pb.y, 'scared', 34 * bubbleScale(f, 1062, 1074), 1, t);
+        FX.drawBubble(ctx, pb.x, pb.y, 'scream', 34 * bubbleScale(f, 1062, 1074), 1, t);
       }
     }
     // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
