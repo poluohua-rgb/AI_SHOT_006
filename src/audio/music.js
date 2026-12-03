@@ -33,9 +33,12 @@ function cut(t, dur) {
 function palette(t) {
   // Through the cadence at 46.1 s the notes are already written short.
   // Stretching them would turn the off-beat chops back into a pad.
-  if (t < 46.1) return { kind: 'horn', chord: 0.10, bass: 0.13, mel: 0.04, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
-  if (t < 48.15) return { kind: 'string', chord: 0.1, bass: 0.06, mel: 0.03, lp: 980, a: 0.06, rel: 0.28, stretch: 0.8 };
-  return { kind: 'string', chord: 0.05, bass: 0.014, mel: 0.012, lp: 1400, a: 0.08, rel: 0.45, stretch: 1.05 };
+  if (t < 46.1) return { kind: 'horn', chord: 0.16, bass: 0.18, mel: 0.055, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
+  // City fanfare: brass and timpani, and it is over at 47.45 s.
+  if (t < 47.45) return { kind: 'brass', chord: 0.14, bass: 0.22, mel: 0, lp: 1800, a: 0.04, rel: 0.12, stretch: 1 };
+  // Dark percussion under the castle, and nothing at all once the line starts.
+  if (t < 51.2) return { kind: 'drum', chord: 0, bass: 0.18, mel: 0, lp: 400, a: 0.01, rel: 0.08, stretch: 1 };
+  return { kind: 'none', chord: 0, bass: 0, mel: 0, lp: 400, a: 0.01, rel: 0.05, stretch: 1 };
 }
 
 // How loud this bar's notes are allowed to be. Where the effects already
@@ -68,21 +71,23 @@ export function scheduleMusic(k) {
   for (const [t, dur, note, vel] of CHORDS) {
     const p = palette(t);
     const level = vel * barGain(t);
+    if (p.chord === 0) continue;
+    const pan = ((note.charCodeAt(0) + (note.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28;
     play(t, dur * p.stretch, (tt, dd) => {
-      k.strings(tt, {
-        f: note,
-        dur: dd,
-        gain: p.chord * level,
-        a: p.a,
-        rel: p.rel,
-        lp: p.lp,
-        pan: ((note.charCodeAt(0) + (note.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28,
-      });
+      if (p.kind === 'brass') {
+        k.horn(tt, { f: note, dur: dd, gain: p.chord * level, a: 0.03, rel: 0.1, pan });
+      } else if (t < 46.1) {
+        // Reed body plus a short pizzicato. The pad is what made the chords
+        // into a bar-long slab; these two stop when the written note stops.
+        k.reed(tt, { f: note, dur: dd, gain: p.chord * level * 0.85, lp: 4200, a: 0.006, pan });
+        k.pluck(tt, { f: note, dur: Math.min(0.09, dd), gain: p.chord * level * 0.26, bright: 0.32, pan: -pan });
+      }
     });
   }
 
   for (const [t, dur, note, vel] of BASS) {
     const p = palette(t);
+    if (p.bass === 0) continue;
     const level = vel * barGain(t);
     play(t, dur * Math.min(p.stretch, 1.15), (tt, dd) => {
       k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level, pan: -0.18 });
@@ -93,9 +98,10 @@ export function scheduleMusic(k) {
     const p = palette(t);
     const stretch = p.kind === 'mallet' ? 0.85 : p.stretch;
     play(t, dur * stretch, (tt, dd) => {
+      if (p.mel === 0) return;
       const gain = p.mel * vel * barGain(t);
-      if (p.kind === 'horn') {
-        k.horn(tt, { f: note, dur: dd, gain, pan: 0.16, a: 0.06, rel: 0.25 });
+      if (t < 46.1) {
+        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 5200, a: 0.005, pan: 0.2 });
       } else if (p.kind === 'mallet') {
         const f = hz(note);
         k.bell(tt, {

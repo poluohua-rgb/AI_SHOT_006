@@ -23,7 +23,9 @@ export const CUES = [
   // 37.2–38.4 s is already as bright as the reference. A full bed there
   // pulls the centroid down, so this stretch stays lighter.
   [33.2, 'bed', { dur: 8.6, g: 0.12, low: 0.2, f: 1500 }],
-  [45.0, 'bed', { dur: 5.6, g: 0.28, low: 0, f: 1600 }],
+  // Stops at the fanfare cut (47.45 s). Past that the reference is quiet
+  // until the dark percussion, and this bed was the thing still playing.
+  [45.0, 'bed', { dur: 2.45, g: 0.28, low: 0, f: 1600 }],
 
   // --- 0-2.7 s: villager paddling; "!" ; the crocodile's tail slap; scream ---
   ...[0.07, 0.22, 0.3, 0.42, 0.51, 0.62, 0.72, 0.81, 0.92].map((t, i) => [t, 'paddle', { g: t === 0.22 ? 0.38 : 0.78, f: [520, 390, 440, 520, 390, 440, 590, 520, 440][i] }]),
@@ -215,8 +217,16 @@ export const CUES = [
   // which the build whoosh was not covering.
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400 }],
   [46.25, 'impact', { g: 0.4, spray: 0 }],
-  [46.75, 'nightChime', { g: 1.5 }],
-  [47.0, 'crickets', { dur: 1.6, g: 1.0 }],
+  // City fanfare bells: G5, C6, G5, done before the cut at 47.45 s.
+  // The old night chime held a glassy chord straight through that cut.
+  [46.43, 'tone', { f: 'G5', dur: 0.5, gain: 0.06, a: 0.004, curve: 3, bus: 'wet', pan: 0.4 }],
+  [46.43, 'tone', { f: 1568, dur: 0.35, gain: 0.03, a: 0.004, curve: 3, bus: 'wet', pan: -0.35 }],
+  [46.63, 'tone', { f: 'C6', dur: 0.45, gain: 0.055, a: 0.004, curve: 3, bus: 'wet', pan: -0.25 }],
+  [46.63, 'tone', { f: 2093, dur: 0.3, gain: 0.028, a: 0.004, curve: 3, bus: 'wet', pan: 0.3 }],
+  [47.00, 'tone', { f: 'G5', dur: 0.23, gain: 0.05, a: 0.004, curve: 3, bus: 'wet', pan: 0.2 }],
+  // Crowd under the fanfare. It ends at 47.43, with the brass.
+  [46.15, 'swell', { dur: 1.55, g: 0.32 }],
+  [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],
 

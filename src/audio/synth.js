@@ -169,10 +169,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   }
 
   const master = ctx.createGain();
-  // The beds and the filled holes left the whole clip 0.26 dB over the
-  // reference. This is that much back off the old +0.7 dB, and it is a
-  // level, so the shape of the bed (the flatness) does not move.
-  master.gain.value = 1.058;
+  // The short reed and tuba notes carry less energy than the old pads,
+  // which left the clip 0.35 dB under the reference. This puts that back.
+  // It is a level, so the shape of the voices does not move.
+  master.gain.value = 1.101;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
@@ -276,14 +276,30 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   bus('wet', 1, 0.45);
   // After the clipper and past the Haas comb, with a send for the tail.
   bus('harm', 1, 0.45, harmOut);
+  // The spoken line skips the Haas delays and the reverb. The whole mix
+  // stays wide; this one bar of the reference is a dry mono voice (side/mid
+  // about 0.11). The delays were what held that window at 0.28.
+  const voiceIn = ctx.createGain();
+  voiceIn.gain.value = 1 / CLIP_RANGE;
+  const voiceClip = ctx.createWaveShaper();
+  voiceClip.curve = clipCurve(0.34, 0.63);
+  voiceClip.oversample = '4x';
+  const voiceBus = ctx.createGain();
+  voiceBus.gain.value = 0.85;
+  voiceIn.connect(voiceClip).connect(voiceBus);
+  voiceBus.connect(wide, 0, 0);
+  voiceBus.connect(wide, 0, 1);
+  buses.voice = voiceIn;
   buses.harm.channelCount = 2;
   buses.harm.channelCountMode = 'explicit';
   harmOut.channelCount = 2;
   harmOut.channelCountMode = 'explicit';
 
+  // Free-reed shape. The chords in the reference carry H3 at -5.6 dB and
+  // H5 at -9.7 dB, with the evens only a little quieter (H2 -7.2, H4 -11.1).
   const reedWave = ctx.createPeriodicWave(
-    new Float32Array(12),
-    new Float32Array([0, 1, 0.06, 0.52, 0.04, 0.27, 0.03, 0.13, 0.02, 0.07, 0.01, 0.04])
+    new Float32Array(8),
+    new Float32Array([0, 1, 0.44, 0.52, 0.28, 0.33, 0.14, 0.08])
   );
 
   function osc(type, t, dur) {
@@ -491,14 +507,14 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   }
 
   /**
-   * Sustained bass with a real fundamental and, above G2, a sub octave.
-   * Sines, so the 7th harmonic of a bright pluck cannot masquerade as another pitch. { f, dur, gain, pan }
+   * Tuba / upright bass. The fundamental is the written note (G1–F2 in the
+   * score), and the overtones are the ones measured on that bass:
+   * H2 -3.9 dB, H3 -11.3 dB, H4 -12.8 dB. { f, dur, gain, pan }
    */
   function warmBass(t, o) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
-    const partials = [[1, 1], [2, 0.22]];
-    if (f0 >= 75) partials.push([0.5, 1.2]);
+    const partials = [[1, 1], [2, 0.64], [3, 0.27], [4, 0.23]];
     const sum = partials.reduce((s, p) => s + p[1], 0);
     const mix = ctx.createGain();
     for (const [mult, lvl] of partials) {
@@ -550,22 +566,18 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     output(g, { bus: 'music', pan: o.pan || 0 });
   }
 
-  /** Clarinet-like reed: odd harmonics, soft attack, a little delayed vibrato. { f, dur, gain, pan } */
+  /** Accordion reed: the odd-strong wave above, a short attack, no held pad. { f, dur, gain, pan, lp, a } */
   function reed(t, o) {
     if (!live(t, o.dur)) return;
     const src = osc(reedWave, t, o.dur);
     src.frequency.value = hz(o.f);
-    const l = osc('sine', t, o.dur);
-    l.frequency.value = 5.4;
-    const lg = ctx.createGain();
-    ramp(lg.gain, t, [[0, 0], [0.16, 0], [0.4, hz(o.f) * 0.006]]);
-    l.connect(lg).connect(src.frequency);
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = o.lp || 2600;
+    f.frequency.value = o.lp || 4200;
     f.Q.value = 0.5;
     const g = ctx.createGain();
-    ramp(g.gain, t, [[0, 0], [0.03, o.gain], [Math.max(0.04, o.dur - 0.05), o.gain * 0.85], [o.dur, 0]]);
+    const a = Math.min(o.a ?? 0.008, o.dur * 0.3);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.45), o.gain * 0.55], [o.dur, 0]]);
     src.connect(f).connect(g);
     output(g, { bus: 'music', ...o });
   }
