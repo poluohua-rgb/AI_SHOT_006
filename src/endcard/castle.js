@@ -21,50 +21,83 @@ function canvasTexture(w, h, draw, { repeat = false } = {}) {
   return t;
 }
 
-/** Ashlar masonry: blocks of varied tone with lit top edges, shaded bottoms and dark joints. One repeat = 2 x 2 units. */
+/**
+ * Ashlar masonry: large staggered courses of warm greige stone with soft per-block tone and 1 px seams only
+ * ~15 luma below the stone (ref f=1585: 28-42 x 18-26 px blocks, no dark mortar). One repeat = 2 x 2 units.
+ */
 function masonryTexture(seed) {
   return canvasTexture(
     256,
     256,
     (g, w, h) => {
       const rng = mulberry32(seed);
-      g.fillStyle = '#a89c9f';
+      g.fillStyle = '#ebe3e3';
       g.fillRect(0, 0, w, h);
-      const rows = 5;
+      const rows = 3;
       const rh = h / rows;
       for (let r = 0; r < rows; r++) {
-        let x = -rng() * 40;
+        let x = -rng() * 60;
         while (x < w) {
-          const bw = 40 + rng() * 44;
-          const t = 0.94 + rng() * 0.09;
+          const bw = 70 + rng() * 50;
+          const t = 0.96 + rng() * 0.06;
           const c = (v) => Math.round(Math.min(255, v * t));
           for (const bx of x + bw > w ? [x, x - w] : [x]) {
-            g.fillStyle = `rgb(${c(250)},${c(244)},${c(248)})`;
-            g.fillRect(bx + 1.5, r * rh + 1.5, bw - 3, rh - 3);
+            g.fillStyle = `rgb(${c(252)},${c(246)},${c(244)})`;
+            g.fillRect(bx + 1, r * rh + 1, bw - 2, rh - 2);
             const sh = g.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
-            sh.addColorStop(0, 'rgba(255,255,255,0.22)');
-            sh.addColorStop(0.12, 'rgba(255,255,255,0)');
-            sh.addColorStop(0.75, 'rgba(0,0,0,0)');
-            sh.addColorStop(1, 'rgba(40,25,25,0.18)');
+            sh.addColorStop(0, 'rgba(255,255,255,0.08)');
+            sh.addColorStop(0.2, 'rgba(255,255,255,0)');
+            sh.addColorStop(0.8, 'rgba(0,0,0,0)');
+            sh.addColorStop(1, 'rgba(60,40,38,0.07)');
             g.fillStyle = sh;
-            g.fillRect(bx + 2, r * rh + 2, bw - 4, rh - 4);
+            g.fillRect(bx + 1, r * rh + 1, bw - 2, rh - 2);
           }
           x += bw;
         }
       }
-      // faint vertical weathering streaks running down the stone
-      for (let i = 0; i < 46; i++) {
-        const sx = rng() * w;
-        const sy = rng() * h;
-        const len = 40 + rng() * 170;
-        const sw = 1.5 + rng() * 4.5;
-        const st = g.createLinearGradient(0, sy, 0, sy + len);
-        const a = 0.02 + rng() * 0.05;
-        st.addColorStop(0, `rgba(70,52,56,${a})`);
-        st.addColorStop(1, 'rgba(70,52,56,0)');
-        g.fillStyle = st;
-        for (const oy of [0, -h]) g.fillRect(sx, sy + oy, sw, len);
-      }
+      plaster(g, w, h, rng, 30);
+    },
+    { repeat: true }
+  );
+}
+
+/** Soft painterly plaster grain and faint weathering streaks, no joints. */
+function plaster(g, w, h, rng, streaks) {
+  for (let i = 0; i < 60; i++) {
+    const px = rng() * w;
+    const py = rng() * h;
+    const r = 18 + rng() * 40;
+    const warm = rng() < 0.5;
+    const gr = g.createRadialGradient(px, py, 0, px, py, r);
+    gr.addColorStop(0, warm ? 'rgba(200,150,110,0.05)' : 'rgba(90,85,100,0.045)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) g.fillRect(px - r + ox, py - r + oy, 2 * r, 2 * r);
+  }
+  for (let i = 0; i < streaks; i++) {
+    const sx = rng() * w;
+    const sy = rng() * h;
+    const len = 40 + rng() * 170;
+    const sw = 1.5 + rng() * 4.5;
+    const st = g.createLinearGradient(0, sy, 0, sy + len);
+    const a = 0.015 + rng() * 0.035;
+    st.addColorStop(0, `rgba(70,52,56,${a})`);
+    st.addColorStop(1, 'rgba(70,52,56,0)');
+    g.fillStyle = st;
+    for (const oy of [0, -h]) g.fillRect(sx, sy + oy, sw, len);
+  }
+}
+
+/** Smooth cast stone for the battered buttresses and piers (ref: zero block lines on them). */
+function smoothStoneTexture(seed) {
+  return canvasTexture(
+    256,
+    256,
+    (g, w, h) => {
+      const rng = mulberry32(seed);
+      g.fillStyle = '#f6f0ee';
+      g.fillRect(0, 0, w, h);
+      plaster(g, w, h, rng, 24);
     },
     { repeat: true }
   );
@@ -115,24 +148,43 @@ function doorTexture() {
     g.fillStyle = '#5a3026';
     g.fillRect(w / 2 - 2.5, 0, 5, h);
     for (const y of [26, h - 52]) {
-      g.fillStyle = '#7f4a36';
+      g.fillStyle = '#76442c';
       g.fillRect(4, y, w - 8, 15);
       g.fillStyle = 'rgba(40,16,10,0.45)';
       g.fillRect(4, y + 15, w - 8, 3);
-      g.fillStyle = '#3c2a2c';
       for (let i = 0; i < 6; i++) {
+        const rx = 14 + i * 20;
+        const ry = y + 7.5;
+        g.fillStyle = 'rgba(30,12,8,0.55)';
         g.beginPath();
-        g.arc(14 + i * 20, y + 7.5, 3.4, 0, TAU);
+        g.arc(rx + 0.8, ry + 1.6, 3.6, 0, TAU);
+        g.fill();
+        const rg = g.createRadialGradient(rx - 1.2, ry - 1.4, 0.3, rx, ry, 3.6);
+        rg.addColorStop(0, '#f0c49a');
+        rg.addColorStop(0.45, '#c98a5e');
+        rg.addColorStop(1, '#5a3424');
+        g.fillStyle = rg;
+        g.beginPath();
+        g.arc(rx, ry, 3.4, 0, TAU);
         g.fill();
       }
     }
     for (const x of [w / 2 - 15, w / 2 + 15]) {
-      g.strokeStyle = '#3a2c30';
+      g.strokeStyle = 'rgba(40,16,10,0.5)';
       g.lineWidth = 4.5;
+      g.beginPath();
+      g.arc(x + 1, h * 0.52 + 2, 8.5, 0, TAU);
+      g.stroke();
+      g.strokeStyle = '#6a4632';
       g.beginPath();
       g.arc(x, h * 0.52, 8.5, 0, TAU);
       g.stroke();
-      g.fillStyle = '#4a3a3c';
+      g.strokeStyle = '#c9946a';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.arc(x, h * 0.52, 9, Math.PI * 1.05, Math.PI * 1.85);
+      g.stroke();
+      g.fillStyle = '#5a3a2c';
       g.beginPath();
       g.arc(x, h * 0.52 - 9, 4, 0, TAU);
       g.fill();
@@ -180,14 +232,15 @@ function shadowed(m, cast = true) {
 export function buildCastle() {
   const root = new THREE.Group();
   const stoneMap = masonryTexture(11);
+  const smoothMap = smoothStoneTexture(12);
   const tiles = tileTexture();
   const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const M = {
-    light: L('#dad0d0', { map: stoneMap }),
+    light: L('#dad0d0', { map: smoothMap }),
     cap: L('#d8cfca'),
     wall: L('#beb6b9', { map: stoneMap }),
     fascia: L('#ada6a7'),
-    dark: L('#857878', { map: stoneMap }),
+    dark: L('#bba9a7', { map: smoothMap }),
     arch: L('#786d70'),
     key: L('#978a8b'),
     lintel: L('#695f63'),
@@ -209,8 +262,8 @@ export function buildCastle() {
   };
   // dark orange edges on the gold emblems, like the ref's crisp crown and banner bevels
   const goldEdge = new THREE.LineBasicMaterial({ color: '#6a3a0a' });
-  // thin dark seams on the stone block edges, like the ref's painted ashlar corners
-  const edgeMat = new THREE.LineBasicMaterial({ color: '#3a2e32', transparent: true, opacity: 0.95 });
+  // soft recessed seams on the stone block edges (ref: 1-1.5 px, a few tens of luma darker, never black ink)
+  const edgeMat = new THREE.LineBasicMaterial({ color: '#6a5c5c', transparent: true, opacity: 0.7 });
   const stone = new Set([M.light, M.wall, M.dark, M.cap, M.fascia, M.base, M.arch, M.key, M.lintel]);
   const blk = (b, t, y0, y1, material, cast = true) => {
     const geo = blockGeometry(b, t || b, y0, y1);
