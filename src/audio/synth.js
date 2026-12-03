@@ -853,7 +853,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const g = ctx.createGain();
     g.gain.value = o.gain ?? 1;
     src.connect(g);
-    output(g, { bus: o.bus || 'vox', pan: o.pan || 0 });
+    // The shout bus high-pass sits under everything else in the mix, so the
+    // band under 450 Hz never moved. The cry itself is high-passed here,
+    // before it reaches that bus. 533 Hz is above the corner.
+    if (o.bus === 'shout') {
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 450;
+      hp.Q.value = 0.707;
+      g.connect(hp);
+      output(hp, { bus: 'shout', pan: o.pan || 0 });
+    } else {
+      output(g, { bus: o.bus || 'vox', pan: o.pan || 0 });
+    }
     src.start(T(t));
     src.endTime = T(t + dur) + 0.05;
     src.stop(src.endTime);
