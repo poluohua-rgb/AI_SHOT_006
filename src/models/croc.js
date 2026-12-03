@@ -293,8 +293,8 @@ export function makeCroc() {
   const skin = hide(skinTexture());
   const skinPlain = hide(skinTexture(false));
   const spikeMat = M(COL.spike);
-  // dorsal bosses in the hide's own olive-taupe (ref sheet 03), not the darker leg brown
-  const spikeSkin = M('#968670');
+  // dorsal bosses a shade under the hide's olive-taupe (ref f=45-56), not the darker leg brown
+  const spikeSkin = M('#8d7d67');
   const legMat = M(COL.leg);
   const legSkin = M('#ffffff', { map: skinTexture(false, 91, false) });
   const eyeMat = M(COL.eye, { emissive: '#2a2810' });
@@ -339,19 +339,19 @@ export function makeCroc() {
   const bossGeo = new THREE.LatheGeometry(
     [
       [0.52, 0],
-      [0.5, 0.12],
-      [0.42, 0.3],
-      [0.3, 0.5],
-      [0.17, 0.68],
-      [0.07, 0.79],
-      [0, 0.82],
+      [0.52, 0.15],
+      [0.47, 0.35],
+      [0.38, 0.52],
+      [0.25, 0.66],
+      [0.1, 0.75],
+      [0, 0.77],
     ].map(([r, y]) => new THREE.Vector2(r, y)),
     14
   );
   bossGeo.translate(0, -0.1, 0);
   {
     const p = bossGeo.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.25 * Math.max(0, p.getY(i)) ** 1.5);
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.18 * Math.max(0, p.getY(i)) ** 1.5);
     bossGeo.computeVertexNormals();
   }
   // pillow-shaped scute: a sphere pushed toward a box so it reads as a rounded oblong plate
@@ -380,7 +380,7 @@ export function makeCroc() {
     for (const side of [1, -1]) {
       const ang = side * 0.7;
       const [x, y] = surfacePoint(s, ang);
-      // smooth bosses, oval from above and pointed in profile, no ink (ref f=45 profile, f=56 ~42x67 px from above)
+      // smooth blunt bosses, oval from above, no ink (ref f=45 profile, f=56 ~42x67 px from above)
       add(front, bossGeo, spikeSkin, {
         pos: inFront(x * 0.95, y - 0.1, z),
         rot: [0, 0, -side * 0.38],
