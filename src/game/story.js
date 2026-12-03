@@ -1022,30 +1022,22 @@ export function createStory({ scene, camera, fence }) {
       const p = project(-5.3, 4.8, -2.05);
       FX.drawHandshake(ctx, p.x, p.y, easeOutBack(seg(f, 165, 168)), clamp((204 - f) / 5));
     }
-    if (f >= 172 && f < 195) {
-      // Rescue glow and water swirl stay on the worker through f=194, never on the clasp.
+    if (f >= 172 && f < 189) {
+      // Vertical blue-white plume on the worker. It has faded by f=190.
       const wp = f < 180 ? lin(f, VILLAGER_SWIM) : helperPos(f);
       const p = project(wp[0], 0.35, wp[1]);
-      const u = seg(f, 172, 195);
-      const a = clamp(Math.min((f - 171) / 2, (195 - f) / 3));
-      FX.drawGlow(ctx, p.x, p.y, 70, a * 0.9, '170,214,255');
-      FX.drawGlow(ctx, p.x, p.y + 10, 36, a * 0.7, '255,255,255');
+      const u = seg(f, 172, 188);
+      const a = clamp(Math.min((f - 171) / 2, (189 - f) / 4)) * 0.55;
+      FX.drawGlow(ctx, p.x, p.y - 34, 18, a * 0.7, '170,214,255');
+      FX.drawGlow(ctx, p.x, p.y - 8, 14, a * 0.55, '255,255,255');
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.strokeStyle = 'rgba(236,248,255,0.95)';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(220,244,255,0.75)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 18, 42 + u * 22, 16 + u * 6, f * 0.15, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 18, 24 + u * 10, 9, -f * 0.2, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y - 16, 12, 34 + u * 8, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-      for (let i = 0; i < 8; i++) {
-        const ang = i * 0.8 + f * 0.1;
-        FX.drawSpark(ctx, p.x + Math.cos(ang) * 34, p.y + 16 + Math.sin(ang) * 14, 7, a, ang);
-      }
     }
     // -- king's mood bubbles
     const moods = [
