@@ -266,7 +266,9 @@ export const FX = {
 
   /** Time-lapse construction: low rumble with a patter of knocks. { dur } */
   rumble(k, t, { g = 1, dur = 1.9, seed = 21 } = {}) {
-    k.noise(t, { dur, gain: 1.5 * g, type: 'lowpass', f: 180, a: 0.05, hold: dur * 0.86, curve: 3, kind: 'brown' });
+    // The low layer was peaking near 150 Hz and sat about 19 dB over the
+    // reference in the 20 ms before 47 s. Keep the weight under 120 Hz.
+    k.noise(t, { dur, gain: 1.45 * g, type: 'lowpass', f: 70, a: 0.05, hold: dur * 0.86, curve: 3, kind: 'brown' });
     k.noise(t, { dur, gain: 0.5 * g, f: 700, q: 0.4, a: 0.05, hold: dur * 0.86, curve: 3 });
     k.noise(t, { dur, gain: 0.16 * g, type: 'highpass', f: 3000, a: 0.05, hold: dur * 0.84, curve: 3 });
     const rnd = mulberry32(seed);
