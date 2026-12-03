@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mat, mesh, box, cyl, sphere } from '../core/mat.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 import { addOutlines } from '../core/outline.js';
+import { characterShading } from '../core/charshade.js';
 
 const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
@@ -93,11 +94,15 @@ function group(parent, x = 0, y = 0, z = 0) {
 const fract = (x) => x - Math.floor(x);
 
 const OUTLINE = 0x2a1c1e;
+// blades, lances, helm steel and axe/pick heads catch a specular glint
+const METAL = new Set([C.steel, C.steelLight, C.iron, '#e4eaf2', '#b4bac6', '#727886', '#8cc6f2'].map((c) => new THREE.Color(c).getHex()));
+const isMetal = (m) => METAL.has(m.color.getHex());
 /** Toon outline on the body parts; small unshadowed details (eyes, brows, trims) stay flat. */
-function outline(g, color = OUTLINE) {
+function outline(g, color = OUTLINE, shade = {}) {
   g.traverse((o) => {
     if (o.isMesh && !o.castShadow) o.userData.noOutline = true;
   });
+  characterShading(g, { metal: isMetal, ...shade });
   return addOutlines(g, { color, scale: 0.85 });
 }
 
@@ -129,7 +134,7 @@ function capeTexture(color) {
     const cx = ((i + 0.5) / 7) * W;
     const gr = x.createLinearGradient(cx - 10, 0, cx + 10, 0);
     gr.addColorStop(0, 'rgba(0,20,80,0)');
-    gr.addColorStop(0.5, i % 2 ? 'rgba(0,20,90,0.22)' : 'rgba(255,255,255,0.1)');
+    gr.addColorStop(0.5, i % 2 ? 'rgba(0,20,90,0.38)' : 'rgba(255,255,255,0.14)');
     gr.addColorStop(1, 'rgba(0,20,80,0)');
     x.fillStyle = gr;
     x.fillRect(cx - 10, H * 0.15, 20, H);
@@ -137,7 +142,7 @@ function capeTexture(color) {
   const v = x.createLinearGradient(0, 0, 0, H);
   v.addColorStop(0, 'rgba(255,255,255,0.12)');
   v.addColorStop(0.5, 'rgba(0,0,0,0)');
-  v.addColorStop(1, 'rgba(0,15,70,0.25)');
+  v.addColorStop(1, 'rgba(0,15,70,0.42)');
   x.fillStyle = v;
   x.fillRect(0, 0, W, H);
   x.fillStyle = 'rgba(0,25,90,0.45)';
