@@ -127,9 +127,10 @@ export function buildBuilder() {
   const arms = [-1, 1].map((s) => {
     const g = new THREE.Group();
     const upper = add(g, new THREE.CylinderGeometry(0.08, 0.09, 1, 8), M.skin, 0, 0.5, 0);
-    const glove = add(g, new THREE.SphereGeometry(0.13, 10, 8), M.glove, 0, 1, 0);
-    glove.scale.set(1, 1.05, 1);
-    const cuff = add(g, new THREE.CylinderGeometry(0.125, 0.1, 0.2, 8), M.glove, 0, 0.85, 0, false);
+    // ref f=1590: compact fists barely wider than the sleeve, not mittens
+    const glove = add(g, new THREE.SphereGeometry(0.108, 10, 8), M.glove, 0, 1, 0);
+    glove.scale.set(1, 0.95, 1);
+    const cuff = add(g, new THREE.CylinderGeometry(0.1, 0.088, 0.15, 8), M.glove, 0, 0.88, 0, false);
     root.add(g);
     return { g, upper, glove, cuff, s };
   });
