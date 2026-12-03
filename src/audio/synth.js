@@ -1036,8 +1036,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       src.connect(gg).connect(mix);
     }
     const g = ctx.createGain();
-    const a = Math.min(0.05, o.dur * 0.3);
-    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.min(o.dur, a + 0.065), o.gain * 0.5], [o.dur, o.gain * 0.2], [o.dur + 0.02, 0]]);
+    // A note, then a gap. The old shape was still at half level most of
+    // the way through, so the beats did not separate in the bass band.
+    const a = Math.min(0.016, o.dur * 0.1);
+    ramp(g.gain, t, [
+      [0, 0], [a, o.gain * 1.25],
+      [Math.min(o.dur, a + 0.05), o.gain * 0.8],
+      [Math.min(o.dur, a + 0.12), o.gain * 0.12],
+      [o.dur, 0],
+    ]);
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
     low.frequency.value = 140;
@@ -1239,7 +1246,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           p.frequency.value = f0 * h;
           const pgain = ctx.createGain();
           pgain.gain.value = 0;
-          const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i];
+          // M9 and M14 already sit a few dB over the reference up here.
+          const hot = t >= 29.1 && t < 30.54 ? 0.67 : t >= 36.27 && t < 37.71 ? 0.4 : 1;
+          const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i] * hot;
           const env = [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7]];
           if (ring) env.push([o.dur, lvl * 0.4], [o.dur + tail, 0]);
           else env.push([o.dur, 0]);
@@ -1255,6 +1264,28 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       // is their 6th to 9th (D5's 6th is 3.5 kHz, B4's 9th is 4.4 kHz).
       // The reed's lowpass stops near 1.8 kHz, so those partials are
       // written in after it, and only in that bar.
+      // M4, M13 and M17 are the bars still dark in 2–6 kHz. Their lead
+      // notes sit above 500 Hz, so the low-note series never reached
+      // them and the reed's lowpass stops near 1.6 kHz. The 4th to the
+      // 7th are that band, and only in those bars.
+      const dark = (t >= 21.93 && t < 23.37) || (t >= 34.84 && t < 36.27) || (t >= 40.57 && t < 42.01);
+      if (o.lead && o.bus !== 'harm' && dark && f0 >= 480) {
+        // M4 only needs a little. M13 and M17 are buried, so theirs are louder.
+        const amt0 = t < 24 ? [0.16, 0.12, 0.09, 0.06] : [0.4, 0.28, 0.18, 0.12];
+        [[4, amt0[0]], [5, amt0[1]], [6, amt0[2]], [7, amt0[3]]].forEach(([h, amt]) => {
+          const p = osc('sine', t, o.dur);
+          p.frequency.value = f0 * h;
+          const pgain = ctx.createGain();
+          pgain.gain.value = 0;
+          const lvl = o.gain * amt;
+          ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
+          p.connect(pgain).connect(g);
+          const wideP = ctx.createGain();
+          wideP.gain.value = 0.8;
+          pgain.connect(wideP);
+          output(wideP, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
+        });
+      }
       if (o.lead && o.bus !== 'harm' && m6 && f0 >= 450 && f0 < 720) {
         [[6, 0.1], [7, 0.08], [8, 0.06], [9, 0.045]].forEach(([h, amt]) => {
           const p = osc('sine', t, o.dur);
