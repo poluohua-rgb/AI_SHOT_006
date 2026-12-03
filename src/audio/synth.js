@@ -205,7 +205,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const master = ctx.createGain();
   // The short notes, and the noise with its top rolled off, sit a little
   // under the reference. This puts the level back. The shape stays put.
-  master.gain.value = 1.09;
+  master.gain.value = 1.16;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
@@ -288,7 +288,24 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   air.type = 'lowpass';
   air.Q.value = 0.7;
   glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [46.2, 11000], [46.8, 14000], [48.5, 12000], [53.5, 11000]]);
-  wide.connect(air).connect(out);
+  // 14 kHz on the master, after every bus including the ones that skip the
+  // effects shelf. Four overdamped poles rather than a ringing Butterworth:
+  // a peaked 8 kHz cascade here pushed the output to full scale.
+  wide.connect(air);
+  let roof = air;
+  for (let i = 0; i < 4; i++) {
+    const pole = ctx.createBiquadFilter();
+    pole.type = 'lowpass';
+    pole.frequency.value = 14000;
+    pole.Q.value = 0.5;
+    roof.connect(pole);
+    roof = pole;
+  }
+  // The poles ring a fraction of a decibel on the transients. This gain
+  // puts that back, and the master above the clipper makes up the body.
+  const roofGain = ctx.createGain();
+  roofGain.gain.value = 0.93;
+  roof.connect(roofGain).connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
   const harmOut = ctx.createGain();
@@ -344,7 +361,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const sfxPresence = ctx.createBiquadFilter();
   sfxPresence.type = 'highshelf';
   sfxPresence.frequency.value = 2800;
-  sfxPresence.gain.value = 3.2;
+  sfxPresence.gain.value = 0.4;
   const sfxRoofA = ctx.createBiquadFilter();
   sfxRoofA.type = 'lowpass';
   sfxRoofA.frequency.value = 14000;

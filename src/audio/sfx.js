@@ -77,7 +77,7 @@ export const FX = {
   whoosh(k, t, { g = 1, dur = 0.3, f1 = 500, f2 = 2600 } = {}) {
     k.noise(t, { dur, gain: 0.6 * g, f: f1, f2, fdur: dur * 0.55, q: 1.3, swell: 0.45 });
     k.noise(t, { dur, gain: 0.3 * g, type: 'lowpass', f: 500, swell: 0.4, kind: 'brown' });
-    k.noise(t, { dur, gain: 0.1 * g, type: 'highpass', f: 3200, kind: 'pink', swell: 0.45 });
+    k.noise(t, { dur, gain: 0.04 * g, type: 'highpass', f: 3200, kind: 'pink', swell: 0.45 });
   },
 
   /** Icon pop: quick rising bloop. */
@@ -175,12 +175,22 @@ export const FX = {
   },
 
   /** Burst into a shower of coins: bright hiss that rains out, with many random clinks. */
-  coinShower(k, t, { g = 1, dur = 1.1, seed = 5 } = {}) {
+  coinShower(k, t, { g = 1, dur = 1.1, seed = 5, bright = 1, move = false } = {}) {
     // The 5–9 kHz layers were a white hiss over 37.2–38.4 s (centroid ~5600 Hz
     // against the reference ~2800). Keep the body of the shower, lose the hiss.
-    k.noise(t, { dur, gain: 0.26 * g, type: 'highpass', f: 3600, a: 0.01, hold: dur * 0.45, curve: 3.2 });
-    k.noise(t, { dur: dur * 0.95, gain: 0.58 * g, f: 1900, q: 0.55, a: 0.01, hold: dur * 0.55, curve: 2.8 });
-    k.noise(t, { dur, gain: 0.16 * g, f: 4400, q: 0.7, a: 0.01, hold: dur * 0.4, curve: 3.2 });
+    // `move` breaks the wall into short gusts so it is not one flat block.
+    if (move) {
+      const wob = mulberry32(seed + 9);
+      for (let x = 0; x < dur - 0.06; x += 0.09 + wob() * 0.11) {
+        const len = 0.06 + wob() * 0.08;
+        k.noise(t + x, { dur: len, gain: 0.42 * g, f: 1500, q: 0.7, a: 0.008, curve: 3.5 });
+        k.noise(t + x, { dur: len * 0.7, gain: 0.1 * g * bright, type: 'highpass', f: 3000, a: 0.006, curve: 4 });
+      }
+    } else {
+      k.noise(t, { dur, gain: 0.26 * g * bright, type: 'highpass', f: 3600, a: 0.01, hold: dur * 0.45, curve: 3.2 });
+      k.noise(t, { dur: dur * 0.95, gain: 0.58 * g, f: 1900, q: 0.55, a: 0.01, hold: dur * 0.55, curve: 2.8 });
+      k.noise(t, { dur, gain: 0.16 * g * bright, f: 4400, q: 0.7, a: 0.01, hold: dur * 0.4, curve: 3.2 });
+    }
     const rnd = mulberry32(seed);
     for (let x = 0.02; x < dur * 0.85; x += 0.035 + rnd() * 0.05) {
       FX.coin(k, t + x, { g: g * (0.35 + rnd() * 0.5) * (1 - x / dur), f: 2000 + rnd() * 2600 });
@@ -286,7 +296,7 @@ export const FX = {
     // reference in the 20 ms before 47 s. Keep the weight under 120 Hz.
     k.noise(t, { dur, gain: 1.45 * g, type: 'lowpass', f: 70, a: 0.05, hold: dur * 0.86, curve: 3, kind: 'brown' });
     k.noise(t, { dur, gain: 0.5 * g, f: 700, q: 0.4, a: 0.05, hold: dur * 0.86, curve: 3 });
-    k.noise(t, { dur, gain: 0.16 * g, type: 'highpass', f: 3000, a: 0.05, hold: dur * 0.84, curve: 3 });
+    k.noise(t, { dur, gain: 0.07 * g, type: 'highpass', f: 3000, a: 0.05, hold: dur * 0.84, curve: 3 });
     const rnd = mulberry32(seed);
     for (let x = 0.02; x < dur - 0.15; x += 0.05 + rnd() * 0.08) {
       const r = rnd();

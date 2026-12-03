@@ -104,7 +104,7 @@ export const CUES = [
   [13.73, 'impact', { g: 0.5, spray: 0.4 }],
   [13.82, 'growl', { dur: 0.88, f: 66, formant: [820, 500], g: 0.5 }],
   [14.15, 'impact', { g: 0.2 }],
-  [14.15, 'coinShower', { dur: 1.15, g: 0.75 }],
+  [14.15, 'coinShower', { dur: 1.15, g: 0.75, bright: 0.45 }],
   // The shower's bright tail used to hold 15.00–15.25 s up; without it the window is a hole.
   [14.96, 'tone', { f: 220, dur: 0.32, gain: 0.045, type: 'triangle', a: 0.02, hold: 0.16, bus: 'sfx' }],
   [15.15, 'collect', { dur: 0.63, g: 1.1, body: 0.28 }],
@@ -180,7 +180,8 @@ export const CUES = [
   // --- 37.45-38.3 s coins picked up; 38.64-39.14 s 50 coins paid; 39.385 s barracks pops up ---
   ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05, 38.3].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130 }]),
   ...['D5', 'G5', 'B5'].map((n, i) => [37.42, 'tone', { f: n, dur: 1.0, gain: 0.045, type: 'triangle', a: 0.05, hold: 0.8, bus: 'wet', pan: i * 0.3 - 0.3 }]),
-  [37.42, 'coinShower', { dur: 1.0, g: 0.45, seed: 8 }],
+  [37.42, 'coinShower', { dur: 0.9, g: 0.30, seed: 8, bright: 0.5, move: true }],
+  [37.42, 'bed', { dur: 0.9, g: 0.055, low: 1, f: 420 }],
   ...range(6, (i) => [38.64 + i * 0.1, 'coinTick', { g: 0.5 }]),
   [39.385, 'thump', { g: 0.62 }],
   [39.385, 'poof', { g: 0.3 }],
