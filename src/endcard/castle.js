@@ -539,27 +539,27 @@ export function buildCastle() {
   const shingles = canvasTexture(256, 64, (g, w, h) => {
     const n = 16;
     const pw = w / n;
-    g.fillStyle = '#1e2c7a';
+    g.fillStyle = '#2a40c8';
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
       const gr = g.createLinearGradient(i * pw, 0, (i + 1) * pw, 0);
       gr.addColorStop(0, '#ffffff');
       gr.addColorStop(0.35, '#e8eeff');
-      gr.addColorStop(1, '#4a5cc4');
+      gr.addColorStop(1, '#5a74ff');
       g.fillStyle = gr;
       g.fillRect(i * pw + 1, 0, pw - 2, h);
     }
     const sh = g.createLinearGradient(0, 0, 0, h);
-    sh.addColorStop(0, 'rgba(16,20,70,0.6)');
-    sh.addColorStop(0.4, 'rgba(16,20,70,0)');
+    sh.addColorStop(0, 'rgba(16,24,110,0.6)');
+    sh.addColorStop(0.4, 'rgba(16,24,110,0)');
     sh.addColorStop(0.8, 'rgba(255,255,255,0.1)');
     sh.addColorStop(1, 'rgba(255,255,255,0.4)');
     g.fillStyle = sh;
     g.fillRect(0, 0, w, h);
   }, { repeat: true });
   // three flared tiers with a dark lip under each, like the ref's stacked shingle skirts
-  const coneLip = new THREE.MeshLambertMaterial({ color: '#2a52c8' });
-  const coneUnder = new THREE.MeshLambertMaterial({ color: '#142670' });
+  const coneLip = new THREE.MeshLambertMaterial({ color: '#2a56e6' });
+  const coneUnder = new THREE.MeshLambertMaterial({ color: '#142a96' });
   const coneEdge = new THREE.LineBasicMaterial({ color: '#1a2c78', transparent: true, opacity: 0.7 });
   const coneRoof = (x, y, z, R, H, spike, lands, tipLand) => {
     const n = 3;
