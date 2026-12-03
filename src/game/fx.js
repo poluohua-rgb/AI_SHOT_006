@@ -891,56 +891,63 @@ export function drawSlap(ctx, x, y, frame) {
   // f=48-51: jagged white core travels east from x=721 to x=804, around a
   // hollow ice-blue centre. f=52-56: that core breaks into a diagonal wake.
   if (k <= 3) {
-    const u = k / 3;
-    // Measured burst medians sit a little east of the sheet centres.
-    const cx = 736 + u * (822 - 736);
-    const cy = 372;
-    ctx.fillStyle = 'rgba(202,218,238,0.35)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 4, 48, 36, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(254,244,202,0.92)';
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU + 0.12;
-      const inner = 28 + (i % 3) * 6;
-      const outer = 108 + (i % 4) * 18;
+    // Sheet centres: f=49 (738,378), f=50 (778,380), f=51 (812,378).
+    const pts = [[718, 374], [738, 378], [778, 380], [812, 378]];
+    const [cx, cy] = pts[k];
+    ctx.fillStyle = 'rgba(254,249,202,0.94)';
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU + 0.2;
+      const inner = 34 + (i % 3) * 4;
+      const outer = 92 + (i % 4) * 16;
+      const w = 0.16 + (i % 2) * 0.05;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a - 0.07) * inner, cy + Math.sin(a - 0.07) * inner * 0.7);
-      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer * 0.68);
-      ctx.lineTo(cx + Math.cos(a + 0.07) * inner, cy + Math.sin(a + 0.07) * inner * 0.7);
+      ctx.moveTo(cx + Math.cos(a - w) * inner, cy + Math.sin(a - w) * inner * 0.72);
+      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer * 0.7);
+      ctx.lineTo(cx + Math.cos(a + w) * inner, cy + Math.sin(a + w) * inner * 0.72);
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(250,253,248,0.92)';
+    ctx.fillStyle = 'rgba(252,254,250,0.95)';
     ctx.beginPath();
-    const n = 13;
+    const n = 16;
     for (let i = 0; i <= n; i++) {
-      const a = (i / n) * TAU - 0.4;
-      const rad = i % 2 ? 46 : 30;
+      const a = (i / n) * TAU - 0.3;
+      const rad = i % 2 ? 58 : 40;
       const px = cx + Math.cos(a) * rad;
-      const py = cy + Math.sin(a) * rad * 0.8;
+      const py = cy + Math.sin(a) * rad * 0.78;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
     ctx.fill();
+    // The centre stays hollow ice-blue once the burst is open.
+    if (k >= 2) {
+      ctx.fillStyle = 'rgba(198,216,236,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, 22, 16, 0, 0, TAU);
+      ctx.fill();
+    }
   } else {
     const u = (k - 4) / 4;
-    const alpha = Math.max(0.4, 0.9 - u * 0.45);
-    ctx.strokeStyle = `rgba(250,253,248,${alpha})`;
-    ctx.lineWidth = 14 - u * 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(790, 330);
-    ctx.quadraticCurveTo(870, 360, 940, 430);
-    ctx.stroke();
-    ctx.fillStyle = `rgba(254,244,202,${alpha})`;
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11;
-      const dx = 800 + t * 140 + ((i * 13) % 11) - 5;
-      const dy = 340 + t * 90 + ((i * 7) % 13) - 6;
+    const alpha = Math.max(0.55, 0.95 - u * 0.35);
+    ctx.fillStyle = `rgba(252,254,250,${alpha})`;
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8;
+      const x = 775 + t * 165;
+      const y = 310 + t * 145;
+      const rx = 22 - t * 10;
+      const ry = 16 - t * 7;
       ctx.beginPath();
-      ctx.ellipse(dx, dy, 3.4, 5.2, 0.6, 0, TAU);
+      ctx.ellipse(x, y, rx, ry, 0.7, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = `rgba(254,249,202,${alpha})`;
+    for (let i = 0; i < 14; i++) {
+      const t = i / 13;
+      const dx = 790 + t * 150 + ((i * 17) % 13) - 6;
+      const dy = 325 + t * 125 + ((i * 9) % 11) - 5;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 5 + (i % 3), 8, 0.6, 0, TAU);
       ctx.fill();
     }
   }
