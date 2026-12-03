@@ -1468,6 +1468,21 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
         sources.push(lfo);
         rosin.connect(bp).connect(rg);
         output(rg, { bus: o.bus || 'mid', pan: -((o.pan || 0) || 0.2) });
+        // Wide and flat, so it lands between the harmonics instead of on one of them.
+        const fill = noiseSource(t, o.dur, 'white');
+        const fhp = ctx.createBiquadFilter();
+        fhp.type = 'highpass';
+        fhp.frequency.value = 280;
+        fhp.Q.value = 0.5;
+        const flp = ctx.createBiquadFilter();
+        flp.type = 'lowpass';
+        flp.frequency.value = 1650;
+        flp.Q.value = 0.5;
+        const fg = ctx.createGain();
+        // The 31.5 s break has to stay empty above 2 kHz.
+        fg.gain.value = t >= 31.4 && t < 32.0 ? 0 : o.gain * 1.0;
+        fill.connect(fhp).connect(flp).connect(fg);
+        output(fg, { bus: o.bus || 'mid', pan: o.pan || 0 });
       }
       // The chop's own 250-2500 Hz is about 5 dB quiet on the side.
       if (o.chop) {
@@ -1600,6 +1615,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       rg.gain.value = o.gain * 0.05;
       rosin.connect(bp).connect(rg);
       output(rg, { bus: 'mid', pan: 0.3 });
+      const fill = noiseSource(t, o.dur, 'white');
+      const fhp = ctx.createBiquadFilter();
+      fhp.type = 'highpass';
+      fhp.frequency.value = 280;
+      fhp.Q.value = 0.5;
+      const flp = ctx.createBiquadFilter();
+      flp.type = 'lowpass';
+      flp.frequency.value = 1650;
+      flp.Q.value = 0.5;
+      const fg = ctx.createGain();
+      fg.gain.value = o.gain * 0.4;
+      fill.connect(fhp).connect(flp).connect(fg);
+      output(fg, { bus: 'mid', pan: 0.3 });
     }
     output(g, { bus: 'music', ...o });
   }
