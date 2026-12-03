@@ -914,6 +914,7 @@ const TEAMS = {
 };
 
 const SOLDIER_HIP = 0.3;
+const ARMOUR_SPEC = { red: 0.31, blue: 0.1 };
 
 /** Stubby armoured knight, team 'red' | 'blue'. About 1.5 tall, roughly 800 triangles. */
 export function makeSoldier(team = 'red') {
@@ -1010,7 +1011,10 @@ export function makeSoldier(team = 'red') {
     lance.add(rbox(0.15, 0.13, 0.13, 0.04, '#f2eeee', { k: 1, pos: [0, 0, 0.0], cast: false }));
   }
 
-  outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex(), {}, null);
+  // polished plate: the ref armour carries crisp white-sky top glints (f=1062 2.2%, f=1224 1.3% of armour px)
+  const plate = new Set([col.main, col.dark].map((c) => new THREE.Color(c).getHex()));
+  const armour = { metal: (m) => isMetal(m) || plate.has(m.color.getHex()), metalSpec: col.glow ? ARMOUR_SPEC.blue : ARMOUR_SPEC.red, metalGloss: 42 };
+  outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex(), armour, null);
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseSoldier(j, anim, time, opts);
   g.userData.pose('idle', 0);
