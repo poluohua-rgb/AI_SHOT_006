@@ -530,10 +530,12 @@ export function createStory({ scene, camera, fence }) {
     // Rescue: face west-south-west toward the swimmer. The old heading
     // (down-right) put the horse's head in empty water on the far side.
     if (f >= 158 && f < 186) yaw = Math.PI * 0.28 - (135 * Math.PI) / 180;
+    // Riding north at f=700. A slight turn toward the south-west, not a new path.
+    if (f >= 688 && f < 724) yaw = -Math.PI + 0.5;
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     // Hidden only for the opening frames. At f=1350 he is riding off the right edge of the corridor.
-    king.visible = f >= 64;
+    king.visible = f >= 64 && !(f >= 1256 && f < 1326);
     const circle = f < 88;
     place(king, p[0], p[1], yaw, circle ? 0.9 : 0);
     if (kingPushing(f)) king.userData.pose('push', t);
@@ -697,10 +699,38 @@ export function createStory({ scene, camera, fence }) {
       b.visible = f >= sp0 - 6 && out > 0.04;
       if (!b.visible) return;
       const pf = (ff) => bluePos(i, ff);
-      const p = pf(f);
+      let p = pf(f);
+      // Two waves at the camp, not one block of eight. Wave 1 (six) is already
+      // inside by f=1258 and off the floor by f=1271. Wave 2 (five) enters from
+      // the bottom-left at f=1270. The rest stay hidden so f=1322 shows five.
+      if (f >= 1254 && f < 1336) {
+        if (i >= 11) {
+          b.visible = false;
+          return;
+        }
+        if (i < 6) {
+          const door = i < 3 ? POS.campBarracks2 : POS.campBarracks1;
+          const side = (i % 3) - 1;
+          const u = clamp((f - 1258) / 10);
+          p = [door[0] + side * 0.85 * (1 - u), door[1] + side * 0.45 * (1 - u)];
+          if (f >= 1271) {
+            b.visible = false;
+            return;
+          }
+        } else if (f < 1269) {
+          b.visible = false;
+          return;
+        } else {
+          const col = i - 6;
+          const later = clamp((f - 1276) / 42);
+          const ex = 23.4 + col * 0.65;
+          const ez = -18.2 + (col - 2) * 0.4;
+          p = [ex + (34.0 + (col - 2) * 0.6 - ex) * later, ez + (-24.2 - ez) * later];
+        }
+      }
       const attacking = (f >= 1262 + i && f < 1291 && i < 4) || (f >= 1321 && f < 1330);
       const face = f < 1230 ? [16, -12] : i < 8 ? POS.campBarracks1 : POS.campHall;
-      const yaw = headingOf(pf, () => face, f, 2);
+      const yaw = f >= 1254 && f < 1336 ? yawTo(POS.campHall[0] - p[0], POS.campHall[1] - p[1]) : headingOf(pf, () => face, f, 2);
       place(b, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
       b.userData.pose(sp > 0.1 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
