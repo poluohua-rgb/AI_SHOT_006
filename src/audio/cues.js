@@ -281,6 +281,10 @@ export const CUES = [
   [46.15, 'swell', { dur: 1.35, g: 0.22 }],
   // Peaks near 47.0 and is about 12 dB down by 47.4, so the bells are left clean.
   [46.20, 'cheer', { dur: 1.95, g: 1.15, swell: 0.56 }],
+  // The bell has died by 47.6 s and the cheer with it, so 47.75 s falls quiet.
+  // This carries the same 659 Hz line through that gap and no higher.
+  [47.74, 'tone', { f: 659, dur: 0.42, gain: 0.12, a: 0.02, hold: 0.18, curve: 2, type: 'sine', bus: 'center' }],
+  [47.74, 'tone', { f: 1318, dur: 0.36, gain: 0.04, a: 0.02, hold: 0.14, curve: 2, type: 'sine', bus: 'center' }],
   [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],
