@@ -1,16 +1,22 @@
-// End-card line, from a local TTS voice (kingdom-tts.wav / rule-tts.wav) retimed onto the
-// reference peaks with an attack and a decay. Swimmer shouts are a generated formant yell
-// (scripts/make-voices.py). None of the waveforms are taken from the reference.
+// End-card line, from a local TTS voice retimed onto the reference peaks.
+// The first phrase is pitched to 328 Hz, the harmonic-product pitch of the
+// reference voice over 51.3–53.45 s. The second phrase was already there.
+// The swimmer shouts are three generated cries, not one tracked contour.
+// None of the waveforms are taken from the reference.
 // 奔奔王国 starts at 51.15 s, 马上称霸 at 52.20 s.
 import kingdomUrl from './voices/kingdom.wav?url';
 import ruleUrl from './voices/rule.wav?url';
-import shoutUrl from './voices/shout.wav?url';
+import cry1Url from './voices/cry1.wav?url';
+import cry2Url from './voices/cry2.wav?url';
+import cry3Url from './voices/cry3.wav?url';
 
 export const SPOKEN = [
   { url: kingdomUrl, t: 51.15, gain: 2.35, bus: 'voice' },
   { url: ruleUrl, t: 52.20, gain: 2.35, bus: 'voice' },
-  // One continuous yell, 15.74-17.56 s, levelled to the reference contour.
-  { url: shoutUrl, t: 15.74, gain: 1, pan: -0.1 },
+  // Three short cries, 545 / 575 / 525 Hz, with gaps. Not one wobbling yell.
+  { url: cry1Url, t: 15.88, gain: 0.85, bus: 'voice' },
+  { url: cry2Url, t: 16.28, gain: 0.9, bus: 'voice' },
+  { url: cry3Url, t: 16.85, gain: 0.78, bus: 'voice' },
 ];
 
 export async function loadSpoken(ctx) {
