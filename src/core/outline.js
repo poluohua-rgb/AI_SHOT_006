@@ -127,6 +127,6 @@ function tintColor(o, { color = 0x2e211d, tint }) {
   if (!m || !m.color || m.map || m.vertexColors) return color;
   m.color.getHSL(_hsl);
   const l = Math.min(_hsl.l * (tint.l ?? 0.4), tint.max ?? 1);
-  const c = new THREE.Color().setHSL(_hsl.h, Math.min(1, _hsl.s * (tint.s ?? 1.1)), l);
+  const c = new THREE.Color().setHSL(_hsl.h, Math.min(tint.smax ?? 1, _hsl.s * (tint.s ?? 1.1)), l);
   return new THREE.Color(color).lerp(c, tint.mix ?? 1).getHex();
 }
