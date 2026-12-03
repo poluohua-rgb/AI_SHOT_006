@@ -1176,6 +1176,27 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     ramp(bowG.gain, t, [[0, 0], [0.03, o.gain * 0.05], [o.dur * 0.7, o.gain * 0.04], [o.dur, 0]]);
     bow.connect(bowF).connect(bowG);
     output(bowG, { bus: 'music', pan: 0.25 });
+    // The bass in the raid reads as one held tone in 110–1760 Hz.
+    // A little noise in that band, not steady, is the scrape.
+    if (t >= 30 && t < 43.2) {
+      const scrape = noiseSource(t, o.dur, 'pink');
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 420;
+      bp.Q.value = 0.7;
+      const sg = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 9;
+      const dep = ctx.createGain();
+      dep.gain.value = o.gain * 0.05;
+      sg.gain.setValueAtTime(o.gain * 0.06, T(t));
+      lfo.connect(dep).connect(sg.gain);
+      lfo.start(T(t));
+      lfo.stop(T(t + o.dur) + 0.02);
+      sources.push(lfo);
+      scrape.connect(bp).connect(sg);
+      output(sg, { bus: 'center', pan: 0 });
+    }
   }
 
   /**
@@ -1271,7 +1292,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       // cutoff left the frame-to-frame centroid step at 119 Hz against the
       // reference's 186. Faster and wider, and only on the lead: a chop's
       // cutoff still dies by 70 ms so it does not grow a second peak.
-      wob.frequency.value = o.chop ? 11 : 14;
+      wob.frequency.value = o.chop ? 11 : 23;
       const depth = ctx.createGain();
       depth.gain.setValueAtTime(0, T(t));
       depth.gain.linearRampToValueAtTime(center * (o.chop ? 0.55 : 0.95), T(t + 0.03));
@@ -1323,6 +1344,27 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       fd.gain.value = bite * 0.4;
       flutter.connect(slow).connect(fd).connect(pg.gain);
       puff.connect(hp).connect(chiffLp).connect(pg).connect(g);
+      // Sustained leads from 30 s to 43 s are the drone windows. Noise in
+      // the flatness band, moving, so the body is not one steady spectrum.
+      if (o.lead && t >= 30 && t < 43.2) {
+        const rosin = noiseSource(t, o.dur, 'pink');
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 720;
+        bp.Q.value = 0.5;
+        const rg = ctx.createGain();
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 8 + (Math.round(t * 13) % 6);
+        const dep = ctx.createGain();
+        dep.gain.value = o.gain * 0.07;
+        rg.gain.setValueAtTime(o.gain * 0.09, T(t));
+        lfo.connect(dep).connect(rg.gain);
+        lfo.start(T(t));
+        lfo.stop(T(t + o.dur) + 0.02);
+        sources.push(lfo);
+        rosin.connect(bp).connect(rg);
+        output(rg, { bus: o.bus || 'mid', pan: -((o.pan || 0) || 0.2) });
+      }
       // The chop's own 250-2500 Hz is about 5 dB quiet on the side.
       if (o.chop) {
         const body = ctx.createBiquadFilter();
@@ -1441,6 +1483,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
         g.connect(sideTone);
         output(sideTone, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.42 : -0.42 });
       }
+    }
+    // The long E5 at 42 s is on the harm bus, so the scrape above never
+    // reached it. Same noise, quieter, because this bus skips the clipper.
+    if (o.lead && o.bus === 'harm' && t >= 30 && t < 44.5) {
+      const rosin = noiseSource(t, o.dur, 'pink');
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 720;
+      bp.Q.value = 0.5;
+      const rg = ctx.createGain();
+      rg.gain.value = o.gain * 0.05;
+      rosin.connect(bp).connect(rg);
+      output(rg, { bus: 'mid', pan: 0.3 });
     }
     output(g, { bus: 'music', ...o });
   }
