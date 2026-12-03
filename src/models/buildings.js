@@ -463,9 +463,9 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   const w = tiles ? 2.2 : 3.4; // main body across (X)
   const d = tiles ? 5.0 : 4.6; // along the main ridge (Z)
   // camp tents: low walls under a wide, thick-planked roof whose eaves come down near the ground (ref f=1290)
-  const wallH = tiles ? 1.3 : 1.55;
-  const ridgeY = tiles ? 2.5 : 3.6;
-  const eaveY = tiles ? 0.72 : 1.38;
+  const wallH = tiles ? 1.8 : 1.55;
+  const ridgeY = tiles ? 3.2 : 3.6;
+  const eaveY = tiles ? 1.25 : 1.38;
   const half = tiles ? 1.72 : 2.05;
   const len = d + (tiles ? 0.6 : 1.0);
   timberWalls(b, { w, d, h: wallH, wall: wallColor });
@@ -484,7 +484,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   if (tiles) {
     // cross wing toward +X with its own ridge (along X) and the door in its front wall
     const wx0 = 0.9;
-    const wx1 = 3.1;
+    const wx1 = 3.75;
     const wz0 = -1.7;
     const wz1 = 1.9;
     const wingRidgeZ = (wz0 + wz1) / 2;
@@ -492,9 +492,9 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     const wing = new Batch();
     timberWalls(wing, { w: wx1 - wx0, d: wz1 - wz0, h: wallH, wall: wallColor });
     for (const [key, geos] of wing.parts) for (const geo of geos) b.add(geo.translate((wx0 + wx1) / 2, 0, wingRidgeZ), key);
-    const gx = gableGeo(wz1 - wz0, ridgeY - 0.12 - 1.2, 0.2);
+    const gx = gableGeo(wz1 - wz0, ridgeY - 0.12 - (wallH - 0.1), 0.2);
     gx.rotateY(Math.PI / 2);
-    gx.translate(wx1 - 0.1, 1.2, wingRidgeZ);
+    gx.translate(wx1 - 0.1, wallH - 0.1, wingRidgeZ);
     b.add(gx, wallColor);
     gableRoof(b, teamMat, { axis: 'x', ridgeY, eaveY, half: wingHalf, length: wx1 + 0.3, center: [(wx1 + 0.3) / 2, wingRidgeZ], style, seed: 7, tile: 1.0, rows: 5, lift: 0.16 });
     b.rbox(wx1 + 0.6, 0.17, 0.42, BEAM, { pos: [(wx1 + 0.6) / 2 + 0.1, ridgeY + 0.07, wingRidgeZ], r: 0.04 });

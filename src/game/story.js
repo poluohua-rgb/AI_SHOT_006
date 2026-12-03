@@ -85,7 +85,7 @@ const POS = {
   swordPad: [6.9, -3.1],
   coinPad: [9.65, 2.15],
   mine: [9.5, 7.4],
-  barracks: [4.9, -4.9],
+  barracks: [5.2, -4.25],
   townHall: [-2.5, -0.4],
   campBarracks1: [26.5, -27.4],
   campBarracks2: [33.0, -17.7],
