@@ -757,6 +757,25 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     [38.80, 0], [38.95, 0.52], [42.25, 0.52], [42.45, 0],
     [42.80, 0], [42.95, 0.46], [46.15, 0.46], [46.35, 0],
   ]);
+  // The 11.25 s hit's side is about 7 dB under, and raising the delayed
+  // copy of the hit puts the peak on one channel. Noise under 140 Hz is
+  // wide on its own and does not line up with that transient.
+  const hitSide = noiseSource(11.12, 0.55, 'brown');
+  const hitHp = ctx.createBiquadFilter();
+  hitHp.type = 'highpass';
+  hitHp.frequency.value = 40;
+  hitHp.Q.value = 0.707;
+  const hitLp = ctx.createBiquadFilter();
+  hitLp.type = 'lowpass';
+  hitLp.frequency.value = 140;
+  hitLp.Q.value = 0.707;
+  const hitG = ctx.createGain();
+  ramp(hitG.gain, 11.12, [[0, 0], [0.05, 0.16], [0.42, 0.16], [0.55, 0]]);
+  hitSide.connect(hitHp).connect(hitLp).connect(hitG);
+  hitG.connect(imgMerge, 0, 0);
+  const hitNeg = ctx.createGain();
+  hitNeg.gain.value = -1;
+  hitG.connect(hitNeg).connect(imgMerge, 0, 1);
   // City timpani and the dusk strings are the centred lows. Open only
   // there, so the gameplay bass on the same bus stays in the middle.
   cineInto(centerLevel, [
