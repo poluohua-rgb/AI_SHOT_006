@@ -18,7 +18,7 @@ const COL = {
   spike: '#8e8370',
   leg: '#857a69',
   eye: '#c8dc2a',
-  tooth: '#f1e6d6',
+  tooth: '#efdfc6',
   claw: '#e3cfb2',
   mouth: '#9e2c42',
   tongue: '#a34c62',
@@ -386,16 +386,17 @@ export function makeCroc() {
     add(skull, ballGeo, legMat, { pos: [side * 0.52, 0.66, 0.36], rot: [0.1, side * 0.35, -side * 0.2], scale: [0.21, 0.14, 0.46] });
     add(skull, smallGeo, legMat, { pos: [side * 0.24, 0.33, 1.98], scale: [0.16, 0.11, 0.19] });
     add(skull, smallGeo, darkMat, { pos: [side * 0.25, 0.39, 2.05], scale: [0.055, 0.035, 0.065], cast: false });
-    for (let i = 0; i < 5; i++) {
-      const z = 0.62 + i * 0.36;
+    // the ref shows a few big ivory fangs rather than a row of small ones
+    for (let i = 0; i < 4; i++) {
+      const z = 0.66 + i * 0.46;
       const sk = sampleSection(SKULL, z);
-      const big = [0.8, 1.15, 0.85, 1.1, 0.8][i];
+      const big = [1.0, 1.5, 1.1, 1.35][i];
       add(skull, toothGeo, toothMat, { pos: [side * sk.rx * 0.9, -0.13, z], rot: [Math.PI, 0, 0], scale: [0.17 * big, 0.32 * big, 0.17 * big] });
     }
-    for (let i = 0; i < 4; i++) {
-      const z = 0.8 + i * 0.36;
+    for (let i = 0; i < 3; i++) {
+      const z = 0.86 + i * 0.48;
       const sj = sampleSection(JAW, z);
-      const big = [0.85, 1.1, 0.8, 1][i];
+      const big = [1.15, 1.4, 1.2][i];
       add(jaw, toothGeo, toothMat, { pos: [side * sj.rx * 0.84, 0.07, z], scale: [0.16 * big, 0.3 * big, 0.16 * big] });
     }
     add(skull, toothGeo, toothMat, { pos: [side * 0.17, -0.13, 2.13], rot: [Math.PI, 0, 0], scale: [0.15, 0.28, 0.15] });
@@ -469,6 +470,10 @@ export function makeCroc() {
     }
   };
   croc.userData.pose({});
+  // ink only on the silhouette: per-plate hulls drew dark rings round every scute, spike and fang, which the ref's smooth hide lacks
+  croc.traverse((o) => {
+    if (o.isMesh && (o.geometry === bumpGeo || o.geometry === spikeGeo || o.geometry === toothGeo)) o.userData.noOutline = true;
+  });
   addOutlines(croc, { color: 0x2a2014, scale: 1.1 });
   return croc;
 }
