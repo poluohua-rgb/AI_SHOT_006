@@ -10,6 +10,8 @@ import { addOutlines } from '../core/outline.js';
 const DEG = Math.PI / 180;
 
 export const TEAM_COLORS = { blue: 0x4480ea, red: 0xc72b3e };
+// the tiled barracks roof is a purer azure than the Town Hall's cobalt in the ref's daylight frames (f=1200-1350)
+const BARRACKS_COLORS = { ...TEAM_COLORS, blue: 0x3083e7 };
 
 /** Yaw baked into each building (radians about +Y; positive turns the local +Z "front" toward screen right). */
 export const TOWER_YAW = 24 * DEG;
@@ -263,15 +265,15 @@ function swordGeo(b, m4, { blade = 1.0, width = 0.34, bladeColor = 0xf6f7f5, hil
   part(0.26 * hilt, 0.15 * hilt, -0.42 * hilt);
 }
 
-function teamMaterial(team) {
-  return mat(TEAM_COLORS[team] ?? TEAM_COLORS.blue, { unique: true, vertexColors: true });
+function teamMaterial(team, colors = TEAM_COLORS) {
+  return mat(colors[team] ?? colors.blue, { unique: true, vertexColors: true });
 }
 
-function teamApi(g, teamMat, team) {
+function teamApi(g, teamMat, team, colors = TEAM_COLORS) {
   g.userData.team = team;
   g.userData.setTeam = (t) => {
     g.userData.team = t;
-    teamMat.color.set(TEAM_COLORS[t] ?? TEAM_COLORS.blue);
+    teamMat.color.set(colors[t] ?? colors.blue);
   };
 }
 
@@ -438,9 +440,10 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   const body = new THREE.Group();
   body.rotation.y = yaw;
   g.add(body);
-  const teamMat = teamMaterial(team);
-  const b = new Batch();
   const tiles = style === 'tiles';
+  const colors = tiles ? BARRACKS_COLORS : TEAM_COLORS;
+  const teamMat = teamMaterial(team, colors);
+  const b = new Batch();
   const wallColor = tiles ? WALL_GREY : WALL;
 
   const w = tiles ? 2.2 : 3.4; // main body across (X)
@@ -571,7 +574,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   const scale = tiles ? 0.96 : 1;
   body.scale.setScalar(scale);
   addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
-  teamApi(g, teamMat, team);
+  teamApi(g, teamMat, team, colors);
   g.userData.style = style;
   g.userData.yaw = yaw;
   /** Spot on the ground just outside the door (barracks-local), where soldiers come out. */
