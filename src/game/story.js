@@ -120,8 +120,8 @@ const KING_KEYS = [
   [580, 2.5, -7.0], [590, 2.3, -9.6], [612, 2.2, -10.0],
   [618, ...pushSpot(lobeBPath, hub2, 618, 1.7, 0.7)],
   [683, ...pushSpot(lobeBPath, hub2, 682.9, 1.7, 0.7)],
-  [686, 8.8, -1.5], [692, 8.6, -2.6], [700, 8.3, -5.2], [712, 8.5, -7.9], [736, 8.5, -8.1], [745, 10.6, -7.7],
-  [758, 10.6, -7.7], [768, 9.6, -9.0], [810, 9.6, -9.0], [820, 8.0, -10.3], [852, 8.0, -10.2], [862, 10.5, -8.0],
+  [686, 8.8, -1.5], [692, 8.6, -2.6], [700, 8.3, -5.2], [712, 8.5, -7.9], [742, 8.5, -8.1], [754, 10.6, -7.7],
+  [762, 10.6, -7.7], [768, 9.6, -9.0], [810, 9.6, -9.0], [820, 8.0, -10.3], [852, 8.0, -10.2], [862, 10.5, -8.0],
   [874, 11.2, -2.7], [886, 11.4, -2.8], [902, 11.5, -2.8],
   [909, ...pushSpot(lobeCPath, hub3, 909, 1.7, 0.7)],
   [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
@@ -535,7 +535,7 @@ export function createStory({ scene, camera, fence }) {
     // (down-right) put the horse's head in empty water on the far side.
     if (f >= 158 && f < 186) yaw = Math.PI * 0.28 - (135 * Math.PI) / 180;
     // Riding north at f=700. A slight turn toward the south-west, not a new path.
-    if (f >= 688 && f < 724) yaw = -Math.PI + 0.5;
+    if (f >= 688 && f < 742) yaw = -Math.PI + 0.5;
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     // Hidden only for the opening frames. At f=1350 he is riding off the right edge of the corridor.
@@ -620,7 +620,8 @@ export function createStory({ scene, camera, fence }) {
           sv.userData.pose('tread', t + wpos[0]);
           sv.scale.setScalar(S * 0.88);
         } else {
-          place(sv, lpos[0], lpos[1], lieYaw);
+          // The brown swimmer lies with his head down-screen. The blonde stays on her side.
+          place(sv, lpos[0], lpos[1], sv === swim2 ? 0 : lieYaw);
           sv.scale.setScalar(S);
           sv.userData.pose('lie', t);
         }
@@ -900,6 +901,25 @@ export function createStory({ scene, camera, fence }) {
   function drawOverlay(ctx, f, t) {
     const kp = ovKing;
     const kingHead = project(kp[0], 3.15, kp[1]);
+    if (f >= 728 && f < 747) {
+      const src = project(9.2, 1.7, -8.8);
+      const a = f >= 734 && f < 738 ? 0.9 : 0.62;
+      for (let i = 0; i < 5; i++) {
+        const ox = (i - 2) * 16;
+        const oy = -28 - ((f * 4 + i * 11) % 22);
+        ctx.save();
+        ctx.translate(src.x + ox, src.y + oy);
+        ctx.fillStyle = `rgba(220,242,255,${a})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 5, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(145,210,250,${a})`;
+        ctx.beginPath();
+        ctx.ellipse(1, 2, 3.5, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     // -- foam rings and splashes on the water
     const foamRing = (x, z, worldR, alpha) => {
