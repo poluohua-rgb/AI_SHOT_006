@@ -550,11 +550,10 @@ function poseHuman(j, cfg, anim, t, opts) {
       break;
     }
     case 'raise': {
-      // 'raise' was missing from the worker anim list, so this pose was replaced
-      // with idle and the arms stayed down. World-up is foreshortened by the
-      // camera; these point forward (up-screen while he faces away) and out.
-      armL.rotation.set(-1.05, 0.2, 1.15);
-      armR.rotation.set(-1.05, -0.2, -1.15);
+      // Overhead V. Reach 0.3 clears the head top; z is opposite on the two shoulders.
+      armL.rotation.set(-0.25, 0, -2.7);
+      armR.rotation.set(-0.25, 0, 2.7);
+      j.setReach(0.3);
       body.rotation.x = 0.12;
       head.rotation.x = 0.08;
       if (tool) tool.visible = true;
@@ -566,9 +565,17 @@ function poseHuman(j, cfg, anim, t, opts) {
       hips.position.y -= 0.05;
       body.rotation.x = 0.16;
       head.rotation.x = 0.18;
-      // A wide z reads as a horizontal T from this camera. Keep the arms near the head.
-      armL.rotation.set(-2.35, 0, 0.18 + sh * 0.04);
-      armR.rotation.set(-2.35, 0, -0.18 + sh * 0.04);
+      if (opts.cheeks) {
+        // The elbow fold (x -1.7, reach 0.05) tucked the hands into the torso
+        // on this camera. The overhead V is the pose that clears the head.
+        armL.rotation.set(-0.25, 0, -2.7);
+        armR.rotation.set(-0.25, 0, 2.7);
+        j.setReach(0.3);
+      } else {
+        // A wide z reads as a horizontal T from this camera. Keep the arms near the head.
+        armL.rotation.set(-2.35, 0, 0.18 + sh * 0.04);
+        armR.rotation.set(-2.35, 0, -0.18 + sh * 0.04);
+      }
       legL.rotation.z = 0.14;
       legR.rotation.z = -0.14;
       break;
@@ -937,7 +944,7 @@ function poseKing(j, anim, t, opts) {
       capeWave = 0.07;
     } else if (opts.haul) {
       // Rescue only: cape drapes off the shoulders instead of sitting board-stiff.
-      // The 45 degree heading is the king's yaw for this window, not a mesh pitch.
+      // Pitching the horse group did not read as a rear-up and scored worse.
       body.rotation.x = 0.28;
       capeA = 0.3;
       capeCurl = -0.7;
