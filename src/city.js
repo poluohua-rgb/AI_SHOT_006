@@ -5,6 +5,7 @@ import * as B from './models/buildings.js';
 import * as P from './models/props.js';
 import { createGround } from './city/ground.js';
 import * as M from './city/models.js';
+import * as FX from './game/fx.js';
 
 const FPS = 30;
 const FOV = 22;
@@ -685,6 +686,7 @@ export function createCity() {
   const _right = new THREE.Vector3();
   const _up = new THREE.Vector3();
   const _fwd = new THREE.Vector3();
+  const _pt = new THREE.Vector3();
 
   function update(t) {
     const f = clamp(t * FPS, 1383, 1443.99);
@@ -954,7 +956,26 @@ export function createCity() {
     renderer.render(blurScene, blurCam);
   }
 
+  // White puffs and roof sparkles while the outer houses rise. Screen band measured at f=1406.
+  const BUILD_FX = [
+    [-17.0, -1.7, 1398], [-14.4, -11.1, 1398], [5.2, -17.1, 1399], [-6.0, -17.1, 1401.5],
+    [-12.0, 10.5, 1396.5], [-5.0, 14.9, 1395], [-18.2, -8.4, 1392.8],
+  ];
   function drawOverlay(ctx, t) {
+    if (state.f >= 1396 && state.f < 1416) {
+      for (const [x, z, f1] of BUILD_FX) {
+        const u = (state.f - (f1 - 2)) / 12;
+        if (u <= 0 || u >= 1) continue;
+        _pt.set(x, 2.4, z).project(camera);
+        const sx = (_pt.x * 0.5 + 0.5) * 1280;
+        const sy = (-_pt.y * 0.5 + 0.5) * 720;
+        const a = Math.sin(u * Math.PI);
+        FX.drawPuff(ctx, sx, sy, 26, a * 0.95);
+        FX.drawPuff(ctx, sx + 18, sy + 12, 16, a * 0.75);
+        FX.drawSpark(ctx, sx - 8, sy - 16, 9, a, state.f * 0.3, '#fff6c2');
+        FX.drawSpark(ctx, sx + 14, sy - 6, 6, a * 0.8, state.f * 0.2, '#ffe14a');
+      }
+    }
     const k = state.hazeK;
     if (k <= 0) return;
     const n = state.night;
