@@ -33,6 +33,8 @@ export const CUES = [
   [16.32, 'tone', { f: 348, f2: 300, dur: 0.38, gain: 0.085, a: 0.025, hold: 0.12, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
   [16.88, 'tone', { f: 420, f2: 290, dur: 0.58, gain: 0.09, a: 0.03, hold: 0.16, curve: 2.2, type: 'triangle', lp: 480, bus: 'center' }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
+  // The A5–G#5 over M9 is a falling whistle, 29.10–29.45 s, not a lead line.
+  [29.10, 'tone', { f: 932, f2: 784, fdur: 0.34, dur: 0.36, gain: 0.042, a: 0.015, hold: 0.06, curve: 3.2, type: 'sine', bus: 'sfx' }],
   // Stops for the break at 31.50 s. The chops and the bass are already
   // out; this bed was the side energy that kept the gap from going quiet.
   [25.4, 'bed', { dur: 6.10, g: 0.20, low: 0.3, f: 1500 }],

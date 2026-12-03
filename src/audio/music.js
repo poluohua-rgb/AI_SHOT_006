@@ -109,7 +109,9 @@ export function scheduleMusic(k) {
       // Beats 2 and 4 of the oom-pah sit under beats 1 and 3.
       const step = Math.round((tt - 9.65) / 0.3585);
       const phase = ((step % 4) + 4) % 4;
-      const accent = p.kind !== 'horn' ? 1 : phase === 1 ? 0.87 : phase === 3 ? 0.87 : 1;
+      // Beats 2 and 4 sit further under 1 and 3. At 0.87 the half-note
+      // pulse in 40–200 Hz stayed near 0.21 against the reference 0.38.
+      const accent = p.kind !== 'horn' ? 1 : phase === 1 ? 0.68 : phase === 3 ? 0.78 : 1;
       // City timpani stays centred. Its reverb tail is what 47.7 s still has.
       k.warmBass(tt, {
         f: note, dur: dd, gain: p.bass * level * accent,

@@ -1123,8 +1123,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const a = Math.min(0.016, o.dur * 0.1);
     ramp(g.gain, t, [
       [0, 0], [a, o.gain * 1.25],
-      [Math.min(o.dur, a + 0.05), o.gain * 0.8],
-      [Math.min(o.dur, a + 0.12), o.gain * 0.12],
+      [Math.min(o.dur, a + 0.035), o.gain * 0.55],
+      [Math.min(o.dur, a + 0.08), o.gain * 0.06],
       [o.dur, 0],
     ]);
     const low = ctx.createBiquadFilter();

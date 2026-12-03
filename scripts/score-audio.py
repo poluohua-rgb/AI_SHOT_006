@@ -842,6 +842,31 @@ def brightness_motion(x, a=17.63, b=42.0):
     }
 
 
+def bass_pulse(x, a=17.63, b=44.0, beat=0.3585):
+    """Bass-band rhythmic autocorrelation, the listen's 0.381 figure.
+
+    One RMS per beat of the mid channel, 40–200 Hz, from 17.63 s. The
+    figure is the Pearson correlation of that series with itself two
+    beats later, which is the half-note oom-pah (about 84 BPM). On the
+    reference this lands near 0.38. On the 9f0e9cc export it was 0.214.
+    """
+    sl = np.asarray(_mid(x), dtype=np.float64)
+    vals = []
+    t = a
+    while t + beat <= b + 1e-6:
+        seg = sl[int(t * SR) : int((t + beat) * SR)]
+        spec = np.abs(np.fft.rfft(seg)) ** 2
+        freqs = np.fft.rfftfreq(len(seg), 1.0 / SR)
+        band = spec[(freqs >= 40.0) & (freqs < 200.0)]
+        vals.append(float(np.sqrt(band.mean() + 1e-20)))
+        t += beat
+    v = np.asarray(vals)
+    v = v - v.mean()
+    lag = 2
+    den = float(np.sqrt(np.dot(v[:-lag], v[:-lag]) * np.dot(v[lag:], v[lag:])) + 1e-12)
+    return round(float(np.dot(v[:-lag], v[lag:]) / den), 3)
+
+
 def note_brightness(x, a=17.6, b=42.0):
     """Within-note brightness, the way the fourth listen measured it.
 
