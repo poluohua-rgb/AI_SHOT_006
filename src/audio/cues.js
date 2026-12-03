@@ -236,9 +236,18 @@ export const CUES = [
   // G# and A, then A# and C). A 370→440 sweep was one F# drone for the
   // whole section, which is why the city spectrum barely moved.
   [42.15, 'whoosh', { dur: 2.3, g: 0.28, f1: 700, f2: 1700 }],
-  // Two short rising sweeps over M18, where the reference lifts instead of holding one note.
-  [42.05, 'tone', { f: 660, f2: 1320, fdur: 0.40, dur: 0.42, gain: 0.055, a: 0.02, hold: 0.05, curve: 2.5, type: 'sine', bus: 'sfx' }],
-  [43.00, 'tone', { f: 700, f2: 1500, fdur: 0.40, dur: 0.42, gain: 0.055, a: 0.02, hold: 0.05, curve: 2.5, type: 'sine', bus: 'sfx' }],
+  // Four short brass rises in each half of M18. A single sine read as a hairline;
+  // each rise is a saw, so the sweep carries its harmonics from about 380 Hz up.
+  ...range(4, (i) => [42.02 + i * 0.07, 'tone', {
+    f: 380 * (1 + i * 0.03), f2: 1650 * (1 + (i - 1.5) * 0.04), fdur: 0.09,
+    dur: 0.11, gain: 0.18, a: 0.006, hold: 0.04, curve: 2.2,
+    type: 'sawtooth', lp: 2200, bus: 'sfx',
+  }]),
+  ...range(4, (i) => [42.98 + i * 0.07, 'tone', {
+    f: 370 * (1 + i * 0.035), f2: 1580 * (1 + (i - 1.5) * 0.05), fdur: 0.09,
+    dur: 0.11, gain: 0.22, a: 0.006, hold: 0.04, curve: 2.2,
+    type: 'sawtooth', lp: 2200, bus: 'sfx',
+  }]),
   ...[[42.17, 533], [42.24, 350], [42.31, 617]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [42.45, 'twinkle', { g: 0.35 }],
   [42.865, 'poof', { g: 0.33 }],
