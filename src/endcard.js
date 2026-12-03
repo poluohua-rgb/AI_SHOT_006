@@ -31,7 +31,9 @@ function drawTopBeams(ctx, frame) {
   };
   // f=1480: both are thin dark vertical pillars. The right one was a wide pale card.
   beam(538, 0, 16, 58, '144,143,148', false);
-  beam(642, 0, 16, 57, '144,143,148', false);
+  // The reference pair sits about 70 px further east, two steps rather than one pillar.
+  beam(712, 0, 12, 54, '132,130,136', false);
+  beam(728, 0, 12, 40, '144,143,148', false);
 }
 
 export function createEndcard() {
