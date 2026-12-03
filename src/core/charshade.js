@@ -5,8 +5,24 @@ import * as THREE from 'three';
 // The reference characters read as soft-lit plastic figures rather than flat cel fills (character crops
 // f=480, 975, 1065, 1224, 1570).
 
-const SUN = new THREE.Vector3(-9, 22, 7).normalize(); // the key light of addLights()
-const sunW = { value: SUN };
+// The key direction follows the scene's shadow-casting sun each frame (day rig, dusk swing, end-card sun).
+const sunW = { value: new THREE.Vector3(-9, 22, 7).normalize() };
+const sceneSun = new WeakMap();
+function findSun(scene) {
+  let s = sceneSun.get(scene);
+  if (s === undefined || (s && s.parent === null)) {
+    s = null;
+    scene.traverse((o) => {
+      if (!s && o.isDirectionalLight && o.castShadow) s = o;
+    });
+    sceneSun.set(scene, s);
+  }
+  return s;
+}
+function followSun(renderer, scene) {
+  const s = findSun(scene);
+  if (s) sunW.value.subVectors(s.position, s.target.position).normalize();
+}
 
 export const SHADE = {
   /** form gradient: brightness at the terminator side relative to the lit side */
@@ -71,6 +87,14 @@ export function characterShading(root, opts = {}) {
     const m = ob.material;
     if (!m || Array.isArray(m) || !m.isMeshLambertMaterial || m.userData.charShade) return;
     const o = tune(m);
+    if (!ob.userData.followsSun) {
+      const prev = ob.onBeforeRender;
+      ob.onBeforeRender = function (renderer, scene, ...rest) {
+        followSun(renderer, scene);
+        prev.call(this, renderer, scene, ...rest);
+      };
+      ob.userData.followsSun = true;
+    }
     if (own.has(m)) {
       patch(m, o);
       return;
