@@ -282,7 +282,10 @@ const WALL_BREAK = [1244, 1244];
 
 // --- crocodile: [f, x, z, heading in degrees (180 = up the screen, 360 = toward the camera)]
 const CROC_KEYS = [
-  [0, -2.8, -13.0, 214], [30, -2.7, -12.85, 228], [36, -2.6, -12.8, 214], [44, -2.7, -12.4, 220], [60, -2.6, -12.8, 210], [84, -2.5, -15.0, 197], [112, -2.6, -15.0, 197],
+  // Opening fit to the reference silhouette. Ours sat ~40 px right, high through
+  // f=30 and low by f=45, with the long axis 10-17° too flat. +x is screen right
+  // (~67 px/unit); +z is screen down (~41 px/unit). A smaller heading drops the tail.
+  [0, -3.05, -12.75, 208], [15, -3.20, -12.58, 211], [30, -3.28, -12.55, 213], [44, -3.28, -14.30, 193], [60, -3.05, -14.40, 208], [84, -2.85, -15.0, 197], [112, -2.6, -15.0, 197],
   [120, -4.6, -12.2, 200], [128, -5.6, -11.2, 210], [135, -6.0, -10.4, 200], [142, -4.8, -12.0, 190], [152, -2.5, -15.0, 197],
   [214, -2.5, -15.0, 197], [222, -5.2, -8.8, 205], [228, -5.6, -7.8, 198], [236, -4.4, -10.2, 188], [286, -3.3, -13.2, 185], [292, -4.0, -14.8, 215],
   [296, -5.3, -16.4, 255], [300, -7.4, -17.9, 300], [305, -7.4, -18.2, 345], [310, -6.4, -17.7, 364], [314, -6.2, -17.5, 366],
@@ -306,6 +309,8 @@ const CROC_TAIL = [
 ];
 const CROC_FLASH = [[375, 378], [387, 391], [395, 398], [410, 413]];
 const CROC_GONE = 428;
+// Length against the reference: short through f=30, long at f=45-60. 1 after f=84.
+const CROC_SCALE = [[0, 1.1], [15, 1.06], [30, 1.06], [45, 0.9], [60, 0.9], [84, 1]];
 // Bolt frames are one ahead of the brightness spike measured in the reference (375, 387, 395, 410).
 const crocHits = [374, 386, 394, 409];
 
@@ -562,13 +567,14 @@ export function createStory({ scene, camera, fence }) {
     villager0.visible = f < 181;
     helper.visible = f >= 180;
     if (f < 47) {
-      place(villager0, hub[0] - 1.15, hub[1] + 0.8, yawTo(1, -0.3));
+      place(villager0, hub[0] - 1.15, hub[1] + 0.8, yawTo(1, -0.3), 0.45);
       villager0.userData.pose('cling', t);
     } else if (f < 108) {
       const up = easeOut(seg(f, 47, 54));
       // Chest-up on the far side of the bundle, facing the camera. The previous spot
       // (hub x-2.35, facing -Z) read about 200 px left and 100 px low, back to camera.
-      place(villager0, lerp(hub[0] - 1.15, hub[0] + 0.45, up), lerp(hub[1] + 0.8, hub[1] - 2.05, up), yawTo(0.05, 1), 0.78);
+      // Chest above the water, legs still in it. 0.78 hid the shirt; 1.55 stood him on the logs.
+      place(villager0, lerp(hub[0] - 1.15, hub[0] + 0.45, up), lerp(hub[1] + 0.8, hub[1] - 2.05, up), yawTo(0.05, 1), 1.15);
       villager0.userData.pose('tread', t);
     } else if (f < 126) {
       // Chest-deep in the open water beside the fence (screen ~605, 380), not in the posts.
@@ -664,14 +670,17 @@ export function createStory({ scene, camera, fence }) {
       rockMan.userData.pose('panic', t);
     } else {
       const u = seg(f, 964, 972);
-      // The cheer faces away from the camera, arms in an overhead V. After it he turns back to the rock.
-      const cheer = f >= 968 && f < 1005;
-      place(miner, lerp(top[0], 8.75, u), lerp(top[1], 4.85, u), cheer ? Math.PI : yawTo(0.35, 1), 1.55 * (1 - u) + Math.sin(u * Math.PI) * 0.8);
-      miner.userData.pose(f >= 968 && f < 1005 ? 'raise' : u < 1 ? 'idle' : 'mine', (f - 972) / 30);
+      // Arms stay down. The overhead V belongs on the white-haired miner.
+      place(miner, lerp(top[0], 8.75, u), lerp(top[1], 4.85, u), yawTo(0.35, 1), 1.55 * (1 - u) + Math.sin(u * Math.PI) * 0.8);
+      miner.userData.pose(u < 1 ? 'idle' : 'mine', (f - 972) / 30);
     }
     if (f < 964) {
       place(granny, POS.mine[0] - 0.02, POS.mine[1] + 0.3, yawTo(-0.3, 1), 0.9);
       granny.userData.pose('scared', t);
+    } else if (f >= 968 && f < 1005) {
+      // White hair, facing away, hands above the head. She was the one with arms down.
+      place(granny, 5.9, 6.4, Math.PI, 0.9);
+      granny.userData.pose('raise', t);
     } else {
       const u = seg(f, 964, 974);
       place(granny, lerp(POS.mine[0] - 0.02, 7.05, u), lerp(POS.mine[1] + 0.3, 6.5, u), yawTo(1, 0.25), 0.9 * (1 - u) + Math.sin(u * Math.PI) * 0.7);
@@ -761,18 +770,11 @@ export function createStory({ scene, camera, fence }) {
   function crocState(f) {
     let [x, z, deg] = lin(f, CROC_KEYS);
     let tail = lin1(f, CROC_TAIL);
-    // f=30 and f=48 already match. 25° of clockwise yaw overshot to -4.8° at f=36
-    // (the reference is -29.5°). Half of that yaw, with the same inward tail curl.
-    if (f > 30 && f < 48) {
-      const bell = Math.sin(((f - 30) / 18) * Math.PI);
-      deg -= 12.5 * bell;
-      tail += 0.85 * bell;
-    }
     let flash = 0;
     for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 0.62;
     // The tip used to reach full height at f=46 and the tail popped straight out.
     // Ease the sink off through the slap so it is still in the water at f=50.
-    const sink = f < 40 ? 0.85 : f < 52 ? 0.85 * (1 - (f - 40) / 12) : 0;
+    const sink = f < 40 ? 1.05 : f < 52 ? 1.05 * (1 - (f - 40) / 12) : 0;
     return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail, flash, sink };
   }
   function updateCroc(f, t) {
@@ -781,7 +783,7 @@ export function createStory({ scene, camera, fence }) {
     const s = crocState(f);
     const sink = seg(f, 414, CROC_GONE);
     place(croc, s.x, s.z, s.deg * DEG, -0.9 * sink);
-    const cs = 1 - 0.3 * sink;
+    const cs = (1 - 0.3 * sink) * (f <= 84 ? lin1(f, CROC_SCALE) : 1);
     croc.scale.set(1.36 * cs, 1.2 * cs, 1.12 * cs);
     const moving = Math.hypot(...lin(f + 1, CROC_KEYS).slice(0, 2).map((v, k) => v - [s.x, s.z][k])) * 30;
     const ghost = f >= 395 && f < 398 ? 0.42 : 1;
@@ -912,13 +914,13 @@ export function createStory({ scene, camera, fence }) {
       const a = f >= 734 && f < 738 ? 0.92 : 0.7;
       const u = Math.min(1, (f - 728) / 16);
       // Leave the worker and stay apart. A shared rise put all five back on one line.
-      const drops = [[708, 408, 648, 352], [728, 422, 678, 328], [746, 412, 706, 348], [762, 434, 734, 364], [778, 446, 758, 386]];
+      const drops = [[700, 412, 630, 348], [726, 428, 668, 322], [750, 418, 706, 344], [774, 440, 744, 362], [800, 452, 782, 388]];
       for (const [x0, y0, x1, y1] of drops) {
         const x = x0 + (x1 - x0) * u;
-        const y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 16;
-        ctx.fillStyle = `rgba(145,210,250,${a})`;
+        const y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 18;
+        ctx.fillStyle = `rgba(120,200,250,${a})`;
         ctx.beginPath();
-        ctx.ellipse(x, y, 2.6, 5.2, 0.4, 0, Math.PI * 2);
+        ctx.ellipse(x, y, 3.4, 7.2, 0.45, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1357,6 +1359,11 @@ export function createStory({ scene, camera, fence }) {
         const x = 550 + (h - 0.5) * 90 + (h - 0.42) * 160 * u;
         const y = 415 + (hash(i, 9) - 0.5) * 24 - arc * (36 + hash(i, 3) * 64) + u * u * 28;
         FX.drawPlank(ctx, x, y, 40 + hash(i, 5) * 8, (h - 0.5) * 1.6 + u * (h - 0.5), f >= 1248 ? 0.8 : 0.95);
+      }
+      if (f >= 1244 && f <= 1246) {
+        for (const [x, y, r] of [[470, 505, 16], [530, 478, 18]]) {
+          FX.drawPuff(ctx, x, y, r, 0.9);
+        }
       }
       const puffA = 0.85 - Math.max(0, f - 1248) * 0.15;
       for (const [x, y, r] of [[525 - (f - 1242) * 7.5, 449 + (f - 1242) * 3.5, 26], [548 - (f - 1242) * 6, 462 + (f - 1242) * 2, 30]]) {
