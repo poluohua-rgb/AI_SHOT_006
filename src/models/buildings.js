@@ -311,6 +311,8 @@ function crossbowParts() {
  * Wooden crossbow watchtower on a tapered stone base. 2.25 wide, deck at y = 4.0, ~5.1 tall.
  * Children: 'crossbow' (pivot at the swivel; aim with rotation.y) with a child 'arrow'.
  */
+const BASE_TWIST = -12 * DEG;
+
 export function makeTower() {
   const g = new THREE.Group();
   g.name = 'tower';
@@ -322,20 +324,26 @@ export function makeTower() {
   g.add(body);
   const b = new Batch();
 
-  // stone base: square frustum with pale edges and a dark hollow
-  const baseH = 1.75;
+  // stone base: square frustum with pale edges and a dark hollow, turned on its own so a face
+  // rather than a corner leads toward the camera (ref f=400/480)
+  const baseH = 1.49;
   const bw = 2.1 / 2;
   const tw = 1.76 / 2;
+  const sb = new Batch();
   const frustum = new THREE.CylinderGeometry(tw * Math.SQRT2, bw * Math.SQRT2, baseH, 4, 1).toNonIndexed();
   frustum.rotateY(Math.PI / 4);
   frustum.translate(0, baseH / 2, 0);
   frustum.computeVertexNormals();
-  b.add(frustum, STONE);
-  b.box(tw * 2 + 0.04, 0.07, tw * 2 + 0.04, STONE_LIGHT, { pos: [0, baseH, 0] });
-  b.box(1.1, 0.08, 1.1, 0x4f4553, { pos: [0, baseH + 0.01, 0] });
+  sb.add(frustum, STONE);
+  sb.box(tw * 2 + 0.04, 0.07, tw * 2 + 0.04, STONE_LIGHT, { pos: [0, baseH, 0] });
+  sb.box(1.1, 0.08, 1.1, 0x4f4553, { pos: [0, baseH + 0.01, 0] });
   for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) b.beam([sx * bw, 0, sz * bw], [sx * tw, baseH, sz * tw], 0.1, 0.1, STONE_LIGHT, { r: 0, extra: 0.04 });
+    for (const sz of [-1, 1]) sb.beam([sx * bw, 0, sz * bw], [sx * tw, baseH, sz * tw], 0.1, 0.1, STONE_LIGHT, { r: 0, extra: 0.04 });
   }
+  const stone = new THREE.Group();
+  stone.rotation.y = BASE_TWIST;
+  sb.build(stone);
+  body.add(stone);
 
   // legs, braces
   const L = 0.6;
@@ -361,10 +369,11 @@ export function makeTower() {
   }
 
   // deck: four planks along X on two joists
-  for (const sx of [-1, 1]) b.box(0.2, 0.16, 1.5, TW, { pos: [sx * L, y1 + 0.02, 0] });
+  const DK = 1.18;
+  for (const sx of [-1, 1]) b.box(0.2, 0.16, 1.5 * DK, TW, { pos: [sx * L, y1 + 0.02, 0] });
   for (let i = 0; i < 4; i++) {
-    const len = 1.66 + hash(i, 71) * 0.16;
-    b.rbox(len, 0.2, 0.41, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.1, deckY - 0.1, (i - 1.5) * 0.42], r: 0.05 });
+    const len = (1.66 + hash(i, 71) * 0.16) * DK;
+    b.rbox(len, 0.2, 0.41 * DK, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.1, deckY - 0.1, (i - 1.5) * 0.42 * DK], r: 0.05 });
   }
 
   // ladder on the front (+Z) face, right of centre
