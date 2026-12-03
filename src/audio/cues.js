@@ -196,7 +196,9 @@ export const CUES = [
   ...range(6, (i) => [38.64 + i * 0.1, 'coinTick', { g: 0.5 }]),
   [39.385, 'thump', { g: 0.62 }],
   [39.385, 'poof', { g: 0.3 }],
-  [39.47, 'chime', { g: 2.45, len: 1.1 }],
+  // This chime is the clip peak, on the right, and it sits about 1 dB
+  // over the reference's own peak at the same moment.
+  [39.47, 'chime', { g: 2.1, len: 1.1 }],
 
   // --- 40.25 s soldiers charge; 41.27 s barricade smashed; fight; buildings convert at 42.87 and 43.81 s ---
   [40.25, 'fight', { dur: 0.7, g: 0.42, seed: 5 }],
