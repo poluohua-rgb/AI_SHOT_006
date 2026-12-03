@@ -668,7 +668,10 @@ export function createStory({ scene, camera, fence }) {
     });
     blues.forEach((b, i) => {
       const sp0 = BLUE_SPAWN(i);
-      b.visible = f >= sp0 - 6 && f < 1342;
+      // The reference camp is empty by f=1337. Both squads shrink into the tents
+      // over the ten frames before that, instead of milling on the open sand.
+      const out = f < 1326 ? 1 : Math.max(0, (1336 - f) / 10);
+      b.visible = f >= sp0 - 6 && out > 0.04;
       if (!b.visible) return;
       const pf = (ff) => bluePos(i, ff);
       const p = pf(f);
@@ -678,7 +681,7 @@ export function createStory({ scene, camera, fence }) {
       place(b, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
       b.userData.pose(sp > 0.1 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
-      b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0 - 6, sp0 - 2)));
+      b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0 - 6, sp0 - 2)) * out);
     });
   }
 
