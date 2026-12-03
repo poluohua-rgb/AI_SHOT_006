@@ -46,19 +46,19 @@ export function buildBuilder() {
   const root = new THREE.Group();
   const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const M = {
-    // ref f=1562-1600: light denim overalls, deeper blue gloves, ginger moustache over a white beard
+    // ref f=1562-1600 (sheet 06): light denim overalls, deeper blue gloves, copper moustache over a bare chin
     blue: L('#4c8cec'),
     blueDark: L('#3a76e0'),
     glove: L('#3c5ef0'),
-    beard: L('#f4ece8'),
-    shirt: L('#f0eae0'),
+    shirt: L('#fbf7fb'),
     skin: L('#f8c2a8'),
     skinDark: L('#f2a492'),
-    helmet: L('#646a7a', { flatShading: true }),
-    helmetTop: L('#8c92a0', { flatShading: true }),
-    moustache: L('#c8703c'),
-    belt: L('#4e3a30'),
-    buckle: L('#c9ccd6'),
+    helmet: L('#5e5c66', { flatShading: true }),
+    helmetTop: L('#a99e9e', { flatShading: true }),
+    moustache: L('#b45b48'),
+    belt: L('#78453d'),
+    buckle: L('#d0d2da'),
+    button: L('#f2f6fc'),
     handle: L('#7c4a2c'),
     head: L('#3a3f50', { flatShading: true }),
     headLight: L('#525a70', { flatShading: true }),
@@ -81,13 +81,13 @@ export function buildBuilder() {
   // ref f=1590: torso width / figure height 0.51 (was 0.56), head about 10% smaller
   torso.scale.set(0.91, 0.98, 0.86);
   for (const s of [-1, 1]) add(body, new THREE.SphereGeometry(0.12, 8, 6), M.skin, s * 0.23, 0.42, 0, false);
-  add(body, new THREE.SphereGeometry(0.23, 10, 8), M.shirt, 0, 0.46, 0.07, false).scale.set(0.88, 1, 1);
-  const bib = add(body, new THREE.BoxGeometry(0.3, 0.2, 0.06), M.blueDark, 0, 0.37, 0.235, false);
+  add(body, new THREE.SphereGeometry(0.2, 12, 8), M.shirt, 0, 0.41, 0.07, false).scale.set(1.05, 0.55, 1);
+  const bib = add(body, new THREE.BoxGeometry(0.3, 0.2, 0.06), M.blueDark, 0, 0.3, 0.245, false);
   bib.rotation.x = -0.22;
   for (const s of [-1, 1]) {
     const strap = add(body, new THREE.BoxGeometry(0.06, 0.24, 0.05), M.blueDark, s * 0.13, 0.47, 0.19, false);
     strap.rotation.x = -0.5;
-    add(body, new THREE.SphereGeometry(0.026, 6, 5), M.buckle, s * 0.11, 0.42, 0.265, false);
+    add(body, new THREE.SphereGeometry(0.034, 8, 6), M.button, s * 0.11, 0.34, 0.27, false);
   }
   add(body, new THREE.CylinderGeometry(0.315, 0.31, 0.08, 14), M.belt, 0, 0.14, 0).scale.set(0.875, 1, 0.92);
   add(body, new THREE.BoxGeometry(0.15, 0.12, 0.05), M.buckle, 0, 0.14, 0.29, false);
@@ -98,20 +98,20 @@ export function buildBuilder() {
   head.scale.setScalar(0.9);
   body.add(head);
   add(head, new THREE.SphereGeometry(0.26, 14, 10), M.skin, 0, 0, 0);
-  add(head, new THREE.SphereGeometry(0.045, 8, 6), M.skinDark, 0, -0.03, 0.255, false);
+  add(head, new THREE.SphereGeometry(0.035, 8, 6), M.skin, 0, -0.03, 0.25, false);
   for (const s of [-1, 1]) {
     const m = add(head, new THREE.SphereGeometry(0.12, 10, 8), M.moustache, s * 0.1, -0.1, 0.215, false);
     m.scale.set(1.25, 0.66, 0.66);
     m.rotation.z = s * 0.4;
     add(head, new THREE.SphereGeometry(0.055, 6, 5), M.skin, s * 0.26, -0.04, 0, false);
   }
-  add(head, new THREE.SphereGeometry(0.16, 12, 8), M.beard, 0, -0.2, 0.1, false).scale.set(1.25, 0.85, 0.95);
+  add(head, new THREE.SphereGeometry(0.13, 10, 8), M.skin, 0, -0.19, 0.15, false).scale.set(1.1, 0.7, 1);
   add(head, new THREE.SphereGeometry(0.06, 8, 6), M.mouth, 0, -0.14, 0.235, false).scale.set(1.3, 0.45, 0.5);
-  // the ref's bucket helm is about two thirds of the moustache-to-moustache width, brim low over the eyes
-  const helmet = add(head, new THREE.CylinderGeometry(0.2, 0.28, 0.27, 6, 1), M.helmet, 0, 0.165, 0.0);
-  helmet.rotation.set(0.1, Math.PI / 6, 0);
-  const helmetTop = add(head, new THREE.CylinderGeometry(0.14, 0.2, 0.04, 6, 1), M.helmetTop, 0, 0.32, -0.014, false);
-  helmetTop.rotation.set(0.1, Math.PI / 6, 0);
+  // faceted tapered iron cap, about two thirds of the moustache-to-moustache width, pulled low over the eyes (ref sheet 06)
+  const helmet = add(head, new THREE.CylinderGeometry(0.2, 0.3, 0.28, 4, 1), M.helmet, 0, 0.165, 0.0);
+  helmet.rotation.set(0.1, Math.PI / 4 + 0.35, 0);
+  const helmetTop = add(head, new THREE.CylinderGeometry(0.13, 0.2, 0.05, 4, 1), M.helmetTop, 0, 0.33, -0.014, false);
+  helmetTop.rotation.set(0.1, Math.PI / 4 + 0.35, 0);
 
   const LEG = 0.17;
   const legs = [-1, 1].map((s) => {
@@ -223,7 +223,7 @@ export function buildBuilder() {
   }
 
   characterShading(root, {
-    metal: (m) => m === M.head || m === M.headLight || m === M.buckle || m === M.helmet || m === M.helmetTop,
+    metal: (m) => m === M.head || m === M.headLight || m === M.buckle || m === M.button || m === M.helmet || m === M.helmetTop,
     skin: (m) => m === M.skin || m === M.skinDark,
   });
   addOutlines(root, { color: 0x1e1a26 });
