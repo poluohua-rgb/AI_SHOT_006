@@ -568,7 +568,7 @@ export function buildCastle() {
       const rt = k === n - 1 ? 0.03 : rb * 0.42;
       const h = (H / n) * (k === n - 1 ? 1.2 : 1.3);
       const g = new THREE.Group();
-      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 8, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#98c4ff' : '#a2ccff', map: shingles, flatShading: true })));
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 8, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#6aa7ff' : '#71adff', map: shingles, flatShading: true })));
       body.position.y = h / 2;
       body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry, 10), coneEdge));
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.05, 0.07, 8, 1), coneLip);
