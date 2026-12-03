@@ -18,6 +18,8 @@ export const CUES = [
   [6.2, 'bed', { dur: 2.9, g: 0.22, low: 0.7, f: 1400 }],
   // Ends where the music stops (15.03 s), so the shouts are not sitting on a bed.
   [9.0, 'bed', { dur: 6.03, g: 0.20, low: 0.35, f: 1500 }],
+  // A quiet room under the shouts, so the space between the cries is not digital silence.
+  [15.75, 'bed', { dur: 1.85, g: 0.035, low: 0.5, f: 1400 }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
   // Stops for the break at 31.50 s. The chops and the bass are already
   // out; this bed was the side energy that kept the gap from going quiet.
@@ -250,6 +252,8 @@ export const CUES = [
   [50.13, 'clang', { g: 0.4 }],
   [50.48, 'block', { g: 0.14 }],
   [50.79, 'block', { g: 0.11 }],
+  // The percussion stops before the line. This is only the room it leaves, so 51.0 s is not a hole and not a tone.
+  [50.95, 'bed', { dur: 0.35, g: 0.012, low: 0.15, f: 700 }],
 ];
 
 const VOICE_GAIN = 0.5;

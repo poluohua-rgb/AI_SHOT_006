@@ -325,9 +325,26 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   voiceClip.oversample = '4x';
   const voiceBus = ctx.createGain();
   voiceBus.gain.value = 0.85;
-  voiceIn.connect(voiceClip).connect(voiceBus);
+  // A small shelf takes the edge off the raised phrase, and a short
+  // different delay on each side gives the booth width of the reference
+  // (side/mid about 0.11) without putting the line back through the Haas pair.
+  const voiceShelf = ctx.createBiquadFilter();
+  voiceShelf.type = 'highshelf';
+  voiceShelf.frequency.value = 3500;
+  voiceShelf.gain.value = -2.5;
+  voiceIn.connect(voiceClip).connect(voiceShelf).connect(voiceBus);
   voiceBus.connect(wide, 0, 0);
   voiceBus.connect(wide, 0, 1);
+  const voiceDL = ctx.createDelay(0.05);
+  voiceDL.delayTime.value = 0.011;
+  const voiceDR = ctx.createDelay(0.05);
+  voiceDR.delayTime.value = 0.017;
+  const voiceGL = ctx.createGain();
+  voiceGL.gain.value = 0.16;
+  const voiceGR = ctx.createGain();
+  voiceGR.gain.value = 0.16;
+  voiceBus.connect(voiceDL).connect(voiceGL).connect(wide, 0, 0);
+  voiceBus.connect(voiceDR).connect(voiceGR).connect(wide, 0, 1);
   buses.voice = voiceIn;
   buses.harm.channelCount = 2;
   buses.harm.channelCountMode = 'explicit';
