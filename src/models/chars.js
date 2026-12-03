@@ -706,12 +706,14 @@ function makeCrown() {
   });
   g.add(mesh(band, C.gold));
   g.add(cyl(0.25, 0.2, 0.02, C.goldDark, { seg: 20, pos: [0, 0.13, 0], cast: false }));
-  for (let i = 0; i < 6; i++) {
-    const a = ((i + 0.5) / 6) * TAU;
+  // shadowed band top so the gaps between crenels read from above (sheet 01 cavity #BA7616)
+  g.add(mesh(cached('crowntop', () => new THREE.RingGeometry(0.24, 0.336, 20).rotateX(-HALF_PI)), '#ba7616', { pos: [0, 0.202, 0], cast: false }));
+  for (let i = 0; i < 5; i++) {
+    const a = ((i + 0.5) / 5) * TAU;
     const p = group(g, Math.sin(a) * 0.275, 0.14, Math.cos(a) * 0.275);
     p.rotation.y = a;
-    // six rounded-corner crenels (sheet 01)
-    p.add(rbox(0.2, 0.23, 0.14, 0.045, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
+    // five square crenels with softened corners and clear gaps (ref f=875 from above); six read as a ring of bumps
+    p.add(rbox(0.2, 0.3, 0.14, 0.025, C.gold, { pos: [0, 0.11, 0.01], rot: [0.2, 0, 0] }));
   }
   return g;
 }
@@ -812,10 +814,10 @@ export function makeKing() {
   for (const s of [1, -1]) {
     const arm = group(body, s * 0.4, 0.4, 0);
     // dark slate sleeve, flared off-white gauntlet cuff and mitten (sheet 01)
-    arm.add(ball(0.13, '#403e48', { seg: 10, segH: 6, pos: [s * 0.02, 0.02, 0] }));
-    arm.add(rbox(0.16, 0.26, 0.18, 0.06, '#403e48', { k: 1, pos: [0, -0.1, 0] }));
-    arm.add(cyl(0.135, 0.09, 0.12, '#e4e4ea', { seg: 10, pos: [0, -0.2, 0] }));
-    arm.add(rbox(0.21, 0.2, 0.22, 0.08, '#e4e4ea', { k: 1, pos: [0, -0.32, 0] }));
+    // no shoulder ball: the ref shows a dark sleeve ending in a big light-grey gauntlet (f=875)
+    arm.add(rbox(0.17, 0.28, 0.19, 0.07, '#403e48', { k: 1, pos: [0, -0.08, 0] }));
+    arm.add(cyl(0.16, 0.1, 0.13, '#e4e4ea', { seg: 10, pos: [0, -0.21, 0] }));
+    arm.add(rbox(0.25, 0.23, 0.25, 0.09, '#e4e4ea', { k: 1, pos: [0, -0.34, 0] }));
     j.arms.push(arm);
   }
   const axe = group(j.arms[1], 0, -0.32, 0);
@@ -886,7 +888,8 @@ function poseKing(j, anim, t, opts) {
   hhead.rotation.set(sp * 0.08 * gc, 0, 0);
   const lead = [0, 0.5, 2.6, 3.1];
   for (let i = 0; i < 4; i++) hlegs[i].rotation.set(sp * 0.85 * Math.sin(ph + lead[i]), 0, 0);
-  tail.rotation.set(-0.55 - sp * (0.6 + 0.2 * gs), 0, Math.sin(t * 1.7) * 0.1 * (1 - sp) + 0.12);
+  // positive x swings the tail back off the rump (ref f=1170: hangs to the hocks); negative tucked it under the body
+  tail.rotation.set(0.25 + sp * (0.2 + 0.1 * gs), 0, Math.sin(t * 1.7) * 0.1 * (1 - sp) + 0.12);
   axe.visible = false;
   axe.rotation.set(0.4, 0, 0);
   let capeA = lerp(0.78, 0.82, sp);
@@ -930,7 +933,7 @@ function poseKing(j, anim, t, opts) {
     neck.rotation.x = pushing ? 0.12 : -0.22 + 0.05 * Math.sin(w);
     hhead.rotation.x = pushing ? 0.1 : -0.12;
     for (let i = 0; i < 4; i++) hlegs[i].rotation.x = 0.6 * Math.sin(w * 1.5 + lead[i]);
-    tail.rotation.x = -1.3;
+    tail.rotation.x = 1.3;
     horse.position.y = -0.1;
     horse.rotation.x = -0.1;
     if (pushing) {
