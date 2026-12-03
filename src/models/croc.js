@@ -483,7 +483,7 @@ export function makeCroc() {
   croc.traverse((o) => {
     if (o.isMesh && (o.geometry === bumpGeo || o.geometry === spikeGeo || o.geometry === toothGeo)) o.userData.noOutline = true;
   });
-  characterShading(croc, { shadow: 0.72, ao: 0.7, rim: 0.18 });
+  characterShading(croc, { shadow: 0.82, ao: 0.86, rim: 0.14 });
   addOutlines(croc, { color: INK.getHex(), scale: 1.1 });
   const hullMats = new Set();
   croc.traverse((o) => {
