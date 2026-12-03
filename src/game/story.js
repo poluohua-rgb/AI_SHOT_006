@@ -296,7 +296,7 @@ const CROC_REAR = [
   [411, 0.5], [418, 0.3], [428, 0.2],
 ];
 const CROC_TAIL = [
-  [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.4], [49, 1.0], [53, 0.9], [62, 0.1], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
+  [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.55], [50, -0.1], [53, 0.4], [58, 0.15], [66, 0.05], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
   [226, -0.3], [229, 1.0], [236, 0.9], [286, 0.85], [293, 0.0], [300, -0.5], [312, 0], [430, 0],
 ];
 const CROC_FLASH = [[375, 378], [387, 391], [395, 398], [410, 413]];
@@ -704,7 +704,9 @@ export function createStory({ scene, camera, fence }) {
     }
     let flash = 0;
     for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 0.62;
-    const sink = f < 46 ? 0.85 * (1 - Math.max(0, (f - 40) / 6)) : 0;
+    // The tip used to reach full height at f=46 and the tail popped straight out.
+    // Ease the sink off through the slap so it is still in the water at f=50.
+    const sink = f < 40 ? 0.85 : f < 52 ? 0.85 * (1 - (f - 40) / 12) : 0;
     return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail, flash, sink };
   }
   function updateCroc(f, t) {
