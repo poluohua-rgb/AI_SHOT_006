@@ -1033,10 +1033,17 @@ export function createCity() {
       g.addColorStop(1, 'rgba(130, 55, 60, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 180, 400, 540);
-      ctx.fillStyle = 'rgba(16, 24, 62, 0.48)';
-      ctx.fillRect(0, 640, 200, 80);
-      ctx.fillStyle = 'rgba(210, 165, 120, 0.10)';
-      ctx.fillRect(1080, 300, 200, 200);
+      // Wide feathers. A filled rectangle left a hard edge on the water.
+      const navy = ctx.createRadialGradient(40, 690, 30, 40, 690, 280);
+      navy.addColorStop(0, 'rgba(16, 24, 62, 0.5)');
+      navy.addColorStop(1, 'rgba(16, 24, 62, 0)');
+      ctx.fillStyle = navy;
+      ctx.fillRect(0, 400, 340, 320);
+      const peach = ctx.createRadialGradient(1240, 400, 20, 1240, 400, 300);
+      peach.addColorStop(0, 'rgba(210, 165, 120, 0.14)');
+      peach.addColorStop(1, 'rgba(210, 165, 120, 0)');
+      ctx.fillStyle = peach;
+      ctx.fillRect(900, 80, 380, 640);
       // Warm window on each of the three enemy buildings. A corner mist here
       // scored +3 on the lower left, so it stays off.
       for (const [x, z] of [[CAMP_KEEP[0], CAMP_KEEP[1]], [CAMP_TENTS[0][0], CAMP_TENTS[0][1]], [CAMP_TENTS[1][0], CAMP_TENTS[1][1]]]) {
