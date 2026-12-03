@@ -342,8 +342,8 @@ function addHair(head, style, color, cfg) {
     else if (cfg.bun) head.add(ball(0.13, cfg.bun, { pos: [0, 0.72, -0.2], scale: [1.3, 0.8, 0.9] }));
     else head.add(ball(0.16, color, { pos: [0, 0.74, -0.18] }));
   } else if (style === 'fluffy') {
+    // puffy cap without a topknot (ref f=965)
     head.add(ball(0.43, color, { pos: [0, 0.45, -0.05], scale: [1, 0.86, 1] }));
-    head.add(ball(0.17, color, { pos: [0, 0.74, -0.22] }));
   } else if (style === 'hood') {
     head.add(ball(0.43, color, { seg: 16, segH: 12, pos: [0, 0.44, -0.08], scale: [1, 1.1, 0.9] }));
     head.add(rbox(0.7, 0.12, 0.2, 0.06, color, { k: 1, pos: [0, 0.69, 0.2], rot: [0.35, 0, 0] }));
@@ -677,8 +677,9 @@ export function makeHelper() {
 const WORKERS = {
   1: { ...VILLAGERS[1], tool: 'axe' },
   2: { ...VILLAGERS[2], tool: 'axe' },
+  // ref f=990 vest (130,100,87) and hair (134,89,63) are warm browns; the white-haired miner wears a rose tunic over an olive apron (sheet 07)
   3: { shirt: '#f1e6dc', vest: '#7c6558', pants: '#4f3a33', hair: 'mop', hairColor: '#87543a', moustache: '#55342a', brows: '#55342a', tool: 'pick' },
-  4: { shirt: '#e2907e', cuff: '#f7efe6', pants: '#6e4a3a', skirt: '#6e4a3a', hair: 'fluffy', hairColor: '#fbf6f0', scale: 0.84, tool: 'pick', shoes: '#6b5a3c' },
+  4: { shirt: '#d89566', cuff: '#ece4dc', pants: '#91825e', skirt: '#91825e', hair: 'fluffy', hairColor: '#fbf6f0', beard: '#f4efe6', scale: 0.84, tool: 'pick', shoes: '#6b5a3c' },
 };
 
 /** Rescued villagers at work. variant 1 blonde + axe, 2 dark-haired + axe, 3 miner + pickaxe, 4 white-haired granny + pickaxe. */
