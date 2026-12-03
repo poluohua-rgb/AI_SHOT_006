@@ -349,6 +349,8 @@ function addHair(head, style, color, cfg) {
     head.add(ball(0.43, color, { seg: 16, segH: 12, pos: [0, 0.44, -0.08], scale: [1, 1.1, 0.9] }));
     head.add(rbox(0.7, 0.12, 0.2, 0.06, color, { k: 1, pos: [0, 0.69, 0.2], rot: [0.35, 0, 0] }));
     head.add(rbox(0.7, 0.46, 0.34, 0.16, color, { pos: [0, 0.2, -0.24] }));
+    // ref f=450: the hood crown catches a broad sky-cyan sheen (77,181,234)
+    if (cfg.hoodGlint) head.add(ball(0.36, cfg.hoodGlint, { seg: 16, segH: 12, pos: [0.04, 0.56, 0.0], scale: [1, 1.1, 0.9], cast: false }));
   }
 }
 
@@ -665,6 +667,7 @@ export function makeHelper() {
     hand: '#5a3a33',
     hair: 'hood',
     hairColor: '#1f5ddc',
+    hoodGlint: '#5cc0f2',
     cape: '#2672ea',
     // the ref archer is mostly cloak: hood to deck, wider than the body (f=480)
     capeSize: [0.64, 1.12, 1.0],
