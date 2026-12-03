@@ -294,7 +294,7 @@ export function makeCroc() {
   const skinPlain = hide(skinTexture(false));
   const spikeMat = M(COL.spike);
   // dorsal bosses in the hide's own olive-taupe (ref sheet 03), not the darker leg brown
-  const spikeSkin = M('#a08c78');
+  const spikeSkin = M('#968670');
   const legMat = M(COL.leg);
   const legSkin = M('#ffffff', { map: skinTexture(false, 91, false) });
   const eyeMat = M(COL.eye, { emissive: '#2a2810' });
@@ -336,6 +336,24 @@ export function makeCroc() {
     for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.3 * Math.max(0, p.getY(i)) ** 1.5);
     spikeGeo.computeVertexNormals();
   }
+  const bossGeo = new THREE.LatheGeometry(
+    [
+      [0.52, 0],
+      [0.5, 0.12],
+      [0.42, 0.3],
+      [0.3, 0.5],
+      [0.17, 0.68],
+      [0.07, 0.79],
+      [0, 0.82],
+    ].map(([r, y]) => new THREE.Vector2(r, y)),
+    14
+  );
+  bossGeo.translate(0, -0.1, 0);
+  {
+    const p = bossGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.25 * Math.max(0, p.getY(i)) ** 1.5);
+    bossGeo.computeVertexNormals();
+  }
   // pillow-shaped scute: a sphere pushed toward a box so it reads as a rounded oblong plate
   const bumpGeo = new THREE.SphereGeometry(1, 12, 8);
   {
@@ -362,14 +380,12 @@ export function makeCroc() {
     for (const side of [1, -1]) {
       const ang = side * 0.7;
       const [x, y] = surfacePoint(s, ang);
-      // low rounded-pyramid dorsal bosses blended into the hide (ref f=25: ~26x22 px, largest at the shoulders)
-      add(front, spikeGeo, spikeSkin, {
+      // smooth bosses, oval from above and pointed in profile, no ink (ref f=45 profile, f=56 ~42x67 px from above)
+      add(front, bossGeo, spikeSkin, {
         pos: inFront(x * 0.95, y - 0.1, z),
         rot: [0, 0, -side * 0.38],
-        scale: [0.66 * size, 0.78 * size, 0.85 * size],
-      });
-      const [bx, by] = surfacePoint(sampleSection(TORSO, z - 0.28), side * 1.12);
-      add(front, bumpGeo, spikeMat, { pos: inFront(bx * 0.97, by - 0.03, z - 0.28), rot: [0, 0, -side * 0.9], scale: [0.13, 0.1, 0.2] });
+        scale: [0.58 * size, 0.78 * size, 0.95 * size],
+      }).userData.boss = true;
     }
   });
 
@@ -524,9 +540,9 @@ export function makeCroc() {
     for (const d of depthTwins) d.visible = ghost < 0.98;
     for (const h of hullMats) h.color.copy(INK).lerp(FLASH_EDGE, fk);
   };
-  // ink only on the silhouette and the dorsal bosses (ref f=26 outlines each boss): no dark rings round plates and fangs
+  // ink only on the silhouette: no dark rings round bosses, plates and fangs
   croc.traverse((o) => {
-    if (o.isMesh && (o.geometry === bumpGeo || o.geometry === toothGeo)) o.userData.noOutline = true;
+    if (o.isMesh && (o.geometry === bumpGeo || o.geometry === toothGeo || o.userData.boss)) o.userData.noOutline = true;
   });
   characterShading(croc, { shadow: 0.82, ao: 0.86, rim: 0.14, metal: (m) => m === skin || m === skinPlain, metalSpec: 0.35, metalGloss: 40 });
   addOutlines(croc, { color: INK.getHex(), scale: 1.1 });
