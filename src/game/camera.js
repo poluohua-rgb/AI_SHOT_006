@@ -11,7 +11,9 @@ const FWD = new THREE.Vector3(0, -Math.sin(PITCH), -Math.cos(PITCH));
 // curve lags the reference, by about a frame, so the read runs ahead inside the window.
 function panLead(time) {
   if (time <= 1338 || time >= 1345) return 0;
-  const keys = [[1338, 0], [1339, 0.3], [1340, 0.45], [1341, 1.15], [1342, 1.35], [1343, 1.45], [1344, 1.2], [1345, 0]];
+  // f=1340-1343 were a frame to a frame and a half ahead of the reference. Half of
+  // that lead, with f=1339 and f=1344 left as they were.
+  const keys = [[1338, 0], [1339, 0.3], [1340, 0.22], [1341, 0.58], [1342, 0.68], [1343, 0.72], [1344, 1.2], [1345, 0]];
   let a = keys[0];
   let b = keys[1];
   for (let i = 0; i < keys.length - 1; i++) {
