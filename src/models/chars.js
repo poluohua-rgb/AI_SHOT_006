@@ -897,7 +897,8 @@ export function makeSoldier(team = 'red') {
   const j = { rig, hips, legs: [] };
   for (const s of [1, -1]) {
     const leg = group(hips, s * 0.14, 0.02, 0);
-    leg.add(box(0.17, 0.2, 0.2, '#4a2f2c', { pos: [0, -0.1, 0] }));
+    // raiders show pale steel greaves above the red boots (ref f=1062); knights' legs stay dark
+    leg.add(box(0.17, 0.2, 0.2, team === 'red' ? '#d6d2d8' : '#4a2f2c', { pos: [0, -0.1, 0] }));
     leg.add(rbox(0.21, 0.14, 0.3, 0.05, main, { k: 1, pos: [0, -0.24, 0.03] }));
     j.legs.push(leg);
   }
@@ -931,7 +932,8 @@ export function makeSoldier(team = 'red') {
       head.add(box(0.02, 0.025, 0.39, col.line, { pos: [s * 0.405, 0.5, -0.015], cast: false }));
     }
   } else {
-    head.add(sphere(0.43, main, { pos: [0, 0.34, -0.02], scale: [0.95, 0.82, 0.95], seg: 14 }));
+    // boxy great-helm under the plume, its visor face square to the front (ref f=1062)
+    head.add(rbox(0.78, 0.58, 0.78, 0.2, main, { k: 1, pos: [0, 0.36, -0.02] }));
   }
   head.add(cyl(0.4, 0.4, 0.08, col.dark, { seg: 14, pos: [0, 0.16, -0.02], cast: false }));
   // blue: thin dark ridge; red: a tall plume sweeping back
@@ -950,7 +952,8 @@ export function makeSoldier(team = 'red') {
   } else {
     for (const y of [0.31, 0.36, 0.41]) head.add(box(0.36, 0.022, 0.02, col.line, { pos: [0, y, 0.425], cast: false }));
   }
-  head.add(rbox(0.46, 0.2, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.18, 0.3] }));
+  if (team === 'red') head.add(rbox(0.52, 0.26, 0.16, 0.07, C.skin, { k: 1, pos: [0, 0.14, 0.34] }));
+  else head.add(rbox(0.46, 0.2, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.18, 0.3] }));
   for (const s of [-1, 1]) {
     head.add(box(0.06, 0.08, 0.03, C.eye, { pos: [s * 0.12, 0.25, 0.365], cast: false }));
     head.add(box(0.02, 0.02, 0.02, '#ffffff', { pos: [s * 0.12 + 0.012, 0.265, 0.378], cast: false }));
