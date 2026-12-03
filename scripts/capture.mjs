@@ -26,6 +26,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--from') opt.from = parseFloat(argv[++i]);
   else if (a === '--to') opt.to = parseFloat(argv[++i]);
   else if (a === '--no-audio') opt.audio = false;
+  else if (a === '--wav') opt.wavFile = argv[++i];
   else if (a === '--cols') opt.cols = parseInt(argv[++i], 10);
   else if (/^[\d.,]+$/.test(a)) opt.times.push(...a.split(',').map(Number));
   else {
@@ -91,15 +92,26 @@ try {
     const f1 = Math.round((opt.to ?? info.duration) * fps);
     mkdirSync(dirname(resolve(opt.video)), { recursive: true });
     let wav = null;
+    let ownWav = false;
     if (opt.audio) {
-      const b64 = await page.evaluate(() => window.__shot.renderAudioWav());
-      if (b64) {
-        wav = `${opt.video}.wav`;
-        writeFileSync(wav, Buffer.from(b64, 'base64'));
+      if (opt.wavFile) {
+        // Mux the exported wav as-is. Re-rendering in the page is a different
+        // OfflineAudioContext pass and is what put the right-channel spike in v14.
+        wav = opt.wavFile;
+      } else {
+        const b64 = await page.evaluate(() => window.__shot.renderAudioWav());
+        if (b64) {
+          wav = `${opt.video}.wav`;
+          writeFileSync(wav, Buffer.from(b64, 'base64'));
+          ownWav = true;
+        }
       }
     }
     const args = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-'];
-    if (wav) args.push('-ss', String(f0 / fps), '-i', wav);
+    if (wav) {
+      if (f0 > 0) args.push('-ss', String(f0 / fps));
+      args.push('-i', wav);
+    }
     args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'medium', '-r', String(fps));
     if (wav) args.push('-c:a', 'aac', '-b:a', '160k', '-shortest');
     args.push('-movflags', '+faststart', opt.video);
@@ -114,7 +126,7 @@ try {
     }
     ff.stdin.end();
     await done;
-    if (wav) rmSync(wav, { force: true });
+    if (ownWav) rmSync(wav, { force: true });
     console.log(`wrote ${opt.video}`);
   } else if (opt.sheet) {
     if (!opt.ref) throw new Error('--sheet needs --ref <reference video>');
