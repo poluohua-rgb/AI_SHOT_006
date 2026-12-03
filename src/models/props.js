@@ -663,10 +663,13 @@ export function makeGoldMine() {
     [0.5, -1.5, 0.36, 0.8, 0.12, 5],
     [1.6, -0.95, 0.5, 0.95, 0.26, 6],
   ];
+  // ref f=1000: the outer chunks huddle closer and smaller round the central crystal (gold px 20.1k vs ref 14.5k)
+  const HUDDLE = 0.85;
   for (const [x, z, r, hs, y, seed, sx = 1, sz = 0.9] of chunks) {
     // ref f=1000: the big central crystal is a pointed pyramid rather than a rounded block
-    const geo = seed === 1 ? pyramidCrystalGeo(r, seed, [sx, hs, sz]) : crystalGeo(r, seed, [sx, hs, sz]);
-    geo.translate(x, y, z);
+    const k = seed === 1 ? 1 : HUDDLE;
+    const geo = seed === 1 ? pyramidCrystalGeo(r, seed, [sx, hs, sz]) : crystalGeo(r * k, seed, [sx, hs, sz]);
+    geo.translate(x * k, y * k, z * k);
     shadeByNormal(geo, '#c07210', '#f6b41c', '#ffe763', 0.05);
     b.add(geo, goldMat);
   }
@@ -675,7 +678,7 @@ export function makeGoldMine() {
   ];
   for (const [x, z, r, y, seed] of rocks) {
     const geo = crystalGeo(r, seed, [1.15, 0.75, 0.9]);
-    geo.translate(x, y, z);
+    geo.translate(x * HUDDLE, y, z * HUDDLE);
     shadeByNormal(geo, '#3e3846', '#615a6a', '#8c8596');
     b.add(geo, goldMat);
   }
