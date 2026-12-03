@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { POSTS, SAND } from './layout.js';
 
 const vert = /* glsl */ `
 varying vec2 vPos;
@@ -32,6 +33,10 @@ uniform float uGlare;
 uniform vec3 uGlareCol;
 uniform vec3 uTrough;
 uniform float uSpark;
+uniform sampler2D uProx;
+uniform vec4 uProxBox;
+uniform float uGrain;
+uniform float uNearK;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -66,6 +71,11 @@ float caustic(vec2 p, float t) {
 }
 void main() {
   vec2 p = vPos;
+  float prox = texture2D(uProx, (p - uProxBox.xy) / uProxBox.zw).r;
+  float near = uNearK * smoothstep(0.03, 0.5, prox);
+  // open water is calm with sparse stronger ripple patches, as in the ref
+  float ripple = smoothstep(0.55, 0.75, fbm(p * 0.09 + vec2(7.3, 2.1) + uTime * 0.015));
+  float g = uGrain * mix(0.85, 2.0, ripple) * (1.0 + 3.2 * near);
   float big = fbm(p * 0.06 + vec2(3.1, 9.2));
   vec3 col = mix(uShallow, uDeep, smoothstep(0.32, 0.7, big));
   col *= uTint;
@@ -88,12 +98,17 @@ void main() {
   // first pass: the brighter web raised the frame difference against the reference.
   float c = caustic(p * 0.8, uTime);
   float shallow = 1.0 - smoothstep(0.35, 0.75, big);
-  col = mix(col, uLight, c * (0.03 + 0.02 * shallow));
+  col = mix(col, uLight, c * (0.03 + 0.02 * shallow) * g);
   // the ref's calm water grain: soft pale wisps stretched across the view, not a crisp web
   float wisp = fbm(vec2(p.x * 1.0 + uTime * 0.05, p.y * 2.6 - uTime * 0.04) + vec2(swell * 2.0, streak));
-  col = mix(col, uLight, 0.07 * smoothstep(0.5, 0.78, wisp));
+  // zero-mean: the water between wisps gives back the brightness they add
+  col = mix(col, uLight, 0.09 * g * (smoothstep(0.6, 0.67, wisp) - 0.07));
+  // the ref's stronger ripples hug shores and posts: wavy bands following the shoreline
+  float band = sin(prox * 55.0 - uTime * 1.6 + 2.0 * noise(p * 1.3));
+  col = mix(col, uLight, near * 0.09 * smoothstep(0.55, 0.95, band));
+  col *= 1.0 - near * 0.05 * smoothstep(0.55, 0.95, -band);
   float glint = smoothstep(0.66, 0.82, fbm(vec2(p.x * 0.3 - uTime * 0.03, p.y * 0.6 + 5.0)));
-  col = mix(col, uLight, glint * 0.08);
+  col = mix(col, uLight, glint * 0.08 * uGrain);
   // sparse sun sparkles: short thin dashes lying across the view, faded with distance so they never alias
   float sk = smoothstep(0.78, 0.92, noise(vec2(p.x * 3.0 + uTime * 0.6, p.y * 16.0 + sin(p.x * 0.7) * 3.0)));
   sk *= smoothstep(0.55, 0.8, noise(p * 0.5 + 7.0)) * (1.0 - smoothstep(30.0, 60.0, vDepth));
@@ -124,7 +139,55 @@ const OPEN_NEAR = new THREE.Vector3(0.86, 1.0, 0.97);
 const EARLY_NEAR = new THREE.Vector3(0.98, 0.95, 0.9);
 const OPEN_FAR = new THREE.Vector3(1.35, 1.25, 1.08);
 
+// world-space map of shores and standing posts, blurred, so ripples can gather near them
+const PROX = { x0: -22, z0: -46, size: 76, px: 512 };
+function createProx() {
+  const c = document.createElement('canvas');
+  c.width = c.height = PROX.px;
+  const g = c.getContext('2d');
+  const raw = document.createElement('canvas');
+  raw.width = raw.height = PROX.px;
+  const r = raw.getContext('2d');
+  const texture = new THREE.CanvasTexture(c);
+  texture.flipY = false;
+  const k = PROX.px / PROX.size;
+  const X = (x) => (x - PROX.x0) * k;
+  const Z = (z) => (z - PROX.z0) * k;
+  let key = '';
+  return {
+    texture,
+    update(f) {
+      const posts = POSTS.filter((p) => f >= p.on && f < p.off);
+      const sand = SAND.filter((s) => f >= s.on);
+      const next = `${posts.length}|${sand.length}`;
+      if (next === key) return;
+      key = next;
+      r.fillStyle = '#000';
+      r.fillRect(0, 0, PROX.px, PROX.px);
+      r.fillStyle = '#fff';
+      for (const s of sand) {
+        r.beginPath();
+        s.poly.forEach(([x, z], i) => r[i ? 'lineTo' : 'moveTo'](X(x), Z(z)));
+        r.closePath();
+        r.fill();
+      }
+      for (const p of posts) {
+        r.beginPath();
+        r.arc(X(p.x), Z(p.z), 0.45 * k, 0, Math.PI * 2);
+        r.fill();
+      }
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, PROX.px, PROX.px);
+      g.filter = `blur(${(1.6 * k).toFixed(1)}px)`;
+      g.drawImage(raw, 0, 0);
+      g.filter = 'none';
+      texture.needsUpdate = true;
+    },
+  };
+}
+
 export function createWater() {
+  const prox = createProx();
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: true,
@@ -145,6 +208,10 @@ export function createWater() {
       uGlareCol: { value: new THREE.Color(0xb4e0f8) },
       uTrough: { value: new THREE.Color(0x58aae4) },
       uSpark: { value: 0.0 },
+      uProx: { value: prox.texture },
+      uProxBox: { value: new THREE.Vector4(PROX.x0, PROX.z0, PROX.size, PROX.size) },
+      uGrain: { value: 1.35 },
+      uNearK: { value: 1.0 },
     },
   });
   const group = new THREE.Group();
@@ -167,6 +234,7 @@ export function createWater() {
     group,
     update(t, dist) {
       material.uniforms.uTime.value = t;
+      prox.update(t * 30);
       if (dist) material.uniforms.uDist.value = dist;
       const f = t * 30;
       const ramp = (a, b) => Math.min(1, Math.max(0, (f - a) / (b - a)));
