@@ -127,7 +127,7 @@ const KING_KEYS = [
   [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
   [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
   [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1155, 7.94, 0.69], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
-  [1199, 9.6, -5.8], [1224, 11.53, -7.25], [1245, 18.2, -12.8], [1260, 28.4, -20.2], [1278, 30.6, -17.2], [1296, 32.6, -19.4], [1320, 34.0, -23.5],
+  [1199, 9.6, -5.8], [1224, 11.53, -7.25], [1245, 18.2, -12.8], [1249, 24.3, -16.6], [1260, 28.4, -20.2], [1278, 30.6, -17.2], [1296, 32.6, -19.4], [1320, 34.0, -23.5],
   [1341, 15.2, -12.6], [1350, 16.4, -13.2], [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
 ];
 function kingPos(f) {
@@ -278,7 +278,7 @@ const WALLS = [
   [[1100, 7.2, -9.8], [1160, 7.3, -9.9], [1190, 9.6, -10.7], [1200, 12.0, -11.4], [1210, 14.6, -12.2], [1220, 17.2, -13.0], [1228, 18.8, -13.5], [1400, 18.8, -13.5]],
   [[1100, 12.6, -9.2], [1160, 12.8, -9.4], [1190, 12.9, -10.4], [1200, 14.2, -11.6], [1210, 16.6, -13.0], [1220, 19.2, -14.2], [1228, 20.6, -14.8], [1400, 20.6, -14.8]],
 ];
-const WALL_BREAK = [1236, 1240];
+const WALL_BREAK = [1244, 1244];
 
 // --- crocodile: [f, x, z, heading in degrees (180 = up the screen, 360 = toward the camera)]
 const CROC_KEYS = [
@@ -521,7 +521,9 @@ export function createStory({ scene, camera, fence }) {
       b.position.set(p[0], 0, p[1]);
     });
     debris.forEach((d, i) => {
-      d.visible = f >= 1236 + i * 2;
+      // The flat bed on the bridge floor was already down at f=1242. The
+      // airborne logs own f=1242-1246; the bed waits until they land.
+      d.visible = f >= 1248 + i;
     });
   }
 
@@ -549,6 +551,8 @@ export function createStory({ scene, camera, fence }) {
     else if (f >= 1058 && f < 1088) king.userData.pose('scream', t);
     else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1), capeBack: f >= 680 && f < 740 });
     else king.userData.pose('idle', t, { capeBack: f >= 680 && f < 740 });
+    // The white mass at the breach on f=1249-1250 is the king and horse, not smoke.
+    paintWhite(king, f >= 1249 && f <= 1250 ? 8 : 0);
     carry.userData.setCount(lin1(f, CARRY_KEYS));
     ovKing = p;
   }
@@ -633,9 +637,9 @@ export function createStory({ scene, camera, fence }) {
           place(wk, p[0], p[1], lieYaw);
           wk.userData.pose('lie', t);
         } else if (f >= 1062) {
-          // Overhead V even while they run. The run pose kept the blonde's arms down.
-          place(wk, p[0], p[1], yawTo(-0.4, 1));
-          wk.userData.pose('scared', t);
+          // Back to the camera, so the raised hands read above the head instead of folding into the chest.
+          place(wk, p[0], p[1], Math.PI);
+          wk.userData.pose('scared', t, { cheeks: true });
         } else if (f >= chopFrom) {
           place(wk, p[0], p[1], yawTo(tree[0] - p[0], tree[1] - p[1]));
           wk.userData.pose('chop', (f - chopFrom) / 30);
@@ -697,7 +701,9 @@ export function createStory({ scene, camera, fence }) {
       const face = fighting ? (i % 2 ? w2Pos(1072) : w1Pos(1078)) : f > 1200 ? [15, -11.5] : [p[0] - 1, p[1] + 0.6];
       // Through the approach the visor faces the camera. Following the path
       // turned the plume toward the wood pile and hid the face.
-      const yaw = f < 1074 ? 0.22 : headingOf(pf, () => face, f, 2);
+      // f=1065-1071 turns the wedge toward the route (south-west). 0.22 faces
+      // the camera; following the path all the way hid the visors.
+      const yaw = f >= 1065 && f < 1072 ? -0.45 : f < 1074 ? 0.22 : headingOf(pf, () => face, f, 2);
       place(r, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
       r.userData.pose(sp > 0.1 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13, { charge: f >= 1048 && f < 1074 });
@@ -904,14 +910,15 @@ export function createStory({ scene, camera, fence }) {
     const kingHead = project(kp[0], 3.15, kp[1]);
     if (f >= 728 && f < 747) {
       const a = f >= 734 && f < 738 ? 0.92 : 0.7;
-      const rise = Math.sin(Math.min(1, (f - 728) / 10) * Math.PI);
-      for (let i = 0; i < 5; i++) {
-        const t = i / 4;
-        const x = 596 + t * 52;
-        const y = 392 - rise * (30 + Math.sin(t * Math.PI) * 62);
+      const u = Math.min(1, (f - 728) / 16);
+      // Leave the worker and stay apart. A shared rise put all five back on one line.
+      const drops = [[708, 408, 648, 352], [728, 422, 678, 328], [746, 412, 706, 348], [762, 434, 734, 364], [778, 446, 758, 386]];
+      for (const [x0, y0, x1, y1] of drops) {
+        const x = x0 + (x1 - x0) * u;
+        const y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 16;
         ctx.fillStyle = `rgba(145,210,250,${a})`;
         ctx.beginPath();
-        ctx.ellipse(x, y, 6, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y, 2.6, 5.2, 0.4, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1285,15 +1292,16 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
-    puffs(ctx, f, 1182, POS.barracks[0], 0.15, POS.barracks[1], 4, 0.7, 16, 8, 5);
-    // One frame of clouds on the pop. Holding them through f=1185 scored +0.378,
-    // and drawing them a frame early scored +0.851.
-    if (f === 1184) {
-      const ring = [[-1.35, -1.15], [0.05, -1.4], [1.4, -1.05], [-1.5, 0.15], [1.5, 0.25], [-0.9, 1.25], [1.15, 1.3]];
-      for (const [dx, dz] of ring) {
-        const p = project(POS.barracks[0] + dx, 1.15, POS.barracks[1] + dz);
-        FX.drawPuff(ctx, p.x, p.y, 36, 0.92);
-      }
+    // Screen-locked. Projecting the ring from the barracks put it about 70 px
+    // west and 55 px north, onto bare sand, which is what scored +0.851.
+    if (f >= 1182 && f <= 1186) {
+      const pre = [[566, 259], [581, 312], [620, 258], [665, 260], [680, 295], [655, 318]];
+      const pop = [[528, 264, 31], [558, 323, 36], [665, 247, 28], [724, 279, 32]];
+      const side = [[741, 288, 29], [521, 344, 24], [517, 266, 19]];
+      const drift = [[766, 312, 22], [778, 260, 18], [506, 357, 12], [503, 262, 8]];
+      const blobs = f === 1182 ? pre.map((p) => [...p, 14]) : f === 1183 ? pre.map((p) => [...p, 25]) : f === 1184 ? pop : f === 1185 ? side : drift;
+      const alpha = f === 1182 ? 0.75 : f >= 1186 ? 0.7 : f === 1185 ? 0.88 : 0.95;
+      for (const [x, y, r] of blobs) FX.drawPuff(ctx, x, y, r, alpha);
     }
     if (f >= 1168 && f < 1176) {
       const pad = project(POS.swordPad[0], 0.2, POS.swordPad[1]);
@@ -1339,11 +1347,28 @@ export function createStory({ scene, camera, fence }) {
       const sp = BLUE_SPAWN(i);
       puffs(ctx, f, sp, 6.9, 0.4, -3.6, 3, 0.9, 12, 8, 20 + i);
     }
-    // -- barricades smashed, raiders routed
-    puffs(ctx, f, 1239, 18.8, 0.8, -13.5, 10, 2.6, 24, 14, 11);
-    puffs(ctx, f, 1245, 20.6, 0.8, -14.8, 10, 2.6, 24, 14, 12);
-    plankBurst(ctx, f, 1240, 18.8, -13.5, 7);
-    plankBurst(ctx, f, 1246, 20.6, -14.8, 8);
+    // Screen-locked logs. The world burst sat in the water, and a flat debris
+    // bed on the bridge floor is hidden until f=1248.
+    if (f >= 1242 && f <= 1250) {
+      const u = clamp((f - 1242) / 6);
+      const arc = Math.sin(Math.min(1, (f - 1242) / 5) * Math.PI);
+      for (let i = 0; i < 16; i++) {
+        const h = hash(i, 7);
+        const x = 550 + (h - 0.5) * 90 + (h - 0.42) * 160 * u;
+        const y = 415 + (hash(i, 9) - 0.5) * 24 - arc * (36 + hash(i, 3) * 64) + u * u * 28;
+        FX.drawPlank(ctx, x, y, 40 + hash(i, 5) * 8, (h - 0.5) * 1.6 + u * (h - 0.5), f >= 1248 ? 0.8 : 0.95);
+      }
+      const puffA = 0.85 - Math.max(0, f - 1248) * 0.15;
+      for (const [x, y, r] of [[525 - (f - 1242) * 7.5, 449 + (f - 1242) * 3.5, 26], [548 - (f - 1242) * 6, 462 + (f - 1242) * 2, 30]]) {
+        const g = ctx.createRadialGradient(x, y, r * 0.15, x, y, r);
+        g.addColorStop(0, `rgba(244,239,242,${puffA})`);
+        g.addColorStop(1, 'rgba(244,239,242,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     // Soldiers are on the tents by f=1290. Dust marks the attack; the roofs flip a few frames later.
     puffs(ctx, f, 1284, POS.campBarracks2[0], 1.2, POS.campBarracks2[1], 6, 1.4, 22, 18, 41);
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
