@@ -418,6 +418,29 @@ def _cos(a, b):
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
 
 
+def _beat_chroma(ref_slice, cand_slice, t0, t1):
+    """Cosine of the chroma summed inside each 167 BPM beat, for beats that start in [t0, t1)."""
+    cr = _chroma_frames(ref_slice)
+    cc = _chroma_frames(cand_slice)
+    hop = 2048 / SR
+    n = min(len(cr), len(cc))
+    vals = []
+    bt = 0.432
+    while bt < t1 - 1e-6:
+        if bt >= t0 - 1e-6:
+            acc_r = np.zeros(12)
+            acc_c = np.zeros(12)
+            for i in range(n):
+                ts = t0 + i * hop
+                if bt - 0.02 <= ts < bt + 0.3585:
+                    acc_r += cr[i]
+                    acc_c += cc[i]
+            if acc_r.sum() > 0 and acc_c.sum() > 0:
+                vals.append(_cos(acc_r, acc_c))
+        bt += 0.3585
+    return vals
+
+
 def _xcorr_peak(a, b, hops=12):
     best = (-1.0, 0)
     for lag in range(-hops, hops + 1):
@@ -710,11 +733,14 @@ def _sections(ref, cand):
                 bars.append(_cos(cr[i0:i1].sum(0), ck[i0:i1].sum(0)))
             t += period
         mel, mfcc = _timbre(rr, cc)
+        beats = _beat_chroma(rr, cc, a, b)
         out.append({
             "name": name,
             "chroma_frame": round(frame, 3) if frame is not None else None,
             "chroma_bar_min": round(float(min(bars)), 3) if bars else None,
             "chroma_bar_mean": round(float(np.mean(bars)), 3) if bars else None,
+            "chroma_beat": round(float(np.mean(beats)), 3) if beats else None,
+            "chroma_beat_min": round(float(min(beats)), 3) if beats else None,
             "crest_ref": round(envelope_crest(whole_r, a, b), 3),
             "crest_cand": round(envelope_crest(whole_c, a, b), 3),
             "mel": round(mel, 3),
@@ -814,8 +840,9 @@ def print_report(score, probes, outs, onset_match, worse):
         print(f"  envelope crest 0-9 s  ref {msc['crest_ref']:.2f}   cand {msc['crest_cand']:.2f}")
         for s in msc.get("sections") or []:
             env = " ".join(f"{k} {v:+.2f}" for k, v in s["band_env"].items())
-            print(f"  {s['name']:9} frame {s['chroma_frame']}  bar-min {s['chroma_bar_min']}  "
-                  f"bar-mean {s['chroma_bar_mean']}  crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
+            print(f"  {s['name']:9} frame {s['chroma_frame']}  beat {s.get('chroma_beat')}  "
+                  f"bar-min {s['chroma_bar_min']}  bar-mean {s['chroma_bar_mean']}  "
+                  f"crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
             print(f"             mel {s['mel']:.3f}  mfcc {s['mfcc']:.2f}  env {env}")
         audit = msc.get("audit") or {}
         if audit.get("sections"):
