@@ -22,7 +22,7 @@ const C = {
   steel: '#9a9299',
   steelLight: '#d9d3d3',
   steelDark: '#443940',
-  horse: '#f6efe8',
+  horse: '#e6dcd5',
   hoof: '#d8cabd',
   mane: '#f8d560',
   maneDark: '#eab83a',
@@ -629,7 +629,8 @@ function makeCrown() {
     const a = ((i + 0.5) / 5) * TAU;
     const p = group(g, Math.sin(a) * 0.275, 0.14, Math.cos(a) * 0.275);
     p.rotation.y = a;
-    p.add(rbox(0.21, 0.24, 0.14, 0.07, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
+    // square crenels, not lumps (ref f=480-570)
+    p.add(rbox(0.23, 0.24, 0.14, 0.035, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
   }
   return g;
 }
@@ -637,18 +638,19 @@ function makeCrown() {
 function makeHorse(j) {
   const horse = new THREE.Group();
   horse.add(rbox(0.66, 0.5, 1.12, 0.22, C.horse, { pos: [0, 0.53, -0.03] }));
-  // saddlecloth: royal blue with a gold hem and a gold diamond on each flank
-  horse.add(rbox(0.71, 0.44, 0.56, 0.08, '#2a6ee6', { k: 1, pos: [0, 0.52, -0.1] }));
-  horse.add(box(0.725, 0.06, 0.57, C.gold, { pos: [0, 0.33, -0.1], cast: false }));
-  for (const s of [1, -1]) horse.add(box(0.02, 0.11, 0.11, C.gold, { pos: [s * 0.36, 0.47, -0.1], rot: [Math.PI / 4, 0, 0], cast: false }));
+  // saddlecloth: royal blue with a light sky-blue hem and flank diamond (ref f=540)
+  horse.add(rbox(0.71, 0.46, 0.84, 0.08, '#2a6ee6', { k: 1, pos: [0, 0.51, -0.08] }));
+  horse.add(box(0.725, 0.07, 0.85, '#62bcf6', { pos: [0, 0.31, -0.08], cast: false }));
+  for (const s of [1, -1]) horse.add(box(0.02, 0.11, 0.11, '#62bcf6', { pos: [s * 0.36, 0.47, -0.1], rot: [Math.PI / 4, 0, 0], cast: false }));
 
   const neck = group(horse, 0, 0.62, 0.41);
   neck.add(rbox(0.38, 0.5, 0.36, 0.12, C.horse, { k: 1, pos: [0, 0.12, 0.08], rot: [0.45, 0, 0] }));
-  neck.add(rbox(0.46, 0.58, 0.4, 0.15, C.mane, { pos: [0, 0.2, 0.0], rot: [0.4, 0, 0] }));
+  // the golden mane is the horse's biggest read in the ref (f=480-570): a full mass over neck and poll
+  neck.add(rbox(0.5, 0.64, 0.46, 0.17, C.mane, { pos: [0, 0.22, 0.02], rot: [0.4, 0, 0] }));
   const head = group(neck, 0, 0.3, 0.2);
-  head.add(rbox(0.42, 0.34, 0.4, 0.13, C.mane, { pos: [0, 0.08, 0.02] }));
+  head.add(rbox(0.46, 0.38, 0.44, 0.15, C.mane, { pos: [0, 0.1, 0.05] }));
   head.add(rbox(0.34, 0.28, 0.44, 0.12, C.horse, { k: 1, pos: [0, -0.04, 0.24], rot: [0.25, 0, 0] }));
-  head.add(rbox(0.24, 0.1, 0.18, 0.04, C.mane, { k: 1, pos: [0, 0.16, 0.2], rot: [0.5, 0, 0] }));
+  head.add(rbox(0.38, 0.15, 0.3, 0.06, C.mane, { k: 1, pos: [0, 0.14, 0.22], rot: [0.45, 0, 0] }));
   // bridle: brown noseband and cheek straps with gold studs
   head.add(box(0.35, 0.04, 0.05, '#6a3a22', { pos: [0, -0.07, 0.33], rot: [0.25, 0, 0], cast: false }));
   for (const s of [1, -1]) {
@@ -748,7 +750,7 @@ export function makeKing() {
   // the ref crown is inked in dark amber, not the body's near-black
   addOutlines(crown, { color: 0x7a3e0c, scale: 0.7 });
 
-  j.cape = makeCape(0.8, 1.08, 0.95, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06 });
+  j.cape = makeCape(0.7, 0.9, 0.84, C.cape, { rows: 7, cols: 6, wrap: 0.2, folds: 0.06 });
   j.cape.position.set(0, 0.52, -0.26);
   body.add(j.cape);
 
