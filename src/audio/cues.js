@@ -27,9 +27,15 @@ export const CUES = [
   // Stops for the break at 31.50 s. The chops and the bass are already
   // out; this bed was the side energy that kept the gap from going quiet.
   [25.4, 'bed', { dur: 6.10, g: 0.20, low: 0.3, f: 1500 }],
-  // A whisper of room, not the chords. The side drop wants about 10 dB,
-  // and with the posts gone the hole was a digital floor.
-  [31.52, 'bed', { dur: 0.40, g: 0.13, low: 0.05, f: 2000 }],
+  // The reference keeps a low note and some room through the break, and
+  // the last tenth of a second is the loud part, not a fade. Centred,
+  // and nothing above the room.
+  [31.50, 'bed', { dur: 0.46, g: 0.16, low: 0.4, f: 600, flat: true }],
+  [31.50, 'tone', { f: 120, dur: 0.16, gain: 0.036, a: 0.008, hold: 0.1, curve: 2, bus: 'center' }],
+  [31.50, 'tone', { f: 270, dur: 0.14, gain: 0.03, a: 0.008, hold: 0.08, curve: 2, bus: 'center' }],
+  [31.66, 'tone', { f: 100, dur: 0.2, gain: 0.032, a: 0.015, hold: 0.12, curve: 1.6, bus: 'center' }],
+  [31.86, 'tone', { f: 115, dur: 0.1, gain: 0.05, a: 0.004, hold: 0.06, curve: 2, bus: 'center' }],
+  [31.86, 'tone', { f: 470, dur: 0.09, gain: 0.035, a: 0.004, hold: 0.05, curve: 2, bus: 'center' }],
   [31.93, 'bed', { dur: 1.27, g: 0.20, low: 0.3, f: 1500 }],
   // 37.2–38.4 s is already as bright as the reference. A full bed there
   // pulls the centroid down, so this stretch stays lighter.
