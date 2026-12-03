@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { lerp, smooth } from '../core/util.js';
 import { addOutlines } from '../core/outline.js';
+import { characterShading } from '../core/charshade.js';
 
 const DEG = Math.PI / 180;
 
@@ -45,15 +46,17 @@ export function buildBuilder() {
   const root = new THREE.Group();
   const L = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const M = {
-    blue: L('#2f62e4'),
-    blueDark: L('#2350c4'),
-    glove: L('#3d78f2'),
+    // ref f=1562-1600: light denim overalls, deeper blue gloves, ginger moustache over a white beard
+    blue: L('#4c8cec'),
+    blueDark: L('#3a76e0'),
+    glove: L('#3c5ef0'),
+    beard: L('#f4ece8'),
     shirt: L('#f0eae0'),
     skin: L('#f8c2a8'),
     skinDark: L('#f2a492'),
     helmet: L('#646a7a', { flatShading: true }),
     helmetTop: L('#8c92a0', { flatShading: true }),
-    moustache: L('#a8582e'),
+    moustache: L('#c8703c'),
     belt: L('#4e3a30'),
     buckle: L('#c9ccd6'),
     handle: L('#7c4a2c'),
@@ -100,10 +103,12 @@ export function buildBuilder() {
     m.rotation.z = s * 0.4;
     add(head, new THREE.SphereGeometry(0.055, 6, 5), M.skin, s * 0.26, -0.04, 0, false);
   }
-  add(head, new THREE.SphereGeometry(0.06, 8, 6), M.mouth, 0, -0.17, 0.19, false).scale.set(1.2, 0.7, 0.5);
-  const helmet = add(head, new THREE.CylinderGeometry(0.215, 0.3, 0.3, 6, 1), M.helmet, 0, 0.21, 0.0);
+  add(head, new THREE.SphereGeometry(0.16, 12, 8), M.beard, 0, -0.2, 0.1, false).scale.set(1.25, 0.85, 0.95);
+  add(head, new THREE.SphereGeometry(0.06, 8, 6), M.mouth, 0, -0.14, 0.235, false).scale.set(1.3, 0.45, 0.5);
+  // the ref's bucket helm is about two thirds of the moustache-to-moustache width, brim low over the eyes
+  const helmet = add(head, new THREE.CylinderGeometry(0.2, 0.28, 0.27, 6, 1), M.helmet, 0, 0.165, 0.0);
   helmet.rotation.set(0.1, Math.PI / 6, 0);
-  const helmetTop = add(head, new THREE.CylinderGeometry(0.15, 0.215, 0.05, 6, 1), M.helmetTop, 0, 0.375, -0.015, false);
+  const helmetTop = add(head, new THREE.CylinderGeometry(0.14, 0.2, 0.04, 6, 1), M.helmetTop, 0, 0.32, -0.014, false);
   helmetTop.rotation.set(0.1, Math.PI / 6, 0);
 
   const LEG = 0.17;
@@ -120,8 +125,8 @@ export function buildBuilder() {
   const arms = [-1, 1].map((s) => {
     const g = new THREE.Group();
     const upper = add(g, new THREE.CylinderGeometry(0.08, 0.09, 1, 8), M.skin, 0, 0.5, 0);
-    const glove = add(g, new THREE.SphereGeometry(0.14, 10, 8), M.glove, 0, 1, 0);
-    glove.scale.set(1, 1.25, 1);
+    const glove = add(g, new THREE.SphereGeometry(0.13, 10, 8), M.glove, 0, 1, 0);
+    glove.scale.set(1, 1.05, 1);
     const cuff = add(g, new THREE.CylinderGeometry(0.125, 0.1, 0.2, 8), M.glove, 0, 0.85, 0, false);
     root.add(g);
     return { g, upper, glove, cuff, s };
@@ -172,8 +177,9 @@ export function buildBuilder() {
     root.rotation.y = yaw;
     const hipY = LEG - crouch * 0.05 + bob;
     hips.position.set(0, hipY, 0);
-    body.rotation.set(lean + (settled ? 0.42 : 0), 0, settled ? Math.sin(t * 2.2) * 0.14 : 0);
-    head.rotation.x = -lean * 0.55 + (settled ? -0.08 : 0);
+    // settled: leaning back against the wall with the chest and face to the camera (ref f=1560-1604)
+    body.rotation.set(lean + (settled ? -0.12 : 0), 0, settled ? Math.sin(t * 2.2) * 0.14 : 0);
+    head.rotation.x = -lean * 0.55 + (settled ? -0.12 : 0);
     const run = frame < 1446 ? Math.sin(frame * 2.4) : 0;
     legs[0].rotation.set(run * 0.7 - crouch * 0.5, 0, -crouch * 0.35 - cheer * 0.15);
     legs[1].rotation.set(-run * 0.7 - crouch * 0.5, 0, crouch * 0.35 + cheer * 1.0);
@@ -200,7 +206,8 @@ export function buildBuilder() {
       hammer.position.lerp(v2.set(hx, 0.18 + HANDLE + 0.08, hz), rest);
       hammer.rotation.set(lerp(Math.PI / 2 - a, Math.PI, rest), 0, lerp(0, -0.12, rest));
       const wave = Math.sin(t * 11) * (1 - cheer);
-      const handR = new THREE.Vector3(lerp(-0.52, -0.3, cheer) - wave * 0.08, hipY + lerp(0.82, 0.84, cheer) + wave * 0.05, lerp(0.12, 0.2, cheer));
+      // salute: the glove beside the helm brim, not above it
+      const handR = new THREE.Vector3(lerp(-0.46, -0.32, cheer) - wave * 0.06, hipY + lerp(0.72, 0.76, cheer) + wave * 0.04, lerp(0.16, 0.22, cheer));
       const handL = new THREE.Vector3(hx - 0.04, 0.66 + bob, hz + 0.02);
       fromL = new THREE.Vector3(-0.28, shY, shZ);
       toL = gripA.lerp(handR, rest);
@@ -213,6 +220,7 @@ export function buildBuilder() {
     hit.set(0, HANDLE + 0.08, 0).applyMatrix4(hammer.matrixWorld);
   }
 
+  characterShading(root, { metal: (m) => m === M.head || m === M.headLight || m === M.buckle || m === M.helmet || m === M.helmetTop });
   addOutlines(root, { color: 0x1e1a26 });
   return { group: root, update, hit };
 }
