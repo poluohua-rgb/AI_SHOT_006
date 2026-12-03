@@ -305,12 +305,13 @@ function addHair(head, style, color, cfg) {
   if (style === 'ring') {
     head.add(rbox(0.74, 0.5, 0.42, 0.12, color, { pos: [0, 0.33, -0.15] }));
   } else if (style === 'mop') {
-    head.add(rbox(0.77, 0.38, 0.74, 0.18, color, { k: 3, pos: [0, 0.52, -0.01] }));
+    // from the ref's top-down camera hair caps read round (f=835, 975), not square
+    head.add(ball(0.41, color, { seg: 16, segH: 10, pos: [0, 0.5, -0.01], scale: [0.98, 0.62, 0.95] }));
     head.add(rbox(0.75, 0.42, 0.34, 0.14, color, { pos: [0, 0.32, -0.19] }));
     head.add(ball(0.2, new THREE.Color(color).lerp(new THREE.Color('#d8a074'), 0.25).getHex(), { pos: [-0.08, 0.69, 0.04], scale: [1.25, 0.2, 1], cast: false }));
   } else if (style === 'bun') {
-    head.add(rbox(0.76, 0.46, 0.68, 0.22, color, { k: 3, pos: [0, 0.47, -0.05] }));
-    head.add(rbox(0.74, 0.5, 0.3, 0.1, color, { pos: [0, 0.28, -0.2] }));
+    head.add(ball(0.4, color, { seg: 16, segH: 10, pos: [0, 0.47, -0.05], scale: [0.98, 0.68, 0.9] }));
+    head.add(rbox(0.72, 0.48, 0.3, 0.14, color, { k: 3, pos: [0, 0.28, -0.2] }));
     if (cfg.bun) head.add(ball(0.13, cfg.bun, { pos: [0, 0.72, -0.2], scale: [1.3, 0.8, 0.9] }));
     else head.add(ball(0.16, color, { pos: [0, 0.74, -0.18] }));
   } else if (style === 'fluffy') {
@@ -569,7 +570,7 @@ const HUMAN_ANIMS = ['idle', 'run', 'panic', 'cling', 'swim', 'tread', 'lie', 's
 
 const VILLAGERS = [
   { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#a07c6c' },
-  { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', bun: '#f2b9c0', shoes: '#6b4632', scale: 0.86 },
+  { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', shoes: '#6b4632', scale: 0.86 },
   { shirt: '#dcc5b8', vest: '#573330', trim: '#c9ac9c', pants: '#46292a', hair: 'bun', hairColor: '#40282b', shoes: '#2e1c1d' },
   { shirt: '#b4a096', vest: '#5d4338', sleeve: '#7a5e52', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#4a2a22', brows: '#55342a' },
 ];
@@ -598,7 +599,7 @@ export function makeHelper() {
 const WORKERS = {
   1: { ...VILLAGERS[1], tool: 'axe' },
   2: { ...VILLAGERS[2], tool: 'axe' },
-  3: { shirt: '#f1e6dc', vest: '#7c6558', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#55342a', brows: '#55342a', tool: 'pick' },
+  3: { shirt: '#f1e6dc', vest: '#7c6558', pants: '#4f3a33', hair: 'mop', hairColor: '#87543a', moustache: '#55342a', brows: '#55342a', tool: 'pick' },
   4: { shirt: '#e2907e', cuff: '#f7efe6', pants: '#6e4a3a', skirt: '#6e4a3a', hair: 'fluffy', hairColor: '#fbf6f0', scale: 0.84, tool: 'pick', shoes: '#6b5a3c' },
 };
 
