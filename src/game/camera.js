@@ -9,12 +9,9 @@ export const FOV = 15;
 // curve lags the reference, by about a frame, so the read runs ahead inside the window.
 function panLead(time) {
   if (time <= 1338 || time >= 1345) return 0;
-  // f=1340-1343 were a frame to a frame and a half ahead of the reference. Half of
-  // that lead, with f=1339 and f=1344 left as they were.
-  // f=1338-1342 already match the reference at this lead. f=1343 is the early
-  // frame: the reference there matches the camera we draw at f=1342, so the read
-  // sits back by a frame on that one sample and nowhere else.
-  const keys = [[1338, 0], [1339, 0.3], [1340, 0.22], [1341, 0.58], [1342, 0.68], [1343, -0.32], [1344, 1.2], [1345, 0]];
+  // f=1338-1341 stay on these keys. f=1342-1343 were a frame fast, and the
+  // 1.2 lead at f=1344 reached the end early, so f=1344 stepped back onto f=1345.
+  const keys = [[1338, 0], [1339, 0.3], [1340, 0.22], [1341, 0.58], [1342, 0.28], [1343, 0.15], [1344, 0.35], [1345, 0]];
   let a = keys[0];
   let b = keys[1];
   for (let i = 0; i < keys.length - 1; i++) {
