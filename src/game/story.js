@@ -327,7 +327,7 @@ export function createStory({ scene, camera, fence }) {
   });
 
   const innerTree = add(P.makeDeadTree(0), ...POS.innerTree, 0.3);
-  innerTree.scale.set(S * 0.72, S * 1.15, S * 0.72);
+  innerTree.scale.set(S * 0.87, S * 1.29, S * 0.87);
   POS.trees.forEach((p, i) => add(P.makeDeadTree(i), p[0], p[1], i * 1.7).scale.set(S * 0.85, S * 1.15, S * 0.85));
 
   // ---- pads, piles, buildings
