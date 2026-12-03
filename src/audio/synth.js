@@ -1160,7 +1160,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function warmBass(t, o) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
-    const partials = [[1, 1], [2, 1.05], [3, 0.27], [4, 0.23], [5, 0.17]];
+    const partials = [[1, 1], [2, 1.25], [3, 0.32], [4, 0.23], [5, 0.17]];
     const sum = partials.reduce((s, p) => s + p[1], 0);
     const mix = ctx.createGain();
     for (const [mult, lvl] of partials) {
@@ -1180,7 +1180,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     // A note, then a gap. The old shape was still at half level most of
     // the way through, so the beats did not separate in the bass band.
     const a = Math.min(0.016, o.dur * 0.1);
-    ramp(g.gain, t, [
+    // Beats 1 and 3 hold past 80 ms. The off-beats still die there, so the
+    // half-note gap stays.
+    const hold = Math.min(o.hold || 0, Math.max(0, o.dur - 0.03));
+    ramp(g.gain, t, hold > 0.05 ? [
+      [0, 0], [a, o.gain * 1.2],
+      [Math.min(o.dur, a + 0.045), o.gain * 0.62],
+      [hold, o.gain * 0.38],
+      [Math.min(o.dur, hold + 0.03), 0],
+      [o.dur, 0],
+    ] : [
       [0, 0], [a, o.gain * 1.25],
       [Math.min(o.dur, a + 0.035), o.gain * 0.55],
       [Math.min(o.dur, a + 0.08), o.gain * 0.06],
@@ -1188,11 +1197,12 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     ]);
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
-    low.frequency.value = 140;
+    // The octave of D2–F2 sits on a 140 Hz split, which was eating it.
+    low.frequency.value = 300;
     low.Q.value = 0.7;
     const high = ctx.createBiquadFilter();
     high.type = 'highpass';
-    high.frequency.value = 140;
+    high.frequency.value = 300;
     high.Q.value = 0.7;
     mix.connect(g);
     g.connect(low);

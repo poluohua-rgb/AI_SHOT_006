@@ -112,11 +112,15 @@ export function scheduleMusic(k) {
       // Beats 2 and 4 sit further under 1 and 3. At 0.87 the half-note
       // pulse in 40–200 Hz stayed near 0.21 against the reference 0.38.
       const accent = p.kind !== 'horn' ? 1 : phase === 1 ? 0.68 : phase === 3 ? 0.78 : 1;
+      // Beats 1 and 3 hold into the next eighth. Beats 2 and 4 stay short,
+      // which is what keeps the half-note pulse.
+      const strong = p.kind === 'horn' && (phase === 0 || phase === 2);
       // City timpani stays centred. Its reverb tail is what 47.7 s still has.
       k.warmBass(tt, {
         f: note, dur: dd, gain: p.bass * level * accent,
         pan: p.kind === 'brass' ? 0 : -0.12,
         bus: p.kind === 'brass' ? 'center' : 'music',
+        hold: strong ? 0.14 : 0,
       });
       // The beat attack is short of the reference above 4 kHz. One stick,
       // 25 ms, on the four beats of the bar.
