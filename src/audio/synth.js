@@ -477,8 +477,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     [45.95, db(2.72)], [46.15, db(1.72)],
     [46.68, db(1.72)], [46.75, db(1.0)], [46.86, db(1.0)], [46.96, db(1.72)],
     [48.05, db(1.72)], [48.25, db(2.50)],
-    [51.10, db(2.50)], [51.32, db(0.94)],
-    [53.5, db(0.94)],
+    [51.10, db(2.50)], [51.32, db(0.15)],
+    [53.5, db(0.15)],
   ]);
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = ceilingCurve();
@@ -731,12 +731,22 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   formHi.type = 'peaking';
   formHi.frequency.value = 1500;
   formHi.Q.value = 1.3;
-  glide(formLo.gain, [[0, 0], [51.10, 0], [51.24, 8], [53.40, 8], [53.50, 0]]);
-  glide(formHi.gain, [[0, 0], [51.10, 0], [51.24, -9], [53.40, -9], [53.50, 0]]);
+  const formAir = ctx.createBiquadFilter();
+  formAir.type = 'peaking';
+  formAir.frequency.value = 2200;
+  formAir.Q.value = 0.8;
+  glide(formLo.gain, [[0, 0], [51.10, 0], [51.24, 7], [53.40, 7], [53.50, 0]]);
+  glide(formHi.gain, [[0, 0], [51.10, 0], [51.24, -4.5], [53.40, -4.5], [53.50, 0]]);
+  glide(formAir.gain, [[0, 0], [51.10, 0], [51.24, 0.5], [53.40, 0.5], [53.50, 0]]);
   // Ahead of the clipper, so the extra lows cannot set the sample peak.
-  voiceIn.connect(chest).connect(formLo).connect(formHi).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceBus);
-  voiceBus.connect(wide, 0, 0);
-  voiceBus.connect(wide, 0, 1);
+  voiceIn.connect(chest).connect(formLo).connect(formHi).connect(formAir).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceBus);
+  // The files' own noise floor fills the pause between the two phrases.
+  // The room below is tapped before this duck, so the pause is the tail.
+  const voiceDuck = ctx.createGain();
+  glide(voiceDuck.gain, [[0, 1], [52.14, 1], [52.22, 0.32], [52.40, 0.32], [52.50, 1]]);
+  voiceBus.connect(voiceDuck);
+  voiceDuck.connect(wide, 0, 0);
+  voiceDuck.connect(wide, 0, 1);
   const voiceDL = ctx.createDelay(0.05);
   voiceDL.delayTime.value = 0.011;
   const voiceDR = ctx.createDelay(0.05);
@@ -745,8 +755,38 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   voiceGL.gain.value = 0.16;
   const voiceGR = ctx.createGain();
   voiceGR.gain.value = 0.16;
-  voiceBus.connect(voiceDL).connect(voiceGL).connect(wide, 0, 0);
-  voiceBus.connect(voiceDR).connect(voiceGR).connect(wide, 0, 1);
+  voiceDuck.connect(voiceDL).connect(voiceGL).connect(wide, 0, 0);
+  voiceDuck.connect(voiceDR).connect(voiceGR).connect(wide, 0, 1);
+  // The line's room is fed by the voice, not a steady bed. 60 dB down
+  // in about 0.35 s, and only between 150 Hz and 3 kHz.
+  const voiceSend = ctx.createGain();
+  voiceSend.gain.value = 0.45;
+  const roomHp = ctx.createBiquadFilter();
+  roomHp.type = 'highpass';
+  roomHp.frequency.value = 150;
+  roomHp.Q.value = 0.7;
+  const roomLp = ctx.createBiquadFilter();
+  roomLp.type = 'lowpass';
+  roomLp.frequency.value = 3000;
+  roomLp.Q.value = 0.7;
+  voiceBus.connect(voiceSend).connect(roomHp).connect(roomLp);
+  const roomRet = ctx.createGain();
+  roomRet.gain.value = 0.08;
+  for (const dt of [0.017, 0.023, 0.029, 0.037]) {
+    const delay = ctx.createDelay(0.05);
+    delay.delayTime.value = dt;
+    const fb = ctx.createGain();
+    fb.gain.value = Math.pow(10, -3 * dt / 0.35);
+    const damp = ctx.createBiquadFilter();
+    damp.type = 'lowpass';
+    damp.frequency.value = 2400;
+    damp.Q.value = 0.5;
+    roomLp.connect(delay);
+    delay.connect(damp).connect(fb).connect(delay);
+    delay.connect(roomRet);
+  }
+  roomRet.connect(wide, 0, 0);
+  roomRet.connect(wide, 0, 1);
   buses.voice = voiceIn;
   // Melody that should not fill the side between the chops. It is clipped
   // on its own and joins both channels at the dry level, with no Haas delay.

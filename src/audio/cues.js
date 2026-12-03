@@ -309,9 +309,6 @@ export const CUES = [
   [50.79, 'block', { g: 0.11 }],
   // The percussion stops before the line. This is only the room it leaves, so 51.0 s is not a hole and not a tone.
   [50.95, 'bed', { dur: 0.35, g: 0.012, low: 0.15, f: 700 }],
-  // The line's gaps and the last tenth fall to a floor the reference
-  // does not have. Quiet, and out of the syllables, which are far louder.
-  [51.15, 'bed', { dur: 2.32, g: 0.018, low: 0.5, f: 1600, flat: true, hp: 180 }],
 ];
 
 const VOICE_GAIN = 0.5;
