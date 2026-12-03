@@ -927,6 +927,28 @@ export function createCity() {
   }
 
   function drawOverlay(ctx, t) {
+    const f = state.f;
+    // Lavender-peach wash over the top of the frame, faded out by y=100. A soft mist
+    // sits on the right edge only around f=1412.
+    if (f >= 1410 && f <= 1440) {
+      const rise = Math.min(1, (f - 1410) / 6);
+      const fall = f > 1432 ? (1440 - f) / 8 : 1;
+      const a = 0.12 * rise * fall;
+      const g = ctx.createLinearGradient(0, 0, 0, 100);
+      g.addColorStop(0, `rgba(255,206,188,${a})`);
+      g.addColorStop(0.7, `rgba(255,206,188,${(a * 0.4).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(255,206,188,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1280, 100);
+      if (f >= 1410 && f < 1416) {
+        const ma = 0.16 * (1 - Math.abs(f - 1412) / 4);
+        const m = ctx.createLinearGradient(1080, 0, 1280, 0);
+        m.addColorStop(0, 'rgba(226,206,214,0)');
+        m.addColorStop(1, `rgba(226,206,214,${ma.toFixed(3)})`);
+        ctx.fillStyle = m;
+        ctx.fillRect(1080, 0, 200, 240);
+      }
+    }
     const k = state.hazeK;
     if (k <= 0) return;
     const n = state.night;
