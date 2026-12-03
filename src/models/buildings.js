@@ -742,7 +742,7 @@ export function makeEnemyHall(team = 'red') {
   body.rotation.y = HALL_YAW;
   g.add(body);
   const teamMat = teamMaterial(team);
-  stiltHouse(teamMat).build(body);
+  stiltHouse(teamMat, { shield: 0.9 }).build(body);
   const br = brazier();
   br.position.set(-3.2, 0, 0.3);
   g.add(br);
