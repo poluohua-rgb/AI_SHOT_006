@@ -730,6 +730,19 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
     addCrate(b, lx - 0.4, 0, hd + 1.8, 0.62, 0.3, 2);
     addCrate(b, lx - 0.35, 0.62, hd + 1.75, 0.5, -0.2, 2);
     addCrate(b, lx - 0.95, 0, hd + 2.35, 0.56, 0.6, 2);
+    // ref f=1350: a tall crate stack, leaning boards and stray posts round the stair foot, more boards under the -X porch
+    for (const [z, lean, w] of [[-0.2, 0.5, 0.24], [0.7, 0.4, 0.22]]) {
+      b.beam([px - 1.05 - lean, 0.02, z], [px - 0.72, floorY + 0.25, z + 0.08], 0.06, w, 0x945a50);
+    }
+    addCrate(b, lx - 1.35, 0, hd + 1.2, 0.66, 0.4, 2);
+    addCrate(b, lx - 1.3, 0.66, hd + 1.15, 0.58, -0.25, 2);
+    addCrate(b, lx - 1.32, 1.24, hd + 1.2, 0.46, 0.2, 2);
+    for (const [x, z, lean] of [[lx - 0.9, hd + 0.45, 0.3], [lx - 1.85, hd + 0.75, 0.45]]) {
+      b.beam([x - lean, 0.02, z + 0.25], [x, floorY + 0.1, z], 0.06, 0.22, 0x945a50);
+    }
+    for (const [x, z, h] of [[lx - 1.9, hd + 1.55, 1.1], [lx - 0.75, hd + 2.0, 0.8]]) {
+      b.box(0.14, h, 0.14, STILT, { pos: [x, h / 2, z], rot: [0.08, 0.3, -0.1] });
+    }
   }
   if (extras) {
 
