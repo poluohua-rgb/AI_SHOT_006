@@ -1179,26 +1179,22 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
-    if (f >= 1183 && f < 1188) {
-      const p = project(POS.barracks[0], 1.8, POS.barracks[1]);
-      FX.drawGlow(ctx, p.x, p.y, 70, clamp(1 - (f - 1183) / 5) * 0.35);
-    }
-    puffs(ctx, f, 1182, POS.barracks[0], 0.3, POS.barracks[1], 5, 2.0, 30, 8, 5);
-    // Four large opaque clouds at the corners, already full size on the first frame.
-    if (f >= 1183 && f < 1192) {
-      const u = (f - 1183) / 9;
-      for (const [dx, dz] of [[-1.3, -0.7], [1.4, -0.5], [-0.9, 1.2], [1.3, 1.1]]) {
-        const p = project(POS.barracks[0] + dx, 1.15, POS.barracks[1] + dz);
-        FX.drawPuff(ctx, p.x, p.y, 78 * (1 - u * 0.25), clamp((1 - u) * 1.5));
+    puffs(ctx, f, 1182, POS.barracks[0], 0.15, POS.barracks[1], 4, 0.7, 16, 8, 5);
+    // Four crisp puffs around the footprint. Clouds at roof height merged into one blob over the blue roof.
+    if (f >= 1183 && f < 1191) {
+      const u = (f - 1183) / 8;
+      for (const [dx, dz] of [[-1.15, -0.9], [1.2, -0.85], [-1.05, 1.05], [1.15, 1.0]]) {
+        const p = project(POS.barracks[0] + dx, 0.2, POS.barracks[1] + dz);
+        FX.drawPuff(ctx, p.x, p.y, 32 * (1 - u * 0.3), clamp((1 - u) * 1.15));
       }
     }
     if (f >= 1168 && f < 1176) {
       const pad = project(POS.swordPad[0], 0.2, POS.swordPad[1]);
       FX.drawGlow(ctx, pad.x, pad.y, 48, clamp((1176 - f) / 6), '150,255,120');
     }
-    if (f >= 1183 && f < 1196) {
-      const gnd = project(POS.barracks[0], 0.04, POS.barracks[1] + 1.4);
-      FX.drawGlow(ctx, gnd.x, gnd.y, 96, clamp((1196 - f) / 10) * 0.7, '230,140,220');
+    if (f >= 1183 && f < 1192) {
+      const gnd = project(POS.barracks[0], 0.04, POS.barracks[1] + 1.1);
+      FX.drawGlow(ctx, gnd.x, gnd.y, 36, clamp((1192 - f) / 8) * 0.28, '230,150,210');
     }
     if (f >= 878 && f < 900) {
       const post = project(11.4, 1.3, -2.6);
