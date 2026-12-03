@@ -672,22 +672,25 @@ export function drawHandshake(ctx, x, y, s = 1, alpha = 1) {
   ctx.restore();
 }
 
-/** Red danger vignette around the screen edge. */
-export function drawVignette(ctx, alpha) {
+/** Red danger vignette around the screen edge. `edges` scales each side (default 1). */
+export function drawVignette(ctx, alpha, edges = {}) {
   if (alpha <= 0) return;
+  const e = { top: 1, bottom: 1, left: 1, right: 1, ...edges };
   ctx.save();
-  const band = (x, y, w, h, x0, y0, x1, y1) => {
+  const band = (k, x, y, w, h, x0, y0, x1, y1) => {
+    const a = alpha * e[k];
+    if (a <= 0.01) return;
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, `rgba(230,28,52,${0.92 * alpha})`);
-    g.addColorStop(0.55, `rgba(230,28,52,${0.4 * alpha})`);
+    g.addColorStop(0, `rgba(230,28,52,${0.92 * a})`);
+    g.addColorStop(0.55, `rgba(230,28,52,${0.4 * a})`);
     g.addColorStop(1, 'rgba(230,28,52,0)');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
   };
-  band(0, 0, W, 88, 0, 0, 0, 88);
-  band(0, H - 88, W, 88, 0, H, 0, H - 88);
-  band(0, 0, 86, H, 0, 0, 86, 0);
-  band(W - 88, 0, 88, H, W, 0, W - 88, 0);
+  band('top', 0, 0, W, 88, 0, 0, 0, 88);
+  band('bottom', 0, H - 88, W, 88, 0, H, 0, H - 88);
+  band('left', 0, 0, 86, H, 0, 0, 86, 0);
+  band('right', W - 88, 0, 88, H, W, 0, W - 88, 0);
   ctx.restore();
 }
 
