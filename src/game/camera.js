@@ -38,7 +38,21 @@ export function sampleCamera(t) {
   // The city camera is calibrated at 44 px/unit. Ease the last game frames up to that
   // so the f=1384 cut does not pop the buildings larger.
   if (time > 1342) scale += (44 - scale) * Math.min(1, (time - 1342) / 40);
-  return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, scale };
+  let x = a[0] + (b[0] - a[0]) * u;
+  let z = a[1] + (b[1] - a[1]) * u;
+  // Settled base, after the pan has landed. A look shift of (-1.25, +1.75) is the
+  // camera move that puts the three buildings on the reference; the buildings stay put.
+  if (time >= 1345 && time < 1364) {
+    const inn = Math.min(1, (time - 1345) / 5);
+    const out = Math.min(1, Math.max(0, (1364 - time) / 8));
+    // The full (-1.25, +1.75) fit cut the building error from about 68 px to 24 px
+    // and raised this frame by +0.86, because the shore moved with the buildings.
+    // Half of it, held only while the pan has just settled, is the part that helps.
+    const k = inn * out;
+    x += -0.62 * k;
+    z += 0.88 * k;
+  }
+  return { x, z, scale };
 }
 
 export function createGameCamera() {
