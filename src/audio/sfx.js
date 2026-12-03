@@ -77,6 +77,7 @@ export const FX = {
   whoosh(k, t, { g = 1, dur = 0.3, f1 = 500, f2 = 2600 } = {}) {
     k.noise(t, { dur, gain: 0.6 * g, f: f1, f2, fdur: dur * 0.55, q: 1.3, swell: 0.45 });
     k.noise(t, { dur, gain: 0.3 * g, type: 'lowpass', f: 500, swell: 0.4, kind: 'brown' });
+    k.noise(t, { dur, gain: 0.1 * g, type: 'highpass', f: 3200, kind: 'pink', swell: 0.45 });
   },
 
   /** Icon pop: quick rising bloop. */
@@ -273,9 +274,10 @@ export const FX = {
     });
   },
 
-  thump(k, t, { g = 1, f = 120 } = {}) {
-    k.tone(t, { f, f2: 48, dur: 0.18, gain: 0.9 * g, a: 0.003 });
+  thump(k, t, { g = 1, f = 120, bright = 0 } = {}) {
+    k.tone(t, { f, f2: 48, dur: 0.18, gain: 0.9 * g, a: 0.012 });
     k.noise(t, { dur: 0.08, gain: 0.5 * g, type: 'lowpass', f: 1500, f2: 300 });
+    if (bright) k.noise(t, { dur: 0.07, gain: 0.4 * g * bright, type: 'highpass', f: 2500, a: 0.008 });
   },
 
   /** Time-lapse construction: low rumble with a patter of knocks. { dur } */

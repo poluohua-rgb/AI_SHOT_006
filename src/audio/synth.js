@@ -205,7 +205,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const master = ctx.createGain();
   // The short notes, and the noise with its top rolled off, sit a little
   // under the reference. This puts the level back. The shape stays put.
-  master.gain.value = 1.12;
+  master.gain.value = 1.09;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
@@ -287,7 +287,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
   air.Q.value = 0.7;
-  glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [45, 14000], [48.5, 12000], [53.5, 11000]]);
+  glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [46.2, 11000], [46.8, 14000], [48.5, 12000], [53.5, 11000]]);
   wide.connect(air).connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
@@ -324,6 +324,23 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   bus('music', 1, 0.34);
   bus('strings', 1, 0.85);
   bus('sfx', 1, 0.2);
+  // Gameplay effects were dull between 2.5 and 11 kHz. The shelf is only on
+  // this bus, and the two poles at 14 kHz are what keeps the top from
+  // becoming hiss again. Both sit before the clipper.
+  const sfxPresence = ctx.createBiquadFilter();
+  sfxPresence.type = 'highshelf';
+  sfxPresence.frequency.value = 2800;
+  sfxPresence.gain.value = 3.2;
+  const sfxRoofA = ctx.createBiquadFilter();
+  sfxRoofA.type = 'lowpass';
+  sfxRoofA.frequency.value = 14000;
+  sfxRoofA.Q.value = 0.5412;
+  const sfxRoofB = ctx.createBiquadFilter();
+  sfxRoofB.type = 'lowpass';
+  sfxRoofB.frequency.value = 14000;
+  sfxRoofB.Q.value = 1.3066;
+  buses.sfx.disconnect(master);
+  buses.sfx.connect(sfxPresence).connect(sfxRoofA).connect(sfxRoofB).connect(master);
   bus('vox', 1, 0.28);
   bus('wet', 1, 0.45);
   // After the clipper and past the Haas comb, with a send for the tail.
@@ -411,7 +428,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     param.linearRampToValueAtTime(peak, T(t + a));
     if (hold > 0) param.setValueAtTime(peak, T(t + a + hold));
     param.exponentialRampToValueAtTime(Math.max(1e-5, peak * Math.exp(-curve)), T(t + dur));
-    param.linearRampToValueAtTime(0, T(t + dur) + 0.015);
+    param.linearRampToValueAtTime(0, T(t + dur) + 0.024);
   }
   /**
    * Play a generated clip. { gain, rate, pan, bus }. Used for the spoken lines;
@@ -459,7 +476,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     else flt.frequency.value = o.f;
     const g = ctx.createGain();
     if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
-    else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.003, o.hold ?? 0, o.curve ?? 5.5);
+    else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.016, o.hold ?? 0, o.curve ?? 5.5);
     src.connect(flt).connect(g);
     output(g, o);
   }
@@ -479,7 +496,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
     const g = ctx.createGain();
     if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
-    else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.004, o.hold ?? 0, o.curve ?? 5.5);
+    else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.016, o.hold ?? 0, o.curve ?? 5.5);
     let last = src;
     if (o.lp) {
       const f = ctx.createBiquadFilter();
@@ -677,7 +694,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     // Chops peak in the first 20 ms and are half gone by 50 ms. Melody notes
     // keep a body, or a long line turns into a row of clicks.
     const shape = o.chop
-      ? [[0, 0], [a, o.gain], [Math.min(o.dur, a + 0.035), o.gain * 0.5], [o.dur, o.gain * 0.08], [o.dur + 0.015, 0]]
+      ? [[0, 0], [a, o.gain], [Math.min(o.dur, a + 0.035), o.gain * 0.5], [o.dur, o.gain * 0.12], [o.dur + 0.025, 0]]
       : [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.55), o.gain * 0.6], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]];
     ramp(g.gain, t, shape);
     src.connect(f).connect(g);

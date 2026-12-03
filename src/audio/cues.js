@@ -152,7 +152,7 @@ export const CUES = [
   // 32.75 s: the worker's pick is in the gold. The reference has a short
   // knock at 120–250 Hz (it rises in about 45 ms), and the coins start
   // just after, at 33.06.
-  [32.75, 'thump', { g: 0.16, f: 170 }],
+  [32.94, 'thump', { g: 0.16, f: 170, bright: 1 }],
 
   // --- 33.06-33.5 s coins land on the pad; 33.72 s whip to the enemy; hissing horde; worker knocked down ---
   [33.06, 'coin', { g: 0.55, f: 2100 }],
@@ -200,20 +200,18 @@ export const CUES = [
   [42.865, 'poof', { g: 0.33 }],
   ...[[42.97, 417], [43.04, 450], [43.11, 450], [43.18, 450]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [43.81, 'poof', { g: 0.27 }],
-  ...[[43.92, 467], [43.99, 467], [44.06, 517], [44.13, 533]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
+  ...[[44.17, 467], [44.24, 467], [44.31, 517], [44.38, 533]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   ...[44.35, 44.55, 44.75, 44.9].map((t) => [t, 'thump', { g: 0.16 }]),
   // 44.00 s: the soldiers are formed up in the camp. The reference swells
   // over about a quarter second (from 43.90, peaking near 44.13) across
   // the lows and from 500 Hz up, and we were 5–17 dB under it. A crowd
   // swell, not another call.
-  [43.68, 'swell', { dur: 0.62, g: 0.66 }],
-  // 44.75 s: the whip back to the home shore. From 44.43 to 44.75 the
-  // reference still has the whoosh (air and some low) and ours had already
-  // ended at 44.45. This one starts where that gap opens.
-  [44.46, 'whoosh', { dur: 0.4, g: 0.85, f1: 420, f2: 2400 }],
+  [43.93, 'swell', { dur: 0.62, g: 0.66 }],
+  // 44.75 s: the whip back to the home shore. One whoosh covers 44.40 to
+  // 45.10, so 44.45 and 44.85 stay in it and the middle is not the old peak.
+  [44.40, 'whoosh', { dur: 0.70, g: 0.34, f1: 480, f2: 3600 }],
 
   // --- 44.58 s whip home; 45.05-47.0 s construction rumble (town hall, time-lapse); night falls ---
-  [44.58, 'whoosh', { dur: 0.3, g: 0.2 }],
   [45.05, 'rumble', { dur: 2.25, g: 0.2 }],
   [45.3, 'poof', { g: 0.15 }],
   [46.1, 'whoosh', { dur: 0.6, g: 0.35, f1: 300, f2: 1800 }],
@@ -239,7 +237,7 @@ export const CUES = [
   [48.51, 'hammer', { g: 0.4 }],
   [48.56, 'clatter', { dur: 0.7, g: 0.07, seed: 9 }],
   [49.26, 'clatter', { dur: 0.76, g: 0.15, seed: 10 }],
-  [50.0, 'clatter', { dur: 0.92, g: 0.15, seed: 11 }],
+  [49.94, 'clatter', { dur: 0.92, g: 0.13, seed: 11 }],
   [48.7, 'block', { g: 0.17 }],
   [48.85, 'block', { g: 0.22, f: 150 }],
   [48.88, 'block', { g: 0.04 }],
