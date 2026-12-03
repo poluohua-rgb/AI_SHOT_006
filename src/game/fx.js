@@ -191,20 +191,29 @@ function drawFace(ctx, kind, r, time) {
     ctx.ellipse(0, r * 0.42, r * 0.22, r * 0.28, 0, 0, TAU);
     ctx.fill();
   } else if (kind === 'scream') {
-    // Hands on the cheeks, not a blue-forehead surprised face.
     for (const s of [-1, 1]) {
-      ctx.fillStyle = '#f4b89a';
-      ctx.strokeStyle = '#c4846a';
-      ctx.lineWidth = r * 0.06;
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(s * r * 0.62, r * 0.02, r * 0.38, r * 0.5, s * 0.15, 0, 0, TAU);
+      ctx.ellipse(s * r * 0.3, -r * 0.24, r * 0.18, r * 0.24, 0, 0, TAU);
       ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = '#2c241c';
+      ctx.beginPath();
+      ctx.ellipse(s * r * 0.3, -r * 0.22, r * 0.07, r * 0.09, 0, 0, TAU);
+      ctx.fill();
     }
     ctx.fillStyle = '#3a2418';
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.28, r * 0.22, r * 0.32, 0, 0, TAU);
+    ctx.ellipse(0, r * 0.22, r * 0.16, r * 0.22, 0, 0, TAU);
     ctx.fill();
+    ctx.fillStyle = '#ffe14a';
+    ctx.strokeStyle = '#e2a020';
+    ctx.lineWidth = r * 0.045;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(s * r * 0.46, r * 0.16, r * 0.26, r * 0.32, s * 0.35, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   void time;
 }
@@ -916,12 +925,22 @@ export function drawSlap(ctx, x, y, frame) {
       ctx.stroke();
     }
   }
+  if (k < 4) {
+    ctx.fillStyle = `rgba(248,248,250,${0.55})`;
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.05, 4, rx * 0.28, ry * 0.34, 0, 0, TAU);
+    ctx.fill();
+  }
   if (k >= 4) {
-    ctx.fillStyle = `rgba(230,236,242,${0.35 * fade})`;
-    for (let i = 0; i < 16; i++) {
-      const a = i * 0.7 + 0.4;
-      const d = 20 + (k - 4) * 14 + (i % 5) * 6;
-      circle(ctx, Math.cos(a) * d + 30, Math.sin(a) * d * 0.45, 2 + (i % 3));
+    const wake = Math.max(0, 0.62 - (k - 4) * 0.14);
+    ctx.fillStyle = `rgba(236,242,248,${wake})`;
+    ctx.beginPath();
+    ctx.ellipse(rx * 0.55, -8, rx * 0.42, ry * 0.3, 0.45, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = `rgba(248,248,250,${wake})`;
+    for (let i = 0; i < 14; i++) {
+      const d = 16 + i * 7;
+      circle(ctx, rx * 0.2 + d, -6 + (i % 4) * 8 - i, 2.2 + (i % 3));
       ctx.fill();
     }
   }
