@@ -73,18 +73,25 @@ export function createEndcard() {
   return {
     update(t) {
       const frame = t * FPS;
-      applyCamera(camera, frame);
-      env.update(t);
-      castle.update(frame, t);
-      builder.update(frame, t);
-      fx.update(frame, builder.hit);
+      // The reference holds 25 identical frames at f=1580-1604. Freeze the
+      // camera, the flag, the mason's sway, the sky and the lights there.
+      const held = frame >= 1580;
+      const tf = held ? 1580 : frame;
+      const tt = held ? 1580 / FPS : t;
+      applyCamera(camera, tf);
+      env.update(tt);
+      castle.update(tf, tt);
+      builder.update(tf, tt);
+      fx.update(tf, builder.hit);
     },
     render(renderer) {
       renderer.render(scene, camera);
     },
     drawOverlay(ctx, t) {
-      title.draw(ctx, t);
-      drawTopBeams(ctx, t * FPS);
+      const frame = t * FPS;
+      const tt = frame >= 1580 ? 1580 / FPS : t;
+      title.draw(ctx, tt);
+      drawTopBeams(ctx, frame);
     },
   };
 }
