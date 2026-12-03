@@ -194,9 +194,9 @@ export const CUES = [
   // These two were an F, and that F was the whole of M13's melody band.
   // The reference there peaks at G# and then D.
   v(35.4, 0.2, [[0, 440], [0.2, 440]], 'a', 1.7, { formants: [880, 1320, 1760], bus: 'mid' }),
-  v(35.6, 0.25, [[0, 294], [0.25, 294]], 'a', 1.7, { formants: [588, 882, 1176], bus: 'mid' }),
+  v(35.6, 0.25, [[0, 294], [0.25, 294]], 'a', 0.45, { formants: [588, 882, 1176], bus: 'mid' }),
   [36.0, 'horde', { dur: 0.32, g: 0.5 }],
-  v(35.97, 0.2, [[0, 247], [0.2, 247]], 'o', 0.75, { formants: [494, 587, 698] }),
+  v(35.97, 0.2, [[0, 247], [0.2, 247]], 'o', 0.22, { formants: [494, 587, 698] }),
   [36.04, 'impact', { g: 0.4, spray: 0 }],
   [36.48, 'whoosh', { dur: 0.26, g: 0.25 }],
   [36.62, 'growl', { dur: 0.75, f: 95, formant: [620, 450], g: 0.2, rattle: 22, breath: 0.1 }],
@@ -236,6 +236,9 @@ export const CUES = [
   // G# and A, then A# and C). A 370→440 sweep was one F# drone for the
   // whole section, which is why the city spectrum barely moved.
   [42.15, 'whoosh', { dur: 2.3, g: 0.28, f1: 700, f2: 1700 }],
+  // Two short rising sweeps over M18, where the reference lifts instead of holding one note.
+  [42.05, 'tone', { f: 660, f2: 1320, fdur: 0.40, dur: 0.42, gain: 0.055, a: 0.02, hold: 0.05, curve: 2.5, type: 'sine', bus: 'sfx' }],
+  [43.00, 'tone', { f: 700, f2: 1500, fdur: 0.40, dur: 0.42, gain: 0.055, a: 0.02, hold: 0.05, curve: 2.5, type: 'sine', bus: 'sfx' }],
   ...[[42.17, 533], [42.24, 350], [42.31, 617]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [42.45, 'twinkle', { g: 0.35 }],
   [42.865, 'poof', { g: 0.33 }],
