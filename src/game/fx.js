@@ -712,43 +712,42 @@ export function drawVignette(ctx, alpha, edges = {}) {
   ctx.restore();
 }
 
-/** A ring of thin cyan pillars and a purple ground line. (x, y) is the ground centre. */
+/** A ring of bright cyan pillars around the footprint. The centre stays open so the facade shows through. */
 export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  // (x, y) is the ground centre. The reference curtain is about 140 px and
-  // sits across the building, half above that point and half on the sand in front.
   const top = y - h * 0.5;
   const bot = y + h * 0.5;
-  const sg = ctx.createLinearGradient(x, top, x, bot);
-  sg.addColorStop(0, 'rgba(236,246,255,0.02)');
-  sg.addColorStop(0.28, 'rgba(220,214,255,0.16)');
-  sg.addColorStop(0.7, 'rgba(206,190,255,0.32)');
-  sg.addColorStop(1, 'rgba(196,176,255,0.08)');
-  ctx.fillStyle = sg;
-  ctx.beginPath();
-  ctx.moveTo(x - w * 0.46, y - h * 0.02);
-  ctx.lineTo(x + w * 0.06, top + h * 0.16);
-  ctx.lineTo(x + w * 0.5, y + h * 0.04);
-  ctx.lineTo(x - w * 0.02, bot - h * 0.06);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(176,156,255,0.8)';
+  // Ground diamond. No fill: the old sheet read as a wall in front of the building.
+  const corners = [
+    [x - w * 0.46, y],
+    [x - w * 0.08, top + h * 0.12],
+    [x + w * 0.42, y + h * 0.04],
+    [x + w * 0.04, bot - h * 0.08],
+  ];
+  ctx.strokeStyle = 'rgba(214,206,255,0.55)';
   ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(corners[0][0], corners[0][1]);
+  for (let i = 1; i < 4; i++) ctx.lineTo(corners[i][0], corners[i][1]);
+  ctx.closePath();
   ctx.stroke();
-  const left = x - w * 0.42;
-  const rw = w * 0.86;
   for (let i = 0; i < n; i++) {
-    const px = left + rw * ((i + 0.5) / n);
-    const y0 = top + h * (0.06 + (i % 4) * 0.03);
-    const y1 = bot - h * 0.1;
-    const ww = 7 + (i % 3) * 4;
+    const e = Math.floor((i / n) * 4);
+    const u = ((i / n) * 4) - e;
+    const a = corners[e];
+    const b = corners[(e + 1) % 4];
+    const px = a[0] + (b[0] - a[0]) * u;
+    const py = a[1] + (b[1] - a[1]) * u;
+    const y0 = py - h * (0.55 + (i % 3) * 0.06);
+    const y1 = py + h * 0.08;
+    const ww = 6 + (i % 3) * 3;
     const g = ctx.createLinearGradient(px, y0, px, y1);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.14, 'rgba(248,252,255,0.92)');
-    g.addColorStop(0.48, 'rgba(226,240,255,0.62)');
-    g.addColorStop(1, 'rgba(190,174,255,0.06)');
+    g.addColorStop(0.18, 'rgba(248,252,255,0.9)');
+    g.addColorStop(0.5, 'rgba(220,236,255,0.62)');
+    g.addColorStop(1, 'rgba(190,174,255,0.05)');
     ctx.fillStyle = g;
     ctx.fillRect(px - ww / 2, y0, ww, y1 - y0);
   }
