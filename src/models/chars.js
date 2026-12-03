@@ -1019,8 +1019,13 @@ export function makeSoldier(team = 'red') {
       head.add(box(0.17, 0.2, 0.01, '#9a0c22', { pos: [s * 0.13, 0.37, 0.42], cast: false }));
     }
   } else {
-    head.add(rbox(0.5, 0.2, 0.16, 0.05, main, { k: 1, pos: [0, 0.36, 0.34] }));
-    for (const y of [0.31, 0.36, 0.41]) head.add(box(0.36, 0.022, 0.02, col.line, { pos: [0, y, 0.425], cast: false }));
+    // twin framed eye windows (sheet 10), not a slotted grille
+    head.add(rbox(0.52, 0.24, 0.16, 0.05, main, { k: 1, pos: [0, 0.38, 0.34] }));
+    for (const s of [-1, 1]) {
+      for (const dy of [-0.09, 0.09]) head.add(box(0.18, 0.022, 0.02, col.line, { pos: [s * 0.12, 0.38 + dy, 0.425], cast: false }));
+      for (const dx of [-0.08, 0.08]) head.add(box(0.022, 0.2, 0.02, col.line, { pos: [s * 0.12 + dx, 0.38, 0.425], cast: false }));
+      head.add(box(0.14, 0.16, 0.01, '#195eb7', { pos: [s * 0.12, 0.38, 0.42], cast: false }));
+    }
   }
   if (team === 'red') {
     // ref sheet 11: only a warm peach chin shows under the sloped visor (215,153,123), no eyes
@@ -1044,9 +1049,11 @@ export function makeSoldier(team = 'red') {
   j.lance = lance;
   if (team === 'blue') {
     // short broad silver sword held low (ref f=1222): pale-blue guard, short grip, pointed tip
-    lance.add(box(0.17, 0.05, 0.56, '#e4eaf2', { pos: [0, 0, 0.42] }));
-    lance.add(mesh(cached('swordtip', () => new THREE.ConeGeometry(0.12, 0.2, 4).rotateX(HALF_PI).rotateZ(Math.PI / 4).scale(1, 0.3, 1)), '#e4eaf2', { pos: [0, 0, 0.8] }));
-    lance.add(box(0.36, 0.08, 0.08, '#8cc6f2', { pos: [0, 0, 0.12], cast: false }));
+    // bright two-bevel blade without ink, sky-cyan guard (sheet 10)
+    lance.add(box(0.15, 0.035, 0.56, '#eef4fa', { pos: [0, 0.008, 0.42], cast: false }));
+    lance.add(box(0.17, 0.03, 0.56, '#a5b0be', { pos: [0, -0.012, 0.42], cast: false }));
+    lance.add(mesh(cached('swordtip', () => new THREE.ConeGeometry(0.12, 0.2, 4).rotateX(HALF_PI).rotateZ(Math.PI / 4).scale(1, 0.3, 1)), '#eef4fa', { pos: [0, 0, 0.8], cast: false }));
+    lance.add(box(0.36, 0.08, 0.08, '#4cb2f2', { pos: [0, 0, 0.12], cast: false }));
     lance.add(cyl(0.045, 0.045, 0.18, '#3a5a9a', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.0], cast: false }));
   } else {
     // smooth bright silver cone lance behind a red vamplate, white glove on the grip (ref sheet 11: no rings)
