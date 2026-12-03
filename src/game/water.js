@@ -37,6 +37,8 @@ uniform sampler2D uProx;
 uniform vec4 uProxBox;
 uniform float uGrain;
 uniform float uNearK;
+uniform vec3 uGlareLeft;
+uniform vec3 uShoal;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -68,6 +70,12 @@ float caustic(vec2 p, float t) {
   }
   float e = sqrt(d2) - sqrt(d1);
   return smoothstep(0.34, 0.0, e) * smoothstep(0.25, 0.75, noise(p * 0.9 + t * 0.15));
+}
+float shoalBand(vec2 p) {
+  vec2 a = vec2(-13.2, -9.35), b = vec2(-9.93, -10.91), c = vec2(-8.54, -13.09);
+  float d = min(length(p - a - (b - a) * clamp(dot(p - a, b - a) / dot(b - a, b - a), 0.0, 1.0)),
+                length(p - b - (c - b) * clamp(dot(p - b, c - b) / dot(c - b, c - b), 0.0, 1.0)));
+  return exp(-2.0 * d * d / (0.65 * 0.65));
 }
 void main() {
   vec2 p = vPos;
@@ -117,12 +125,18 @@ void main() {
   if (uGlare > 0.0) {
     vec2 ndc = vClip.xy / vClip.z - vec2(-0.75, 0.9);
     float gm = uGlare * exp(-(ndc.x * ndc.x / 1.1 + ndc.y * ndc.y / 0.45));
-    col = mix(col, uGlareCol, gm * 0.9);
+    // below the ref's bright upper-left band the sunlit water left of the cactus is a deeper sky-cyan; the right keeps the pale sheen
+    vec2 sc = vClip.xy / vClip.z;
+    vec3 gc = mix(uGlareLeft, uGlareCol, max(smoothstep(-0.55, 0.05, sc.x), smoothstep(0.2, 0.45, sc.y)));
+    col = mix(col, gc, gm * 0.9);
     // the sheen is broken by darker wave troughs: short slanted dashes, long across the frame, thin in depth
     vec2 tp = vec2(p.x * 1.0 + p.y * 0.3, p.y * 2.4 - p.x * 0.55 + 0.8 * sin(p.x * 0.6 + uTime * 0.2) + uTime * 0.15);
     float trough = smoothstep(0.54, 0.72, fbm(tp));
     col = mix(col, uTrough, gm * trough * 0.5);
     col = mix(col, vec3(1.0), gm * (c * 0.1 + glint * 0.15));
+    // ref f=15-60, placed from its f=25 frame and locked to the world: a sandy-lavender shoal rising from the lower left under the cactus
+    vec2 wp = p + 0.35 * vec2(noise(p * 1.1 + 3.0) - 0.5, noise(p * 1.1 - 5.0) - 0.5);
+    col = mix(col, uShoal, uGlare * 0.7 * shoalBand(wp) * (0.7 + 0.6 * noise(p * 1.4 + 9.0)));
   }
   // slightly see-through so submerged bodies, tails and post feet read tinted under the surface
   gl_FragColor = vec4(col, 0.88);
@@ -225,6 +239,8 @@ export function createWater() {
       uProxBox: { value: new THREE.Vector4(PROX.x0, PROX.z0, PROX.size, PROX.size) },
       uGrain: { value: 1.35 },
       uNearK: { value: 1.0 },
+      uGlareLeft: { value: new THREE.Color(0x8ccbef) },
+      uShoal: { value: new THREE.Color(0x80b2d8) },
     },
   });
   const group = new THREE.Group();
