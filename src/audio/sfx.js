@@ -357,7 +357,13 @@ export const FX = {
    * was thin down low. The level swells and falls, so it is a bed with a
    * shape rather than a noise floor.
    */
-  bed(k, t, { g = 1, dur = 4, low = 0.6, f = 1400 } = {}) {
+  bed(k, t, { g = 1, dur = 4, low = 0.6, f = 1400, flat = false } = {}) {
+    if (flat) {
+      // Hold the level. A swell leaves the first and last moments as a gate.
+      k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', a: 0.04, hold: dur * 0.9, curve: 1.4 });
+      if (low > 0) k.noise(t, { dur, gain: g * low, type: 'lowpass', f: 320, q: 0.6, kind: 'brown', a: 0.04, hold: dur * 0.9, curve: 1.4 });
+      return;
+    }
     k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', swell: 0.42 });
     if (low > 0) k.noise(t, { dur, gain: g * low, type: 'lowpass', f: 320, q: 0.6, kind: 'brown', swell: 0.5 });
   },

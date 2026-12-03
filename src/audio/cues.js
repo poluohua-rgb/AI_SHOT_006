@@ -18,8 +18,8 @@ export const CUES = [
   [6.2, 'bed', { dur: 2.9, g: 0.22, low: 0.7, f: 1400 }],
   // Ends where the music stops (15.03 s), so the shouts are not sitting on a bed.
   [9.0, 'bed', { dur: 6.03, g: 0.20, low: 0.35, f: 1500 }],
-  // A quiet room under the shouts, so the space between the cries is not digital silence.
-  [15.75, 'bed', { dur: 1.85, g: 0.035, low: 0.5, f: 1400 }],
+  // A quiet water bed under the shouts, held flat so 16.0 s and 17.5 s are not gates.
+  [15.70, 'bed', { dur: 2.05, g: 0.11, low: 0.45, f: 1100, flat: true }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
   // Stops for the break at 31.50 s. The chops and the bass are already
   // out; this bed was the side energy that kept the gap from going quiet.

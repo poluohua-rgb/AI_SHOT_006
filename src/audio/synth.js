@@ -407,6 +407,29 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   voiceBus.connect(voiceDL).connect(voiceGL).connect(wide, 0, 0);
   voiceBus.connect(voiceDR).connect(voiceGR).connect(wide, 0, 1);
   buses.voice = voiceIn;
+  // Shouts skip the Haas pair too, with a slightly wider halo than the
+  // spoken line. The full Haas held that window at side/mid 0.29.
+  const shoutIn = ctx.createGain();
+  shoutIn.gain.value = 1 / CLIP_RANGE;
+  const shoutClip = ctx.createWaveShaper();
+  shoutClip.curve = clipCurve(0.34, 0.63);
+  shoutClip.oversample = '4x';
+  const shoutBus = ctx.createGain();
+  shoutBus.gain.value = 0.62;
+  shoutIn.connect(shoutClip).connect(shoutBus);
+  shoutBus.connect(wide, 0, 0);
+  shoutBus.connect(wide, 0, 1);
+  const shoutDL = ctx.createDelay(0.05);
+  shoutDL.delayTime.value = 0.009;
+  const shoutDR = ctx.createDelay(0.05);
+  shoutDR.delayTime.value = 0.014;
+  const shoutGL = ctx.createGain();
+  shoutGL.gain.value = 0.32;
+  const shoutGR = ctx.createGain();
+  shoutGR.gain.value = 0.32;
+  shoutBus.connect(shoutDL).connect(shoutGL).connect(wide, 0, 0);
+  shoutBus.connect(shoutDR).connect(shoutGR).connect(wide, 0, 1);
+  buses.shout = shoutIn;
   center.connect(wide, 0, 0);
   center.connect(wide, 0, 1);
   buses.center = center;
