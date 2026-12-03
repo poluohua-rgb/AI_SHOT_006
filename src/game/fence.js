@@ -60,7 +60,7 @@ export function createFence() {
       const sy = grow >= 1 ? 1 : easeOutBack(grow);
       let tint = white;
       if (p.hl && f >= p.hl[0] && f < p.hl[1]) {
-        const pulse = 0.72 + 0.28 * Math.sin((f - p.hl[0]) * 1.4);
+        const pulse = 0.35 + 0.15 * Math.sin((f - p.hl[0]) * 1.4);
         tint = col.copy(white).lerp(hot, pulse);
       }
       if (f >= p.broken) put(2, p.x, p.z, 1, 1, white, i * 2.4);

@@ -994,7 +994,8 @@ export function createStory({ scene, camera, fence }) {
       for (const p of hl) {
         const a = project(p.x, (f >= p.broken ? BROKEN_TOP : POST_TOP) + 0.15, p.z);
         const w = Math.abs(project(p.x + 0.35, 0, p.z).x - a.x);
-        FX.drawGlow(ctx, a.x, a.y, Math.max(18, w * 3.2), 0.55, '255,64,64');
+                // A rim on the post. The old radius washed the tower deck red at f=400.
+        FX.drawGlow(ctx, a.x, a.y, Math.max(8, w * 1.15), 0.28, '255,64,64');
       }
       if (f >= 402 && f < 412) {
         const u = (f - 402) / 10;
@@ -1091,22 +1092,28 @@ export function createStory({ scene, camera, fence }) {
       FX.drawHealthBar(ctx, p.x, p.y, hp, lag);
     }
     for (const hit of crocHits) {
-      if (f >= hit && f < hit + 3) {
+      // The f=394 shot is still on the snout at f=400. The others are the short flash.
+      const dur = hit === 394 ? 7 : 3;
+      if (f >= hit && f < hit + dur) {
         const s = crocState(f);
         const deck = tower.userData.swivel;
         const a = project(POS.tower[0] + deck.x * TS, deck.y * TS + 0.4, POS.tower[1] + deck.z * TS);
         const b = project(s.x + 0.3, 1.2, s.z + 3.6);
-        const u = (f - hit) / 3;
+        const u = (f - hit) / dur;
+        // The f=400 frame is the whole beam, from the crossbow to the snout, not the traveling tip.
+        const full = hit === 394;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.strokeStyle = 'rgba(190, 245, 255, 0.98)';
         ctx.lineWidth = 9;
         ctx.beginPath();
-        ctx.moveTo(lerp(a.x, b.x, clamp(u * 1.3 - 0.3)), lerp(a.y, b.y, clamp(u * 1.3 - 0.3)));
-        ctx.lineTo(lerp(a.x, b.x, clamp(u * 1.3 + 0.45)), lerp(a.y, b.y, clamp(u * 1.3 + 0.45)));
+        ctx.moveTo(lerp(a.x, b.x, full ? 0 : clamp(u * 1.3 - 0.3)), lerp(a.y, b.y, full ? 0 : clamp(u * 1.3 - 0.3)));
+        ctx.lineTo(lerp(a.x, b.x, full ? 1 : clamp(u * 1.3 + 0.45)), lerp(a.y, b.y, full ? 1 : clamp(u * 1.3 + 0.45)));
         ctx.stroke();
         ctx.restore();
-        if (u > 0.35) {
+        if (full) {
+          FX.drawImpact(ctx, b.x, b.y, 26, 0.65, f, 'ice');
+        } else if (u > 0.35) {
           FX.drawImpact(ctx, b.x, b.y, 64, 0.95, f);
           ctx.save();
           ctx.strokeStyle = 'rgba(88, 64, 210, 0.75)';
