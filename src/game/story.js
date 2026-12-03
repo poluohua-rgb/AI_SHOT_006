@@ -534,8 +534,8 @@ export function createStory({ scene, camera, fence }) {
     else if (water) king.userData.pose('swim', t, { haul: f >= 160 && f < 190 });
     else if (f >= 556 && f < 574) king.userData.pose('work', (f - 556) / 30, { period: 0.3 });
     else if (f >= 1058 && f < 1088) king.userData.pose('scream', t);
-    else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1) });
-    else king.userData.pose('idle', t);
+    else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1), capeBack: f >= 680 && f < 740 });
+    else king.userData.pose('idle', t, { capeBack: f >= 680 && f < 740 });
     carry.userData.setCount(lin1(f, CARRY_KEYS));
     ovKing = p;
   }

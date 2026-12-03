@@ -866,6 +866,11 @@ function poseKing(j, anim, t, opts) {
       capeWave = 0.09;
     }
   }
+  if (opts.capeBack && (anim === 'idle' || anim === 'ride')) {
+    capeA = 1.35;
+    capeCurl = -0.2;
+    capeWave = 0.18;
+  }
   cape.userData.set(capeA, capeCurl, capeWave, t, capeBillow);
 }
 
