@@ -603,7 +603,7 @@ function brazier(color = 0x6f7f9c) {
   return g;
 }
 
-function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65, roofH = 1.3, shield = 1.25, porchH = 1.3, sideRoof = 0.72, leanH = 1.5 } = {}) {
+function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65, roofH = 1.3, shield = 1.25, porchH = 1.3, sideRoof = 0.72, leanH = 1.5, extras = false } = {}) {
   const b = new Batch();
   const T = teamMat;
   // hw = half width (X, along the ridge), hd = half depth (Z)
@@ -621,8 +621,9 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
     gab.translate(sx * (hw - 0.07), eaveY, 0);
     b.add(gab, WALL);
     for (const sz of [-1, 1]) {
-      const post = new THREE.BoxGeometry(0.18, eaveY - floorY + 0.4, 0.18).toNonIndexed();
-      post.translate(sx * hw, (floorY + eaveY) / 2 - 0.1, sz * hd);
+      const postLo = extras ? 0 : floorY - 0.3;
+      const post = new THREE.BoxGeometry(0.18, eaveY + 0.1 - postLo, 0.18).toNonIndexed();
+      post.translate(sx * hw, (postLo + eaveY + 0.1) / 2, sz * hd);
       b.add(tint(post, 0.86), T);
     }
   }
@@ -639,7 +640,7 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
   // stilts and nailed-on cross boards
   const sx0 = hw + 0.03;
   const sz0 = hd + 0.03;
-  for (const [x, z] of [[-sx0, -sz0], [sx0, -sz0], [-sx0, sz0], [sx0, sz0]]) b.box(0.18, floorY, 0.18, STILT, { pos: [x, floorY / 2, z] });
+  if (!extras) for (const [x, z] of [[-sx0, -sz0], [sx0, -sz0], [-sx0, sz0], [sx0, sz0]]) b.box(0.18, floorY, 0.18, STILT, { pos: [x, floorY / 2, z] });
   b.beam([-sx0 - 0.25, 0.7, sz0 + 0.1], [0.2, 1.0, sz0 + 0.1], 0.07, 0.2, BOARD);
   b.beam([sx0, 0.3, -sz0], [sx0, floorY - 0.2, sz0], 0.07, 0.14, STILT);
   b.beam([-sx0, 0.3, -sz0], [sx0, floorY - 0.2, -sz0], 0.07, 0.14, STILT);
@@ -656,11 +657,17 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
   b.rbox(1.6, 0.13, 0.32, RIDGE, { pos: [px - 0.02, porchTop.y + 0.07, porchTop.z], r: 0.04 });
 
   // +Z side: stair landing under a lean-to roof
-  const lx = 0.4;
+  const lx = extras ? 0.15 : 0.4;
   const landY = floorY - 0.3;
   b.box(1.3, 0.1, 1.05, STILT, { pos: [lx, landY, hd + 0.55] });
-  for (const x of [lx - 0.58, lx + 0.58]) b.box(0.14, landY + leanH - 0.65, 0.14, STILT, { pos: [x, (landY + leanH - 0.65) / 2, hd + 1.0] });
-  b.add(placeSlope(plankSlopeGeo({ width: 1.45, length: 1.3, planks: 4, seed: 41 }), V(lx, landY + leanH, hd + 0.02), V(0, -0.58, 1.12), V(1, 0, 0)), T);
+  if (extras) {
+    // a front door at floor level under a short canopy instead of the tall lean-to
+    b.box(0.55, 0.9, 0.04, 0x3a2b30, { pos: [lx - 0.1, floorY + 0.45, hd + 0.02] });
+    b.add(placeSlope(plankSlopeGeo({ width: 1.35, length: 0.95, planks: 4, seed: 41 }), V(lx - 0.1, floorY + 1.05, hd + 0.02), V(0, -0.42, 0.85), V(1, 0, 0)), T);
+  } else {
+    for (const x of [lx - 0.58, lx + 0.58]) b.box(0.14, landY + leanH - 0.65, 0.14, STILT, { pos: [x, (landY + leanH - 0.65) / 2, hd + 1.0] });
+    b.add(placeSlope(plankSlopeGeo({ width: 1.45, length: 1.3, planks: 4, seed: 41 }), V(lx, landY + leanH, hd + 0.02), V(0, -0.58, 1.12), V(1, 0, 0)), T);
+  }
 
   // +X side: small roof high on the gable
   b.add(placeSlope(plankSlopeGeo({ width: 1.3, length: 0.85, planks: 3, seed: 51 }), V(hw + 0.02, floorY + wallH * sideRoof, -0.1), V(0.72, -0.5, 0), V(0, 0, 1)), T);
@@ -682,6 +689,31 @@ function stiltHouse(teamMat, { hw = 1.05, hd = 1.05, floorY = 1.55, wallH = 2.65
   addCrate(b, cx + 0.95, 0, 1.3, 0.72, 0.5, 1);
   b.cyl(0.07, 0.07, 1.5, 0xe2b08a, { pos: [cx + 0.5, 0.75, 1.55], seg: 6 });
   b.cyl(0.1, 0.1, 0.1, BOARD, { pos: [cx + 0.5, 1.52, 1.55], seg: 6 });
+
+  if (extras) {
+    // -X back corner: a small annex hung below the shield, under its own gabled roof
+    const ax = -hw - 0.42;
+    const az = -hd + 0.5;
+    const aTop = floorY + wallH * 0.5;
+    b.box(0.8, aTop - floorY - 0.35, 0.85, WALL, { pos: [ax + 0.02, (floorY + aTop - 0.35) / 2, az] });
+    const wingTop = V(ax - 0.08, aTop, az);
+    for (const s of [-1, 1]) {
+      b.add(placeSlope(plankSlopeGeo({ width: 1.15, length: 0.75, planks: 3, seed: 61 + s }), wingTop, V(0, -0.45, s * 0.6), V(1, 0, 0)), T);
+    }
+    b.rbox(1.25, 0.12, 0.28, RIDGE, { pos: [ax - 0.1, aTop + 0.06, az], r: 0.04 });
+
+    // under the floor: plank walls between the stilts
+    const PLANK = 0x84504a;
+    const encH = floorY - 0.25;
+    b.box(hw + 0.2, encH, 0.08, PLANK, { pos: [-(hw + 0.2) / 2 - 0.05, encH / 2, sz0 - 0.02] });
+    b.box(0.08, encH, hd * 2, PLANK, { pos: [-sx0 + 0.02, encH / 2, 0] });
+
+    // red-brown crates on the landing and piled at the front-right corner
+    addCrate(b, hw - 0.15, landY + 0.05, hd + 0.45, 0.6, 0.2, 2);
+    addCrate(b, hw + 0.55, 0, hd + 0.9, 0.72, 0.25, 2);
+    addCrate(b, hw + 1.2, 0, hd + 0.35, 0.66, -0.2, 2);
+    addCrate(b, hw + 0.75, 0.72, hd + 0.75, 0.56, 0.5, 2);
+  }
 
   // flagpole with a team pennant
   const fx = -0.55;
@@ -745,14 +777,14 @@ export function makeEnemyHall(team = 'red') {
   body.rotation.y = HALL_YAW;
   g.add(body);
   const teamMat = teamMaterial(team);
-  stiltHouse(teamMat, { shield: 0.9 }).build(body);
+  stiltHouse(teamMat, { shield: 0.9, floorY: 1.1, extras: true }).build(body);
   const br = brazier();
   br.position.set(-3.2, 0, 0.3);
   g.add(br);
   teamApi(g, teamMat, team);
   g.userData.yaw = HALL_YAW;
   /** Foot of the plank ramp (hall-local, on the ground). */
-  g.userData.doorPos = turnY(V(0.85, 0, 1.05 + 2.9), HALL_YAW);
+  g.userData.doorPos = turnY(V(0.6, 0, 1.05 + 2.9), HALL_YAW);
   return g;
 }
 

@@ -1066,8 +1066,8 @@ export function makeCrate(variant = 0) {
 
 /** Adds a framed crate of the given size to a Batch (bottom centre at x, y, z). */
 export function addCrate(b, x, y, z, size = 0.7, yaw = 0, variant = 0) {
-  const body = variant ? 0xc98a66 : 0x7d6c74;
-  const frame = variant ? 0xe0a47c : 0x9a8990;
+  const body = [0x7d6c74, 0xc98a66, 0xb8645e][variant];
+  const frame = [0x9a8990, 0xe0a47c, 0xcc7c6e][variant];
   const s = size;
   const t = s * 0.14;
   const parts = new Batch();
