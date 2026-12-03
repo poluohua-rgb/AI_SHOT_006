@@ -1240,7 +1240,8 @@ export function createStory({ scene, camera, fence }) {
       FX.drawGlow(ctx, fire.x, fire.y, 34, 0.55 + 0.15 * Math.sin(f * 0.6), '255,120,40');
     }
     if (f >= 1376 && f < 1384) {
-      const door = project(POS.townHall[0], 1.1, POS.townHall[1] + 1.6);
+            // Stage-1 floor is at 1.95, and the hall is drawn at 0.9. The old y=1.1 sat in the stilts.
+      const door = project(POS.townHall[0], 1.8, POS.townHall[1] + 1.6);
       FX.drawGlow(ctx, door.x, door.y, 28, clamp((1384 - f) / 6), '255,196,90');
     }
     if (f >= 1122 && f < 1136) {
