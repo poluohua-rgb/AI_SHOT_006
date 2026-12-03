@@ -595,7 +595,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   b.build(inner);
   const scale = tiles ? 0.96 : 1;
   body.scale.setScalar(scale);
-  addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
+  addOutlines(g, { color: BUILDING_LINE, scale: 0.8, tint: { l: 0.42, s: 1.1, smax: 0.7, mix: 1, max: 0.24 } });
   teamApi(g, teamMat, team, colors);
   g.userData.style = style;
   g.userData.yaw = yaw;
