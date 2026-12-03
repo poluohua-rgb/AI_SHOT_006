@@ -651,6 +651,7 @@ export function buildCastle() {
   // the ref crown carries a solid dark-brown silhouette line, heavier than the 1 px edge seams
   inset.userData.noOutline = true;
   addOutlines(crown, { color: 0x4a2606, scale: 1.2 });
+  const CROWN_K = 0.93;
   crown.position.set(0, 5.2, 2.44);
   const crownKeys = [[1537, 4.96], [1538, 2.02], [1539, 0.42], [1540, -0.04], [1541, 0]];
   piece(crown, crownKeys);
@@ -730,7 +731,7 @@ export function buildCastle() {
     shadeMat.opacity = 0.7 * clamp((frame - 1512) / 18);
     // crown squashes slightly on impact
     const sq = frame > 1538.5 && frame < 1540.5 ? 1 - 0.08 * (1 - Math.abs(frame - 1539.4)) : 1;
-    crown.scale.set(1 + (1 - sq) * 0.6, sq, 1);
+    crown.scale.set(CROWN_K * (1 + (1 - sq) * 0.6), CROWN_K * sq, CROWN_K);
     // flag cloth: travelling wave, pinned at the pole
     for (let i = 0; i < cp3.count; i++) {
       const bx = clothBase[i * 3];
