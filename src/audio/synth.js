@@ -505,7 +505,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   musicAir.frequency.value = 8000;
   musicAir.Q.value = 1.1;
   glide(musicBass.gain, [[0, 0], [17.5, 0], [17.7, 5], [41.85, 5], [42.05, 0]]);
-  glide(musicBody.gain, [[0, 0], [17.5, 0], [17.7, -6], [41.85, -6], [42.05, 0]]);
+  glide(musicBody.gain, [[0, 0], [17.5, 0], [17.7, -8.5], [41.85, -8.5], [42.05, 0]]);
   glide(musicHi.gain, [[0, 0], [17.5, 0], [17.7, 7], [41.85, 7], [42.05, 0]]);
   glide(musicAir.gain, [[0, 0], [17.5, 0], [17.7, 9], [41.85, 9], [42.05, 0]]);
   musicBus.connect(musicBass).connect(musicBody).connect(musicHi).connect(musicAir).connect(master);
@@ -667,7 +667,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   leadAir.type = 'peaking';
   leadAir.frequency.value = 8000;
   leadAir.Q.value = 1.1;
-  glide(leadBody.gain, [[0, 0], [17.5, 0], [17.7, -3], [41.85, -3], [42.05, 0]]);
+  glide(leadBody.gain, [[0, 0], [17.5, 0], [17.7, -5.5], [41.85, -5.5], [42.05, 0]]);
   glide(leadHi.gain, [[0, 0], [17.5, 0], [17.7, 7], [41.85, 7], [42.05, 0]]);
   glide(leadAir.gain, [[0, 0], [17.5, 0], [17.7, 9], [41.85, 9], [42.05, 0]]);
   midIn.connect(leadBody).connect(leadHi).connect(leadAir).connect(midClip).connect(midBus);
@@ -1148,10 +1148,14 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     // Sit the wobble on the second and third harmonics. Above them, the
     // fundamental holds the centroid still no matter how the cutoff moves.
     const leadCap = o.bus === 'harm' ? 2200 : 3400;
-    const center = Math.max(500, Math.min(
+    let center = Math.max(500, Math.min(
       o.lead ? leadCap : o.chop ? 3600 : 2200,
       f0 * (o.lead ? (o.bus === 'harm' ? 2.2 : 3.1) : o.chop ? 3.6 : 2.6),
     ));
+    // Neighbouring lead notes should not share one brightness. The body
+    // under 2 kHz stays put; this only moves which harmonic the note opens.
+    const flicker = [0.6, 1.25, 0.9][Math.abs(Math.round(t / 0.179)) % 3];
+    if (o.lead && o.bus !== 'harm') center *= flicker;
     // The tremolo is on the harm bus, which skips the clipper, so it must
     // not get the bright attack on top of an already hot line. A chop's
     // third harmonic has to be in the body, not only in a 28 ms spike.
@@ -1185,7 +1189,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     // 50 ms, and that top held for about 35 ms. The old shape peaked in
     // 4 ms and was gone.
     const shape = o.chop
-      ? [[0, 0], [0.005, o.gain * 0.16], [0.011, o.gain * 0.42], [0.024, o.gain * 0.64], [0.046, o.gain], [0.082, o.gain], [0.125, o.gain * 0.16], [0.160, 0]]
+      ? [[0, 0], [0.005, o.gain * 0.16], [0.011, o.gain * 0.42], [0.024, o.gain * 0.64], [0.046, o.gain], [0.067, o.gain], [0.110, o.gain * 0.16], [0.145, 0]]
       : [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.55), o.gain * 0.6], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]];
     ramp(g.gain, t, shape);
     src.connect(f).connect(g);
@@ -1248,7 +1252,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           pgain.gain.value = 0;
           // M9 and M14 already sit a few dB over the reference up here.
           const hot = t >= 29.1 && t < 30.54 ? 0.67 : t >= 36.27 && t < 37.71 ? 0.4 : 1;
-          const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i] * hot;
+          const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i] * hot * flicker;
           const env = [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7]];
           if (ring) env.push([o.dur, lvl * 0.4], [o.dur + tail, 0]);
           else env.push([o.dur, 0]);
@@ -1277,7 +1281,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           p.frequency.value = f0 * h;
           const pgain = ctx.createGain();
           pgain.gain.value = 0;
-          const lvl = o.gain * amt;
+          const lvl = o.gain * amt * flicker;
           ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
           p.connect(pgain).connect(g);
           const wideP = ctx.createGain();
@@ -1292,7 +1296,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           p.frequency.value = f0 * h;
           const pgain = ctx.createGain();
           pgain.gain.value = 0;
-          const lvl = o.gain * amt;
+          const lvl = o.gain * amt * flicker;
           ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
           p.connect(pgain).connect(g);
           const wideP = ctx.createGain();
