@@ -569,7 +569,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const a = Math.min(0.03, o.dur * 0.25);
     ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur * 0.82), o.gain * 0.88], [o.dur, o.gain * 0.3], [o.dur + 0.03, 0]]);
     mix.connect(g);
-    output(g, { bus: 'music', pan: o.pan || 0 });
+    output(g, { bus: o.bus || 'music', pan: o.pan || 0 });
   }
 
   /**
@@ -580,7 +580,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
     const mix = ctx.createGain();
-    for (const [mult, lvl] of [[1, 1], [2, 0.36]]) {
+    const partials = o.bright
+      ? [[1, 1], [2, 0.55], [3, 0.34], [4, 0.22], [5, 0.14], [6, 0.08]]
+      : [[1, 1], [2, 0.36]];
+    for (const [mult, lvl] of partials) {
       const src = osc('sine', t, o.dur);
       src.frequency.value = f0 * mult;
       const gg = ctx.createGain();
@@ -589,20 +592,21 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
     // Breath instead of a saw. The saw's 3rd harmonic is a different pitch
     // class (a C becomes a G, a B becomes an F#) and it is a pure tone.
+    // The city fanfare asks for the overtones, so those are the sines above.
     const breath = noiseSource(t, o.dur, 'white');
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = Math.min(1800, f0 * 3);
+    bp.frequency.value = Math.min(o.bright ? 4200 : 1800, f0 * (o.bright ? 5 : 3));
     bp.Q.value = 0.5;
     const bg = ctx.createGain();
-    bg.gain.value = 0.16;
+    bg.gain.value = o.bright ? 0.28 : 0.16;
     breath.connect(bp).connect(bg).connect(mix);
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.08, o.dur * 0.4);
     const rel = Math.min(o.rel ?? 0.26, o.dur * 0.45);
     ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.02, o.dur - rel), o.gain * 0.82], [o.dur, 0]]);
     mix.connect(g);
-    output(g, { bus: 'music', pan: o.pan || 0 });
+    output(g, { bus: o.bus || 'music', pan: o.pan || 0 });
   }
 
   /** Accordion reed: the odd-strong wave above, a short attack, no held pad. { f, dur, gain, pan, lp, a } */

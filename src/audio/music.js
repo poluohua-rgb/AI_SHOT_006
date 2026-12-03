@@ -35,7 +35,7 @@ function palette(t) {
   // Stretching them would turn the off-beat chops back into a pad.
   if (t < 46.1) return { kind: 'horn', chord: 0.16, bass: 0.18, mel: 0.11, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
   // City fanfare: brass and timpani, and it is over at 47.45 s.
-  if (t < 47.45) return { kind: 'brass', chord: 0.14, bass: 0.22, mel: 0, lp: 1800, a: 0.04, rel: 0.12, stretch: 1 };
+  if (t < 47.45) return { kind: 'brass', chord: 0.16, bass: 0.12, mel: 0, lp: 4500, a: 0.05, rel: 0.16, stretch: 1 };
   // Dark percussion under the castle, and nothing at all once the line starts.
   if (t < 51.2) return { kind: 'drum', chord: 0, bass: 0.18, mel: 0, lp: 400, a: 0.01, rel: 0.08, stretch: 1 };
   return { kind: 'none', chord: 0, bass: 0, mel: 0, lp: 400, a: 0.01, rel: 0.05, stretch: 1 };
@@ -75,7 +75,11 @@ export function scheduleMusic(k) {
     const pan = ((note.charCodeAt(0) + (note.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28;
     play(t, dur * p.stretch, (tt, dd) => {
       if (p.kind === 'brass') {
-        k.horn(tt, { f: note, dur: dd, gain: p.chord * level, a: 0.03, rel: 0.1, pan });
+        const low = hz(note) < 200;
+        k.horn(tt, {
+          f: note, dur: dd, gain: p.chord * level * (low ? 0.45 : 1),
+          a: 0.05, rel: 0.16, pan: low ? 0 : pan * 1.4, bright: !low,
+        });
       } else if (t < 46.1) {
         // Reed body plus a short pizzicato. The pad is what made the chords
         // into a bar-long slab; these two stop when the written note stops.
@@ -90,7 +94,8 @@ export function scheduleMusic(k) {
     if (p.bass === 0) continue;
     const level = vel * barGain(t);
     play(t, dur * Math.min(p.stretch, 1.15), (tt, dd) => {
-      k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level, pan: -0.18 });
+      // City timpani stays centred. Its reverb tail is what 47.7 s still has.
+      k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level, pan: p.kind === 'brass' ? 0 : -0.18 });
     });
   }
 

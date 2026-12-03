@@ -220,15 +220,14 @@ export const CUES = [
   // which the build whoosh was not covering.
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400 }],
   [46.25, 'impact', { g: 0.4, spray: 0 }],
-  // City fanfare bells: G5, C6, G5, done before the cut at 47.45 s.
-  // The old night chime held a glassy chord straight through that cut.
-  [46.43, 'tone', { f: 'G5', dur: 0.5, gain: 0.06, a: 0.004, curve: 3, bus: 'wet', pan: 0.4 }],
-  [46.43, 'tone', { f: 1568, dur: 0.35, gain: 0.03, a: 0.004, curve: 3, bus: 'wet', pan: -0.35 }],
-  [46.63, 'tone', { f: 'C6', dur: 0.45, gain: 0.055, a: 0.004, curve: 3, bus: 'wet', pan: -0.25 }],
-  [46.63, 'tone', { f: 2093, dur: 0.3, gain: 0.028, a: 0.004, curve: 3, bus: 'wet', pan: 0.3 }],
-  [47.00, 'tone', { f: 'G5', dur: 0.23, gain: 0.05, a: 0.004, curve: 3, bus: 'wet', pan: 0.2 }],
-  // Crowd under the fanfare. It ends at 47.43, with the brass.
-  [46.15, 'swell', { dur: 1.55, g: 0.32 }],
+  // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
+  [46.40, 'fanfareBell', { f: 784, g: 1.8 }],
+  [46.75, 'fanfareBell', { f: 1046, g: 1.6 }],
+  [47.05, 'fanfareBell', { f: 659, g: 1.5 }],
+  // Crowd. The low swell still ends with the brass; the cheer fades through 47.9
+  // so 47.7 s is a tail and not a hole.
+  [46.15, 'swell', { dur: 1.35, g: 0.22 }],
+  [46.20, 'cheer', { dur: 2.2, g: 1.3 }],
   [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],
