@@ -285,10 +285,10 @@ function teamApi(g, teamMat, team, colors = TEAM_COLORS) {
 
 function crossbowParts() {
   const b = new Batch();
-  // inner frame: aims along -Z
-  b.rbox(0.3, 0.2, 1.75, 0x2a74dc, { pos: [0, 0, -0.08], r: 0.04 });
-  b.rbox(0.38, 0.28, 0.5, 0xd9965a, { pos: [0, -0.02, 0.62], r: 0.05 });
-  b.box(0.2, 0.05, 1.3, 0xf3c08a, { pos: [0, 0.11, -0.2] });
+  // inner frame: aims along -Z; golden-wood tiller, blue only at the prod wrap (sheet 09)
+  b.rbox(0.3, 0.2, 1.75, 0xca8e66, { pos: [0, 0, -0.08], r: 0.06 });
+  b.rbox(0.36, 0.28, 0.5, 0xb47f59, { pos: [0, -0.02, 0.62], r: 0.11 });
+  b.box(0.2, 0.05, 1.3, 0xe7aa77, { pos: [0, 0.11, -0.2] });
   // the ref bow is a thick wooden arc, flat across the middle, its tips hooked back toward the string (f=420-480)
   const pts = [];
   for (let i = 0; i <= 16; i++) {
@@ -301,7 +301,7 @@ function crossbowParts() {
   b.add(bow, 0xe2a468);
   const wrapPts = pts.filter((p) => Math.abs(p.x) < 0.5);
   const wrap = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wrapPts), 8, 0.14, 6, false);
-  b.add(wrap, 0x2a74dc);
+  b.add(wrap, 0x1a76e4);
   const tip = pts[pts.length - 1];
   for (const s of [-1, 1]) {
     b.rbox(0.22, 0.2, 0.22, 0xe2a468, { pos: [tip.x * s, 0.02, tip.z + 0.02], r: 0.08 });
@@ -396,7 +396,7 @@ export function makeTower() {
 
   // swivel post
   const swivel = V(-0.1, deckY, -0.22);
-  b.rbox(0.36, 0.34, 0.36, 0x8e8390, { pos: [swivel.x, deckY + 0.17, swivel.z], r: 0.05 });
+  b.rbox(0.36, 0.34, 0.36, 0x949aa6, { pos: [swivel.x, deckY + 0.17, swivel.z], r: 0.05 });
   b.build(body);
 
   const crossbow = new THREE.Group();
