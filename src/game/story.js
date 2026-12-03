@@ -249,9 +249,8 @@ function blueKeys(i) {
   const tight = (x, z) => slot(x, z, 0.85);
   const tent = wave === 0 ? [32.4, -16.4] : [26.2, -26.0];
   const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
-  const arrived = 1265 + delay;
-    // Sampled on the frame itself, so the tent hold is the frame the picture shows.
-  const atTent = Math.max(arrived + 6, 1276 + wave * 3);
+  // The march now ends at f=1292. The tent hold has to come after that, or the path runs backwards.
+  const atTent = 1298 + delay + wave * 3;
   const leaveTent = atTent + 22;
   keys.push(
     [atTent, ...tight(tent[0], tent[1])],
