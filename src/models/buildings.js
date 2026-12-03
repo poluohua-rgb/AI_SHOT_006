@@ -451,8 +451,8 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
   // camp tents: low walls under a wide, thick-planked roof whose eaves come down near the ground (ref f=1290)
   const wallH = tiles ? 1.3 : 1.55;
   const ridgeY = tiles ? 2.5 : 3.6;
-  const eaveY = tiles ? 0.82 : 1.38;
-  const half = tiles ? 1.55 : 2.05;
+  const eaveY = tiles ? 0.72 : 1.38;
+  const half = tiles ? 1.72 : 2.05;
   const len = d + (tiles ? 0.6 : 1.0);
   timberWalls(b, { w, d, h: wallH, wall: wallColor });
   for (const sz of [-1, 1]) {
