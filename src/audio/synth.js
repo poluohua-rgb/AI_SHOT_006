@@ -732,7 +732,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   edge.Q.value = 0.7;
   chest.gain.setValueAtTime(0, T(0));
   chest.gain.setValueAtTime(0, T(51.05));
-  chest.gain.linearRampToValueAtTime(7.5, T(51.22));
+  chest.gain.linearRampToValueAtTime(9.5, T(51.22));
   edge.gain.setValueAtTime(0, T(0));
   edge.gain.setValueAtTime(0, T(51.05));
   edge.gain.linearRampToValueAtTime(-3, T(51.22));
@@ -750,11 +750,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   formAir.type = 'peaking';
   formAir.frequency.value = 2200;
   formAir.Q.value = 0.8;
-  glide(formLo.gain, [[0, 0], [51.10, 0], [51.24, 7], [53.40, 7], [53.50, 0]]);
-  glide(formHi.gain, [[0, 0], [51.10, 0], [51.24, -4.5], [53.40, -4.5], [53.50, 0]]);
+  glide(formLo.gain, [[0, 0], [51.10, 0], [51.24, 4], [53.40, 4], [53.50, 0]]);
+  glide(formHi.gain, [[0, 0], [51.10, 0], [51.24, 0], [53.40, 0], [53.50, 0]]);
   glide(formAir.gain, [[0, 0], [51.10, 0], [51.24, 0.5], [53.40, 0.5], [53.50, 0]]);
   // Ahead of the clipper, so the extra lows cannot set the sample peak.
-  voiceIn.connect(chest).connect(formLo).connect(formHi).connect(formAir).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceBus);
+  const voiceLp = ctx.createBiquadFilter();
+  voiceLp.type = 'lowpass';
+  voiceLp.frequency.value = 12000;
+  voiceLp.Q.value = 0.5;
+  const voiceLp2 = ctx.createBiquadFilter();
+  voiceLp2.type = 'lowpass';
+  voiceLp2.frequency.value = 12000;
+  voiceLp2.Q.value = 0.5;
+  voiceIn.connect(chest).connect(formLo).connect(formHi).connect(formAir).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceLp).connect(voiceLp2).connect(voiceBus);
   // The files' own noise floor fills the pause between the two phrases.
   // The room below is tapped before this duck, so the pause is the tail.
   const voiceDuck = ctx.createGain();

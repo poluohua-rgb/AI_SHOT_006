@@ -11,8 +11,8 @@ import cry2Url from './voices/cry2.wav?url';
 import cry3Url from './voices/cry3.wav?url';
 
 export const SPOKEN = [
-  { url: kingdomUrl, t: 51.15, gain: 2.35, bus: 'voice' },
-  { url: ruleUrl, t: 52.20, gain: 2.35, bus: 'voice' },
+  { url: kingdomUrl, t: 51.15, gain: 2.28, bus: 'voice' },
+  { url: ruleUrl, t: 52.20, gain: 2.28, bus: 'voice' },
   // Three cries, 15.88–16.22, 16.28–16.72 and 16.85–17.55. They skip the
   // Haas pair: that width measured 0.29 against the reference 0.20.
   { url: cry1Url, t: 15.88, gain: 0.68, bus: 'shout' },
