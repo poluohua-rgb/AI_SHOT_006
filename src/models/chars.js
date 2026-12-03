@@ -425,6 +425,8 @@ function poseHuman(j, cfg, anim, t, opts) {
   head.rotation.set(0, 0, 0);
   armL.rotation.set(0, 0, 0.12);
   armR.rotation.set(0, 0, -0.12);
+  armL.position.set(-0.34, 0.42, 0);
+  armR.position.set(0.34, 0.42, 0);
   legL.rotation.set(0, 0, 0);
   legR.rotation.set(0, 0, 0);
   if (tool) {
@@ -518,10 +520,14 @@ function poseHuman(j, cfg, anim, t, opts) {
       break;
     }
     case 'raise': {
-      armL.rotation.set(-Math.PI * 0.92, 0, 0.42);
-      armR.rotation.set(-Math.PI * 0.92, 0, -0.42);
-      body.rotation.x = -0.22;
-      head.rotation.x = -0.28;
+      // 'raise' was missing from the worker anim list, so this pose was replaced
+      // with idle and the arms stayed down. World-up is foreshortened by the
+      // camera; these point forward (up-screen while he faces away) and out.
+      armL.rotation.set(-1.05, 0.2, 1.15);
+      armR.rotation.set(-1.05, -0.2, -1.15);
+      body.rotation.x = 0.12;
+      head.rotation.x = 0.08;
+      if (tool) tool.visible = true;
       break;
     }
     case 'scared': {
@@ -530,8 +536,9 @@ function poseHuman(j, cfg, anim, t, opts) {
       hips.position.y -= 0.05;
       body.rotation.x = 0.16;
       head.rotation.x = 0.18;
-      armL.rotation.set(-2.7, 0, 0.42 + sh * 0.1);
-      armR.rotation.set(-2.7, 0, -0.42 + sh * 0.1);
+      // A wide z reads as a horizontal T from this camera. Keep the arms near the head.
+      armL.rotation.set(-2.35, 0, 0.18 + sh * 0.04);
+      armR.rotation.set(-2.35, 0, -0.18 + sh * 0.04);
       legL.rotation.z = 0.14;
       legR.rotation.z = -0.14;
       break;
@@ -638,7 +645,7 @@ const WORKERS = {
 
 /** Rescued villagers at work. variant 1 blonde + axe, 2 dark-haired + axe, 3 miner + pickaxe, 4 white-haired granny + pickaxe. */
 export function makeWorker(variant = 1) {
-  return makeHuman({ ...WORKERS[variant] || WORKERS[1], anims: ['idle', 'run', 'chop', 'mine', 'scared', 'lie'] });
+  return makeHuman({ ...WORKERS[variant] || WORKERS[1], anims: ['idle', 'run', 'chop', 'mine', 'scared', 'lie', 'raise'] });
 }
 
 // ---------------------------------------------------------------------------------------------
