@@ -376,13 +376,32 @@ function makeHuman(cfg) {
     for (const s of [1, -1]) body.add(ball(0.13, cfg.pads, { seg: 8, segH: 6, pos: [s * 0.31, 0.44, 0] }));
   }
 
+  // arm = shoulder joint; elbow 0.14 below it; forearm slides down the elbow by `reach` (0 at rest) so raised
+  // hands can clear the head top (shoulder to head top 0.66, arm 0.44 at rest, up to 0.76 with reach 0.32)
+  j.elbows = [];
+  j.forearms = [];
+  j.lowerSleeves = [];
   for (const s of [1, -1]) {
     const arm = group(body, s * 0.34, 0.42, 0);
-    arm.add(rbox(0.17, 0.3, 0.19, 0.07, cfg.sleeve || cfg.shirt, { k: 1, pos: [0, -0.11, 0] }));
-    if (cfg.cuff) arm.add(rbox(0.19, 0.08, 0.21, 0.03, cfg.cuff, { k: 1, pos: [0, -0.24, 0] }));
-    arm.add(rbox(0.2, 0.2, 0.21, 0.07, cfg.hand || C.skin, { k: 1, pos: [0, -0.34, 0] }));
+    arm.add(rbox(0.17, 0.2, 0.19, 0.07, cfg.sleeve || cfg.shirt, { k: 1, pos: [0, -0.06, 0] }));
+    const elbow = group(arm, 0, -0.14, 0);
+    const lower = group(elbow);
+    lower.add(rbox(0.168, 0.14, 0.188, 0.06, cfg.sleeve || cfg.shirt, { k: 1, pos: [0, -0.06, 0] }));
+    const fore = group(elbow);
+    if (cfg.cuff) fore.add(rbox(0.19, 0.08, 0.21, 0.03, cfg.cuff, { k: 1, pos: [0, -0.1, 0] }));
+    fore.add(rbox(0.2, 0.2, 0.21, 0.07, cfg.hand || C.skin, { k: 1, pos: [0, -0.2, 0] }));
     j.arms.push(arm);
+    j.elbows.push(elbow);
+    j.forearms.push(fore);
+    j.lowerSleeves.push(lower);
   }
+  /** Forearm extension per arm (0 = rest length 0.44, 0.32 = 0.76 to the hand tip); the lower sleeve stretches to fill it. */
+  j.setReach = (k0 = 0, k1 = k0) => {
+    [k0, k1].forEach((k, i) => {
+      j.forearms[i].position.y = -k;
+      j.lowerSleeves[i].scale.y = 1 + k / 0.12;
+    });
+  };
 
   const head = group(body, 0, 0.5, 0);
   // ref villagers' heads are about torso-wide (f=945, 975)
@@ -393,7 +412,7 @@ function makeHuman(cfg) {
   j.head = head;
 
   if (cfg.tool) {
-    const tool = group(j.arms[1], 0, -0.34, 0);
+    const tool = group(j.forearms[1], 0, -0.2, 0);
     tool.add(cfg.tool === 'axe' ? makeAxe() : makePick());
     j.tool = tool;
   }
@@ -427,6 +446,9 @@ function poseHuman(j, cfg, anim, t, opts) {
   armR.rotation.set(0, 0, -0.12);
   armL.position.set(-0.34, 0.42, 0);
   armR.position.set(0.34, 0.42, 0);
+  j.elbows[0].rotation.set(0, 0, 0);
+  j.elbows[1].rotation.set(0, 0, 0);
+  j.setReach(0);
   legL.rotation.set(0, 0, 0);
   legR.rotation.set(0, 0, 0);
   if (tool) {
