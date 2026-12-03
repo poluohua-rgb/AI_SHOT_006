@@ -678,15 +678,16 @@ export function drawVignette(ctx, alpha) {
   ctx.save();
   const band = (x, y, w, h, x0, y0, x1, y1) => {
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, `rgba(214,18,78,${0.34 * alpha})`);
-    g.addColorStop(1, 'rgba(214,18,78,0)');
+    g.addColorStop(0, `rgba(230,28,52,${0.92 * alpha})`);
+    g.addColorStop(0.55, `rgba(230,28,52,${0.4 * alpha})`);
+    g.addColorStop(1, 'rgba(230,28,52,0)');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
   };
-  band(0, 0, W, 42, 0, 0, 0, 42);
-  band(0, H - 52, W, 52, 0, H, 0, H - 52);
-  band(0, 0, 36, H, 0, 0, 36, 0);
-  band(W - 42, 0, 42, H, W, 0, W - 42, 0);
+  band(0, 0, W, 88, 0, 0, 0, 88);
+  band(0, H - 88, W, 88, 0, H, 0, H - 88);
+  band(0, 0, 86, H, 0, 0, 86, 0);
+  band(W - 88, 0, 88, H, W, 0, W - 88, 0);
   ctx.restore();
 }
 

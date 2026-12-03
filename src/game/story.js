@@ -908,8 +908,9 @@ export function createStory({ scene, camera, fence }) {
       FX.drawLogGlow(ctx, p.x, p.y, 22);
     }
 
-    // -- danger vignette during the raid
-    FX.drawVignette(ctx, clamp((f - 1004) / 6) * clamp((1112 - f) / 8));
+    // Crimson raid border. Peaks at f=1022 and f=1065, troughs at f=1045 and f=1104.
+    const vig = lin1(f, [[1008, 0], [1014, 0.04], [1022, 1], [1032, 0.68], [1045, 0.2], [1055, 0.72], [1065, 1], [1080, 0.42], [1095, 0.12], [1104, 0], [1112, 0]]);
+    FX.drawVignette(ctx, vig);
 
     // -- opening: whistling villager, surprise, tail slap, crying
     const hubP = hub1At(Math.min(f, 296)).pos;
