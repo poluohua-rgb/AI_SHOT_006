@@ -20,13 +20,13 @@ const COL = {
   belly: '#b2a294',
   spike: '#8e8370',
   leg: '#857a69',
-  eye: '#c8dc2a',
+  eye: '#beb978',
   tooth: '#efdfc6',
   claw: '#e3cfb2',
-  mouth: '#9e2c42',
+  mouth: '#ac8a76',
   tongue: '#a34c62',
   throat: '#45141f',
-  dark: '#2c2618',
+  dark: '#1c1812',
 };
 
 const UV_LEN = 2.6;
@@ -297,7 +297,8 @@ export function makeCroc() {
   const spikeSkin = M('#a08c78');
   const legMat = M(COL.leg);
   const legSkin = M('#ffffff', { map: skinTexture(false, 91, false) });
-  const eyeMat = M(COL.eye, { emissive: '#4a5200' });
+  const eyeMat = M(COL.eye, { emissive: '#2a2810' });
+  const socketMat = M('#9e9276');
   const darkMat = M(COL.dark);
   const toothMat = M(COL.tooth);
   const clawMat = M(COL.claw);
@@ -407,7 +408,7 @@ export function makeCroc() {
       const z = -0.25 + r * 0.27;
       const sct = sampleSection(SKULL, z);
       const [x, y] = surfacePoint(sct, k * 0.24);
-      add(skull, bumpGeo, spikeMat, { pos: [x, y - 0.04, z], rot: [0, 0, -k * 0.24], scale: [0.11, 0.07, 0.115] });
+      add(skull, bumpGeo, spikeMat, { pos: [x, y - 0.04, z], rot: [0, 0, -k * 0.24], scale: [0.11, 0.035, 0.115] });
     }
   }
   const lens = (sections, y, up) =>
@@ -422,9 +423,10 @@ export function makeCroc() {
 
   for (const side of [1, -1]) {
     const eye = grp(skull, side * 0.56, 0.5, 0.5);
-    add(eye, smallGeo, eyeMat, { scale: 0.17 });
+    // ref sheet 03: big bulging yellow-olive eye with a slit pupil under a raised fleshy brow, no eyelid pill
+    add(eye, smallGeo, eyeMat, { scale: 0.21 });
     add(eye, new THREE.BoxGeometry(0.035, 0.24, 0.07), darkMat, { pos: [side * 0.12, 0.03, 0.1], rot: [0, side * 0.7, 0], cast: false });
-    add(skull, ballGeo, legMat, { pos: [side * 0.52, 0.66, 0.36], rot: [0.1, side * 0.35, -side * 0.2], scale: [0.21, 0.14, 0.46] });
+    add(skull, ballGeo, socketMat, { pos: [side * 0.52, 0.64, 0.4], rot: [0.1, side * 0.35, -side * 0.2], scale: [0.18, 0.09, 0.3] });
     add(skull, smallGeo, legMat, { pos: [side * 0.24, 0.33, 1.98], scale: [0.16, 0.11, 0.19] });
     add(skull, smallGeo, darkMat, { pos: [side * 0.25, 0.39, 2.05], scale: [0.055, 0.035, 0.065], cast: false });
     // the ref shows a few big ivory fangs rather than a row of small ones
