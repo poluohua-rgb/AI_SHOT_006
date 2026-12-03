@@ -539,13 +539,13 @@ export function buildCastle() {
   const shingles = canvasTexture(256, 64, (g, w, h) => {
     const n = 16;
     const pw = w / n;
-    g.fillStyle = '#34449a';
+    g.fillStyle = '#1e2c7a';
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
       const gr = g.createLinearGradient(i * pw, 0, (i + 1) * pw, 0);
       gr.addColorStop(0, '#ffffff');
-      gr.addColorStop(0.45, '#dbe4ff');
-      gr.addColorStop(1, '#8c9ce8');
+      gr.addColorStop(0.35, '#e8eeff');
+      gr.addColorStop(1, '#4a5cc4');
       g.fillStyle = gr;
       g.fillRect(i * pw + 1, 0, pw - 2, h);
     }
@@ -568,7 +568,7 @@ export function buildCastle() {
       const rt = k === n - 1 ? 0.03 : rb * 0.42;
       const h = (H / n) * (k === n - 1 ? 1.2 : 1.3);
       const g = new THREE.Group();
-      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 8, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#6aa7ff' : '#71adff', map: shingles, flatShading: true })));
+      const body = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 8, 1), new THREE.MeshLambertMaterial({ color: k % 2 ? '#72bcff' : '#7ac2ff', map: shingles, flatShading: true })));
       body.position.y = h / 2;
       body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry, 10), coneEdge));
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(rb * 1.0, rb * 1.05, 0.07, 8, 1), coneLip);
