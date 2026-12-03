@@ -897,7 +897,7 @@ function lantern() {
 
 /**
  * The player's hall. stage 1: tall narrow blue-roofed stilt house with a yellow shield (the
- * enemy-hall design mirrored and slimmer, ridge at 6.2). stage 2: pale stone hall in a timber frame
+ * enemy-hall design mirrored and slimmer, ridge at 6.9). stage 2: pale stone hall in a timber frame
  * with a steep tiled gable roof, walled side terraces, ladder and a small tiled porch (~5.3 x 4.3,
  * ridge at 6.7, spike top at 7.9).
  */
@@ -910,12 +910,13 @@ export function makeTownHall(stage = 2) {
   if (stage === 1) {
     body.rotation.y = -58 * DEG;
     body.scale.x = -1;
-    stiltHouse(teamMat, { hw: 0.95, hd: 0.9, floorY: 1.2, wallH: 2.6, roofH: 0.95, shield: 0.95, porchH: 0.95, sideRoof: 0.42, leanH: 1.15 }).build(body);
+    // ref f=1350: ~1.4x taller than the barracks-normalised build, mostly wall and stilts, body ~10% narrower
+    stiltHouse(teamMat, { hw: 0.85, hd: 0.8, floorY: 1.95, wallH: 3.9, roofH: 1.05, shield: 0.95, porchH: 0.95, sideRoof: 0.42, leanH: 1.15 }).build(body);
     const br = brazier();
     br.position.set(2.5, 0, 1.3);
     g.add(br);
     g.userData.yaw = body.rotation.y;
-    g.userData.doorPos = turnY(V(-0.85, 0, 0.8 + 2.9), body.rotation.y);
+    g.userData.doorPos = turnY(V(-0.85, 0, 0.7 + 2.9), body.rotation.y);
   } else {
     body.rotation.y = TOWNHALL_YAW;
     const hb = townHallStage2(teamMat);
