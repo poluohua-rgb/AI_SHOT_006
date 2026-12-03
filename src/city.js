@@ -370,9 +370,9 @@ export function createCity() {
   CAMP_TENTS.forEach((t, i) => campBuild(shared(B.makeBarracks, ['red', 'tiles'], () => new THREE.Mesh(M.houseGeo({ w: 4.4, d: 3.6, roof: M.C.red, emblem: 'x', seed: 42 + i }), vc)), t));
   // furnace: squat dark dome with a glowing mouth in the middle of the camp
   const furnace = new THREE.Group();
-  const furnBody = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3e3238 }));
+  const furnBody = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8a7e86 }));
   furnBody.scale.y = 0.85;
-  const furnBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.1, 0.25, 14), new THREE.MeshLambertMaterial({ color: 0x5a4a4e }));
+  const furnBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.1, 0.25, 14), new THREE.MeshLambertMaterial({ color: 0x9a8e92 }));
   furnBase.position.y = 0.12;
   const furnMouth = new THREE.Mesh(new THREE.CircleGeometry(0.34, 12), new THREE.MeshBasicMaterial({ color: 0xff5a2a }));
   furnMouth.position.set(0, 0.42, 0.9);
