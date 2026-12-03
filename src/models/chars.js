@@ -509,8 +509,8 @@ function poseHuman(j, cfg, anim, t, opts) {
       break;
     }
     case 'raise': {
-      armL.rotation.set(-2.9, 0, 0.35);
-      armR.rotation.set(-2.9, 0, -0.35);
+      armL.rotation.set(-2.6, 0, 0.85);
+      armR.rotation.set(-2.6, 0, -0.85);
       body.rotation.x = -0.22;
       head.rotation.x = -0.28;
       break;

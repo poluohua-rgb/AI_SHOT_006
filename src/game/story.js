@@ -651,7 +651,9 @@ export function createStory({ scene, camera, fence }) {
       rockMan.userData.pose('panic', t);
     } else {
       const u = seg(f, 964, 972);
-      place(miner, lerp(top[0], 8.75, u), lerp(top[1], 4.85, u), yawTo(0.35, 1), 1.55 * (1 - u) + Math.sin(u * Math.PI) * 0.8);
+      // The cheer faces away from the camera, arms in an overhead V. After it he turns back to the rock.
+      const cheer = f >= 968 && f < 1005;
+      place(miner, lerp(top[0], 8.75, u), lerp(top[1], 4.85, u), cheer ? Math.PI : yawTo(0.35, 1), 1.55 * (1 - u) + Math.sin(u * Math.PI) * 0.8);
       miner.userData.pose(f >= 968 && f < 1005 ? 'raise' : u < 1 ? 'idle' : 'mine', (f - 972) / 30);
     }
     if (f < 964) {
