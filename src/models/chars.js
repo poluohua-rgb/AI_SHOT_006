@@ -12,7 +12,7 @@ const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
 
 const C = {
-  skin: '#fbd8cc',
+  skin: '#ffe2d6',
   skinDark: '#e9bd9f',
   gold: '#fbc934',
   goldDark: '#7a4a22',
@@ -100,12 +100,14 @@ const OUTLINE_TINT = { l: 0.36, s: 1.1, smax: 0.5, mix: 0.8, max: 0.18 };
 // blades, lances, helm steel and axe/pick heads catch a specular glint
 const METAL = new Set([C.steel, C.steelLight, C.iron, '#e4eaf2', '#b4bac6', '#727886', '#8cc6f2'].map((c) => new THREE.Color(c).getHex()));
 const isMetal = (m) => METAL.has(m.color.getHex());
+const SKINS = new Set([C.skin, C.skinDark].map((c) => new THREE.Color(c).getHex()));
+const isSkin = (m) => SKINS.has(m.color.getHex());
 /** Toon outline on the body parts; small unshadowed details (eyes, brows, trims) stay flat. */
 function outline(g, color = OUTLINE, shade = {}, tint = OUTLINE_TINT) {
   g.traverse((o) => {
     if (o.isMesh && !o.castShadow) o.userData.noOutline = true;
   });
-  characterShading(g, { metal: isMetal, ...shade });
+  characterShading(g, { metal: isMetal, skin: isSkin, ...shade });
   return addOutlines(g, { color, scale: OUTLINE_W, tint });
 }
 

@@ -32,7 +32,12 @@ export const SHADE = {
   rim: 0.22,
   spec: 0,
   gloss: 28,
+  /** colour the terminator side is multiplied toward (skin shades warm, not grey) */
+  warm: [1, 1, 1],
 };
+
+/** Skin: softer, warm-shadowed form with a broad soft sheen (ref faces f=160, 945, 1530). */
+export const SKIN = { shadow: 0.92, ao: 0.92, warm: [1, 0.9, 0.86], rim: 0.3, spec: 0.07, gloss: 8 };
 
 const FRAG_HEAD = `uniform vec3 uSunW;
 uniform float uFormK;
@@ -40,6 +45,7 @@ uniform float uAOK;
 uniform float uRimK;
 uniform float uSpecK;
 uniform float uGlossK;
+uniform vec3 uWarm;
 void main() {`;
 
 const FRAG_LIGHT = `vec3 csSun = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz);
@@ -48,7 +54,8 @@ const FRAG_LIGHT = `vec3 csSun = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz);
 	float csNdl = dot(normal, csSun);
 	float csForm = mix(uFormK, 1.0, smoothstep(-0.45, 0.85, csNdl));
 	float csAO = mix(uAOK, 1.0, smoothstep(-0.8, 0.3, csNW.y));
-	vec3 outgoingLight = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * csForm * csAO + totalEmissiveRadiance;
+	vec3 csTint = mix(uWarm, vec3(1.0), smoothstep(-0.45, 0.85, csNdl));
+	vec3 outgoingLight = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * csForm * csAO * csTint + totalEmissiveRadiance;
 	float csFr = pow(1.0 - clamp(dot(normal, csView), 0.0, 1.0), 3.0);
 	outgoingLight += diffuseColor.rgb * csFr * uRimK * smoothstep(-0.2, 0.6, csNdl);
 	outgoingLight += vec3(pow(max(dot(normal, normalize(csSun + csView)), 0.0), uGlossK) * uSpecK);`;
@@ -63,6 +70,7 @@ function patch(m, o) {
     sh.uniforms.uRimK = { value: o.rim };
     sh.uniforms.uSpecK = { value: o.spec };
     sh.uniforms.uGlossK = { value: o.gloss };
+    sh.uniforms.uWarm = { value: new THREE.Vector3(...o.warm) };
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG_HEAD).replace(LIGHT_LINE, FRAG_LIGHT);
   };
   m.customProgramCacheKey = () => 'charshade';
@@ -75,13 +83,16 @@ const clones = new Map();
 /**
  * Gives every lit mesh under `root` the character shading. Shared materials are swapped for cached shaded
  * copies; materials listed in root.userData.materials (owned and animated by the model) are patched in place.
- * opts.metal(material) -> true gives that part a specular glint; opts overrides SHADE per character.
+ * opts.metal(material) -> true gives that part a specular glint; opts.skin(material) -> true gives it SKIN
+ * (overridable with opts.skinShade); opts overrides SHADE per character.
  */
 export function characterShading(root, opts = {}) {
   const own = new Set(root.userData.materials || []);
   const base = { ...SHADE, ...opts };
   const metal = opts.metal || (() => false);
-  const tune = (m) => (metal(m) ? { ...base, spec: opts.metalSpec ?? 0.32, gloss: opts.metalGloss ?? 30 } : base);
+  const skin = opts.skin || (() => false);
+  const skinTune = { ...base, ...SKIN, ...opts.skinShade };
+  const tune = (m) => (metal(m) ? { ...base, spec: opts.metalSpec ?? 0.32, gloss: opts.metalGloss ?? 30 } : skin(m) ? skinTune : base);
   root.traverse((ob) => {
     if (!ob.isMesh || ob.userData.isHull) return;
     const m = ob.material;
@@ -99,7 +110,7 @@ export function characterShading(root, opts = {}) {
       patch(m, o);
       return;
     }
-    const key = `${m.uuid}|${o.shadow}|${o.ao}|${o.rim}|${o.spec}|${o.gloss}`;
+    const key = `${m.uuid}|${o.shadow}|${o.ao}|${o.rim}|${o.spec}|${o.gloss}|${o.warm}`;
     let c = clones.get(key);
     if (!c) {
       c = patch(m.clone(), o);

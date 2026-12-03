@@ -220,7 +220,10 @@ export function buildBuilder() {
     hit.set(0, HANDLE + 0.08, 0).applyMatrix4(hammer.matrixWorld);
   }
 
-  characterShading(root, { metal: (m) => m === M.head || m === M.headLight || m === M.buckle || m === M.helmet || m === M.helmetTop });
+  characterShading(root, {
+    metal: (m) => m === M.head || m === M.headLight || m === M.buckle || m === M.helmet || m === M.helmetTop,
+    skin: (m) => m === M.skin || m === M.skinDark,
+  });
   addOutlines(root, { color: 0x1e1a26 });
   return { group: root, update, hit };
 }
