@@ -693,7 +693,26 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   shoutRoof2.type = 'lowpass';
   shoutRoof2.frequency.value = 6000;
   shoutRoof2.Q.value = 0.5;
-  shoutIn.connect(shoutClip).connect(shoutRoof).connect(shoutRoof2).connect(shoutBus);
+  // The voicing stays at 533 Hz. What slipped is the boom under it and
+  // the two formants: a high-pass takes the boom, the peaks put F1 and
+  // F2 back, and the trim under them drops the breath between.
+  const shoutTrim = ctx.createGain();
+  shoutTrim.gain.value = 0.708;
+  const shoutHp = ctx.createBiquadFilter();
+  shoutHp.type = 'highpass';
+  shoutHp.frequency.value = 420;
+  shoutHp.Q.value = 0.707;
+  const shoutF1 = ctx.createBiquadFilter();
+  shoutF1.type = 'peaking';
+  shoutF1.frequency.value = 722;
+  shoutF1.Q.value = 3.2;
+  shoutF1.gain.value = 9;
+  const shoutF2 = ctx.createBiquadFilter();
+  shoutF2.type = 'peaking';
+  shoutF2.frequency.value = 1664;
+  shoutF2.Q.value = 2.4;
+  shoutF2.gain.value = 7;
+  shoutIn.connect(shoutClip).connect(shoutTrim).connect(shoutHp).connect(shoutF1).connect(shoutF2).connect(shoutRoof).connect(shoutRoof2).connect(shoutBus);
   shoutBus.connect(wide, 0, 0);
   shoutBus.connect(wide, 0, 1);
   const shoutDL = ctx.createDelay(0.05);
