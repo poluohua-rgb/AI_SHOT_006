@@ -839,7 +839,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const src = osc('sawtooth', t, o.dur);
     ramp(src.frequency, t, o.f0);
     const v = Array.isArray(o.vowel) ? o.vowel : [o.vowel || 'a', o.vowel || 'a'];
-    const [va, vb] = [VOWELS[v[0]], VOWELS[v[1]]];
+    const [va, vb] = o.formants ? [o.formants, o.formants] : [VOWELS[v[0]], VOWELS[v[1]]];
     const sum = ctx.createGain();
     const levels = [1, 0.7, 0.35];
     const qs = [5, 8, 9];
