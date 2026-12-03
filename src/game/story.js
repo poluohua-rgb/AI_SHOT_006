@@ -684,10 +684,18 @@ export function createStory({ scene, camera, fence }) {
   }
 
   function crocState(f) {
-    const [x, z, deg] = lin(f, CROC_KEYS);
+    let [x, z, deg] = lin(f, CROC_KEYS);
+    let tail = lin1(f, CROC_TAIL);
+    // f=30 and f=48 already match. Between them the reference yaws about 25° clockwise
+    // and the tail curls inward, then both are back by f=48.
+    if (f > 30 && f < 48) {
+      const bell = Math.sin(((f - 30) / 18) * Math.PI);
+      deg -= 25 * bell;
+      tail += 0.85 * bell;
+    }
     let flash = 0;
     for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 0.62;
-    return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail: lin1(f, CROC_TAIL), flash };
+    return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail, flash };
   }
   function updateCroc(f, t) {
     croc.visible = f < CROC_GONE;
