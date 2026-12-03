@@ -498,14 +498,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   buses.sfx.channelCount = 2;
   buses.sfx.channelCountMode = 'explicit';
   buses.sfx.channelInterpretation = 'speakers';
-  // Gameplay effects sit about 5 dB over the reference from 2 kHz up.
-  // The shelf eases off through the chopping, where a hiss notch is
-  // already doing that job.
+  // The 2–6 kHz band of the effects was the hot one. A shelf at 2.4 kHz
+  // took 6–12 kHz down with it, about 5 dB past the reference. The dip
+  // stays in the middle of that lower band and eases off through the
+  // chopping, where a hiss notch is already doing the job.
   const sfxTop = ctx.createBiquadFilter();
-  sfxTop.type = 'highshelf';
-  sfxTop.frequency.value = 2400;
-  glide(sfxTop.gain, [[0, 0], [17.5, 0], [17.7, -5], [26.8, -5], [27.0, -2], [28.2, -2], [28.4, -5], [41.85, -5], [42.05, 0]]);
-  sfxTop.frequency.value = 2400;
+  sfxTop.type = 'peaking';
+  sfxTop.frequency.value = 3200;
+  sfxTop.Q.value = 1.1;
+  glide(sfxTop.gain, [[0, 0], [17.5, 0], [17.7, -6], [26.8, -6], [27.0, -2], [28.2, -2], [28.4, -6], [41.85, -6], [42.05, 0]]);
   // Centre the bus while the shelf is down, so the side of those hits
   // falls further than the middle. Outside that window the pan is as written.
   const sfxMid = ctx.createGain();
