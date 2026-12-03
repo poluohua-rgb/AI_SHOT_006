@@ -127,7 +127,7 @@ const KING_KEYS = [
   [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
   [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
   [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
-  [1199, 9.6, -5.8], [1230, 12.0, -7.6], [1242, 14.4, -9.6], [1252, 16.2, -11.0], [1264, 18.0, -12.4], [1282, 20.8, -14.4],
+  [1199, 9.6, -5.8], [1224, 11.53, -7.25], [1245, 18.2, -12.8], [1260, 28.4, -20.2], [1278, 30.6, -17.2], [1296, 32.6, -19.4], [1320, 34.0, -23.5],
   [1341, 15.2, -12.6], [1350, 16.4, -13.2], [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
 ];
 function kingPos(f) {
@@ -221,9 +221,9 @@ const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 
 // --- the king's soldiers
 const BLUE_SPAWN = (i) => (i < 8 ? 1202 : 1218);
-// Out the uphill side of the barracks. At f=1224 the block was still 150-240 px ahead
-// of the reference, so the same path now takes about twenty frames longer.
-const BLUE_ROUTE = [[1206, 9.4, -8.1], [1236, 12.6, -9.6], [1244, 14.8, -11.0], [1252, 16.8, -12.4], [1260, 18.6, -13.6], [1268, 20.4, -14.8], [1276, 22.2, -16.2], [1284, 23.8, -17.6], [1292, 25.0, -19.2]];
+// In the yard at f=1224 (that hold matches). Then onto the barricade as it breaks
+// at f=1245, and inside the camp at f=1260. The old even slowdown left the bridge empty.
+const BLUE_ROUTE = [[1206, 9.4, -8.1], [1224, 11.32, -9.0], [1245, 18.8, -13.6], [1260, 29.2, -21.0]];
 const BLUE_N = 16;
 function blueKeys(i) {
   // Two waves of eight, each a 2×4 phalanx. Columns across, two ranks deep.
@@ -249,8 +249,8 @@ function blueKeys(i) {
   const tight = (x, z) => slot(x, z, 0.85);
   const tent = wave === 0 ? [32.4, -16.4] : [26.2, -26.0];
   const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
-  // The march now ends at f=1292. The tent hold has to come after that, or the path runs backwards.
-  const atTent = 1298 + delay + wave * 3;
+  // On the tents before f=1295. The route ends at f=1260, so this no longer runs backwards.
+  const atTent = 1276 + Math.round(delay * 0.45);
   const leaveTent = atTent + 22;
   keys.push(
     [atTent, ...tight(tent[0], tent[1])],
