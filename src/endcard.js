@@ -7,6 +7,33 @@ import { buildBuilder } from './endcard/builder.js';
 import { buildFx } from './endcard/fx.js';
 import { createTitle } from './endcard/title.js';
 
+/** Two thin beams enter from the top edge and drop about 35 px a frame. Gone by f=1484. */
+function drawTopBeams(ctx, frame) {
+  if (frame < 1478 || frame >= 1483) return;
+  const drop = (frame - 1480) * 35;
+  const beam = (x, y, w, h, rgb, slant) => {
+    const y0 = y + drop;
+    if (y0 + h < 0 || y0 > 160) return;
+    ctx.save();
+    ctx.beginPath();
+    if (slant) {
+      ctx.moveTo(x, Math.max(0, y0));
+      ctx.lineTo(x + w, Math.max(0, y0 + 18));
+      ctx.lineTo(x + w - 10, Math.max(0, y0 + h));
+      ctx.lineTo(x + 8, Math.max(0, y0 + h - 16));
+    } else {
+      ctx.rect(x, y0, w, h);
+    }
+    ctx.clip();
+    ctx.fillStyle = `rgb(${rgb})`;
+    ctx.fillRect(x - 4, y0 - 4, w + 20, h + 8);
+    ctx.restore();
+  };
+  // f=1480 boxes: left (538,0) 16×58, right (627,0) 114×80.
+  beam(538, 0, 16, 58, '144,143,148', false);
+  beam(627, 0, 114, 80, '201,206,219', true);
+}
+
 export function createEndcard() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.3, 1400);
@@ -57,6 +84,7 @@ export function createEndcard() {
     },
     drawOverlay(ctx, t) {
       title.draw(ctx, t);
+      drawTopBeams(ctx, t * FPS);
     },
   };
 }
