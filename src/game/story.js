@@ -1008,19 +1008,8 @@ export function createStory({ scene, camera, fence }) {
         const big = f0 !== 228;
         if (f0 !== 48) FX.drawImpact(ctx, p.x, p.y, (big ? 96 : 62) * zk * (0.55 + easeOut(u) * 0.7), clamp((1 - u) * 2.2), f * 0.4, 'orange');
         if (f0 === 48) {
-          if (f < 51) {
-            const su = (f - 48) / 3;
-            FX.drawImpact(ctx, p.x, p.y, 72 * zk * (0.8 + su * 0.2), clamp(1 - su * 0.7), 0.2, 'gold');
-          }
-          if (f >= 49 && f < 57) {
-            const s = crocState(f);
-            const cp = project(s.x + 0.2, 0.15, s.z + 1.1);
-            cp.x += 10;
-            cp.y += 118;
-            const cu = (f - 49) / 8;
-            const fade = f < 55 ? 1 : clamp((58 - f) / 3);
-            FX.drawFoamCrown(ctx, cp.x, cp.y, cu, fade, 1.25);
-          }
+          // The orange star sat about 95 px left of the snout. This splash is screen-locked on it.
+          FX.drawSlap(ctx, 700, 368, f);
         } else if (big) {
           FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.4), 3);
           for (let i = 0; i < 7; i++) {

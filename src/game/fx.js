@@ -872,6 +872,63 @@ export function drawSplash(ctx, x, y, progress, alpha = 1, seed = 1) {
 }
 
 /**
+ * Screen-locked crocodile slap. (x, y) is the snout at f=48. The ring grows
+ * east for four frames, then the middle stays ice-blue and the spray drifts right.
+ */
+export function drawSlap(ctx, x, y, frame) {
+  const k = frame - 48;
+  if (k < 0 || k > 8) return;
+  const grow = Math.min(k, 3);
+  const cx = x + k * 18;
+  const cy = y - k * 2;
+  const rx = 128 + grow * 26;
+  const ry = 100 + grow * 8;
+  const fade = k < 3 ? 0.82 : k === 3 ? 0.28 : Math.max(0, 0.2 - (k - 4) * 0.04);
+  ctx.save();
+  ctx.translate(cx, cy);
+  const hole = k >= 3;
+  const g = ctx.createRadialGradient(0, 0, hole ? rx * 0.28 : rx * 0.08, 0, 0, rx);
+  if (hole) {
+    g.addColorStop(0, 'rgba(195,225,250,0)');
+    g.addColorStop(0.42, `rgba(195,225,250,${0.4 * fade})`);
+    g.addColorStop(0.68, `rgba(243,241,237,${0.82 * fade})`);
+    g.addColorStop(0.86, `rgba(243,226,186,${0.55 * fade})`);
+    g.addColorStop(1, 'rgba(243,226,186,0)');
+  } else {
+    g.addColorStop(0, `rgba(248,248,250,${0.75 * fade})`);
+    g.addColorStop(0.35, `rgba(195,225,250,${0.5 * fade})`);
+    g.addColorStop(0.7, `rgba(243,241,237,${0.7 * fade})`);
+    g.addColorStop(1, 'rgba(243,226,186,0)');
+  }
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 8, rx, ry, 0, 0, TAU);
+  ctx.fill();
+  if (k < 6) {
+    ctx.strokeStyle = `rgba(243,226,186,${0.75 * fade})`;
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + 0.15;
+      const inner = 0.78 + (i % 3) * 0.04;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * rx * inner, Math.sin(a) * ry * inner);
+      ctx.lineTo(Math.cos(a) * rx * (1.08 + (i % 2) * 0.06), Math.sin(a) * ry * 1.02);
+      ctx.stroke();
+    }
+  }
+  if (k >= 4) {
+    ctx.fillStyle = `rgba(230,236,242,${0.35 * fade})`;
+    for (let i = 0; i < 16; i++) {
+      const a = i * 0.7 + 0.4;
+      const d = 20 + (k - 4) * 14 + (i % 5) * 6;
+      circle(ctx, Math.cos(a) * d + 30, Math.sin(a) * d * 0.45, 2 + (i % 3));
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/**
  * Tail-slap foam: a white crown of blobs and jagged streaks, not a flat ring.
  * (x, y) is the waterline. progress 0 = impact, 1 = spent.
  */
