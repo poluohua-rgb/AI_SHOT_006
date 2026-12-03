@@ -72,7 +72,10 @@ export function scheduleMusic(k) {
     const p = palette(t);
     const level = vel * barGain(t);
     if (p.chord === 0) continue;
-    const pan = ((note.charCodeAt(0) + (note.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28;
+    // C4 on the bottom of every triad was a straight line through M1–M8.
+    // The same pitch class an octave up breaks that line.
+    const voiced = note === 'C4' && t < 46.1 ? 'C5' : note;
+    const pan = ((voiced.charCodeAt(0) + (voiced.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28;
     play(t, dur * p.stretch, (tt, dd) => {
       if (p.kind === 'brass') {
         const low = hz(note) < 200;
@@ -83,8 +86,9 @@ export function scheduleMusic(k) {
       } else if (t < 46.1) {
         // Reed body plus a short pizzicato. The pad is what made the chords
         // into a bar-long slab; these two stop when the written note stops.
-        k.reed(tt, { f: note, dur: dd, gain: p.chord * level * 0.85, lp: 4200, a: 0.006, pan });
-        k.pluck(tt, { f: note, dur: Math.min(0.09, dd), gain: p.chord * level * 0.26, bright: 0.32, pan: -pan });
+        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.5, lp: 4200, a: 0.014, pan, chop: true });
+        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.28, lp: 4200, a: 0.014, pan: -pan, detune: 1.005, chop: true });
+        k.pluck(tt, { f: voiced, dur: Math.min(0.07, dd), gain: p.chord * level * 0.16, bright: 0.45, pan: -pan });
       }
     });
   }
@@ -94,8 +98,12 @@ export function scheduleMusic(k) {
     if (p.bass === 0) continue;
     const level = vel * barGain(t);
     play(t, dur * Math.min(p.stretch, 1.15), (tt, dd) => {
+      // Beats 2 and 4 of the oom-pah sit under beats 1 and 3.
+      const step = Math.round((tt - 9.65) / 0.3585);
+      const phase = ((step % 4) + 4) % 4;
+      const accent = p.kind !== 'horn' ? 1 : phase === 1 ? 0.69 : phase === 3 ? 0.87 : 1;
       // City timpani stays centred. Its reverb tail is what 47.7 s still has.
-      k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level, pan: p.kind === 'brass' ? 0 : -0.18 });
+      k.warmBass(tt, { f: note, dur: dd, gain: p.bass * level * accent, pan: p.kind === 'brass' ? 0 : -0.12 });
     });
   }
 
@@ -108,7 +116,9 @@ export function scheduleMusic(k) {
       if (t < 46.1) {
         // The two notes inside the 31.5 s hole stay centred and dry.
         const flick = t >= 31.55 && t < 31.95;
-        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 5200, a: 0.005, pan: flick ? 0 : 0.2, bus: flick ? 'voice' : 'music' });
+        const bus = flick ? 'voice' : 'music';
+        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 6400, a: 0.02, pan: flick ? 0 : 0.34, bus, vib: !flick && dd >= 0.3 });
+        if (!flick) k.reed(tt, { f: note, dur: dd, gain: gain * 0.18, lp: 6400, a: 0.02, pan: -0.4, bus, detune: 1.004 });
       } else if (p.kind === 'mallet') {
         const f = hz(note);
         k.bell(tt, {

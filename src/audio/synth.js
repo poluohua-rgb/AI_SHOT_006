@@ -271,6 +271,19 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   ride.connect(dryR).connect(wide, 0, 1);
   ride.connect(delR).connect(sideR).connect(wide, 0, 1);
   ride.connect(delL).connect(sideL).connect(wide, 0, 0);
+  // Dusk is the narrow part. Open the delays there, and close them again
+  // before the spoken line, which has its own small halo.
+  sideR.gain.setValueAtTime(0.345, T(0));
+  sideR.gain.linearRampToValueAtTime(0.42, T(48.15));
+  sideR.gain.setValueAtTime(0.42, T(50.9));
+  sideR.gain.linearRampToValueAtTime(0.345, T(51.2));
+  sideL.gain.setValueAtTime(0.26, T(0));
+  sideL.gain.linearRampToValueAtTime(0.34, T(48.15));
+  sideL.gain.setValueAtTime(0.34, T(50.9));
+  sideL.gain.linearRampToValueAtTime(0.26, T(51.2));
+  // Bass under 140 Hz skips the delays, so that register is centred.
+  const center = ctx.createGain();
+  center.gain.value = 0.75;
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
   air.Q.value = 0.7;
@@ -346,6 +359,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   voiceBus.connect(voiceDL).connect(voiceGL).connect(wide, 0, 0);
   voiceBus.connect(voiceDR).connect(voiceGR).connect(wide, 0, 1);
   buses.voice = voiceIn;
+  center.connect(wide, 0, 0);
+  center.connect(wide, 0, 1);
+  buses.center = center;
   buses.harm.channelCount = 2;
   buses.harm.channelCountMode = 'explicit';
   harmOut.channelCount = 2;
@@ -355,7 +371,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // H5 at -9.7 dB, with the evens only a little quieter (H2 -7.2, H4 -11.1).
   const reedWave = ctx.createPeriodicWave(
     new Float32Array(8),
-    new Float32Array([0, 1, 0.44, 0.52, 0.28, 0.33, 0.14, 0.08])
+    new Float32Array([0, 1, 0.88, 0.78, 0.28, 0.33, 0.14, 0.08])
   );
 
   function osc(type, t, dur) {
@@ -570,7 +586,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function warmBass(t, o) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
-    const partials = [[1, 1], [2, 0.64], [3, 0.27], [4, 0.23]];
+    const partials = [[1, 1], [2, 0.84], [3, 0.27], [4, 0.23], [5, 0.17]];
     const sum = partials.reduce((s, p) => s + p[1], 0);
     const mix = ctx.createGain();
     for (const [mult, lvl] of partials) {
@@ -583,10 +599,21 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       src.connect(gg).connect(mix);
     }
     const g = ctx.createGain();
-    const a = Math.min(0.03, o.dur * 0.25);
-    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur * 0.82), o.gain * 0.88], [o.dur, o.gain * 0.3], [o.dur + 0.03, 0]]);
+    const a = Math.min(0.05, o.dur * 0.3);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.min(o.dur, a + 0.065), o.gain * 0.5], [o.dur, o.gain * 0.2], [o.dur + 0.02, 0]]);
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 140;
+    low.Q.value = 0.7;
+    const high = ctx.createBiquadFilter();
+    high.type = 'highpass';
+    high.frequency.value = 140;
+    high.Q.value = 0.7;
     mix.connect(g);
-    output(g, { bus: o.bus || 'music', pan: o.pan || 0 });
+    g.connect(low);
+    g.connect(high);
+    output(low, { bus: 'center' });
+    output(high, { bus: o.bus || 'music', pan: o.pan || 0 });
   }
 
   /**
@@ -629,15 +656,30 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   /** Accordion reed: the odd-strong wave above, a short attack, no held pad. { f, dur, gain, pan, lp, a } */
   function reed(t, o) {
     if (!live(t, o.dur)) return;
-    const src = osc(reedWave, t, o.dur);
-    src.frequency.value = hz(o.f);
+    const src = osc(reedWave, t, o.dur + (o.vib ? 0.05 : 0));
+    src.frequency.value = hz(o.f) * (o.detune || 1);
+    if (o.vib) {
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 5.5;
+      const depth = ctx.createGain();
+      depth.gain.value = hz(o.f) * 0.004;
+      lfo.connect(depth).connect(src.frequency);
+      lfo.start(T(t));
+      lfo.stop(T(t + o.dur) + 0.02);
+      sources.push(lfo);
+    }
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.value = o.lp || 4200;
     f.Q.value = 0.5;
     const g = ctx.createGain();
-    const a = Math.min(o.a ?? 0.008, o.dur * 0.3);
-    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.45), o.gain * 0.55], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]]);
+    const a = Math.min(o.a ?? 0.014, o.dur * 0.3);
+    // Chops peak in the first 20 ms and are half gone by 50 ms. Melody notes
+    // keep a body, or a long line turns into a row of clicks.
+    const shape = o.chop
+      ? [[0, 0], [a, o.gain], [Math.min(o.dur, a + 0.035), o.gain * 0.5], [o.dur, o.gain * 0.08], [o.dur + 0.015, 0]]
+      : [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.55), o.gain * 0.6], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]];
+    ramp(g.gain, t, shape);
     src.connect(f).connect(g);
     output(g, { bus: 'music', ...o });
   }
