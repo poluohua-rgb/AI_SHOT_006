@@ -560,10 +560,10 @@ function poseHuman(j, cfg, anim, t, opts) {
 const HUMAN_ANIMS = ['idle', 'run', 'panic', 'cling', 'swim', 'tread', 'lie', 'scared', 'chop', 'mine', 'push', 'aim'];
 
 const VILLAGERS = [
-  { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#4a2b26' },
+  { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#a07c6c' },
   { shirt: '#f4e6d6', vest: '#b47e5c', pants: '#8a5a40', skirt: '#9a6c50', hair: 'bun', hairColor: '#f3d59a', bun: '#f2b9c0', shoes: '#6b4632', scale: 0.86 },
   { shirt: '#dcc5b8', vest: '#573330', trim: '#c9ac9c', pants: '#46292a', hair: 'bun', hairColor: '#40282b', shoes: '#2e1c1d' },
-  { shirt: '#ece0d2', vest: '#5d4338', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#55342a', brows: '#55342a' },
+  { shirt: '#b4a096', vest: '#5d4338', sleeve: '#7a5e52', pants: '#4f3a33', hair: 'mop', hairColor: '#6b4630', moustache: '#4a2a22', brows: '#55342a' },
 ];
 
 /** Civilians before recruitment. variant 0 bearded man, 1 blonde, 2 dark-haired, 3 gold-rock man. */
