@@ -228,6 +228,8 @@ export const CUES = [
   // which the build whoosh was not covering.
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400, crack: 0.33 }],
   [46.25, 'impact', { g: 0.22, spray: 0, crack: 0.33 }],
+  // The timpani band over the whole fanfare, after the hit so it is not the peak.
+  [46.48, 'bed', { dur: 1.05, g: 0.18, low: 1.3, f: 90, flat: true }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
   [46.40, 'fanfareBell', { f: 784, g: 1.01 }],
   [46.75, 'fanfareBell', { f: 1046, g: 0.90 }],
@@ -236,7 +238,7 @@ export const CUES = [
   // so 47.7 s is a tail and not a hole.
   [46.15, 'swell', { dur: 1.35, g: 0.22 }],
   // Peaks near 47.0 and is about 12 dB down by 47.4, so the bells are left clean.
-  [46.20, 'cheer', { dur: 1.85, g: 1.05, swell: 0.44 }],
+  [46.20, 'cheer', { dur: 1.95, g: 1.15, swell: 0.56 }],
   [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],

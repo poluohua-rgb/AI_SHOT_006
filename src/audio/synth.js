@@ -240,6 +240,12 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   clipper.oversample = '4x';
   clipIn.connect(clipper);
   const makeup = ctx.createGain();
+  // After the hit, the timpani bed adds lows. This shelf puts the same
+  // stretch's brass, bells and crowd back up so the rolloff stays.
+  const fanfareAir = ctx.createBiquadFilter();
+  fanfareAir.type = 'highshelf';
+  fanfareAir.frequency.value = 2400;
+  glide(fanfareAir.gain, [[0, 0], [46.42, 0], [46.55, 2.5], [47.85, 2.5], [48.05, 0]]);
   master.connect(lowShelf).connect(highShelf).connect(body);
   if (dynamics) {
     body.connect(clipIn);
@@ -251,7 +257,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // piece and never more than 1.5 dB. Loudness comes from the arrangement.
   const post = ctx.createGain();
   const ride = ctx.createGain();
-  makeup.connect(post);
+  makeup.connect(fanfareAir).connect(post);
   post.connect(ride);
   glide(ride.gain, RIDE);
   // Haas on both sides. The mix measured side/mid 0.186 against the reference 0.274.
