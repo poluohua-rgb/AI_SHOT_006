@@ -124,25 +124,23 @@ export const FX = {
   },
 
   /** City bells: inharmonic chime, wide, gone before the cut. */
-  fanfareBell(k, t, { g = 1, f = 784 } = {}) {
-    const partials = [1, 2, 2.76, 4.07, 5.4].map((r, i) => [f * r, [1, 0.55, 0.32, 0.18, 0.1][i], 0.85 - i * 0.08]);
-    k.bell(t, { gain: 0.18 * g, a: 0.003, pan: 0.78, partials });
-    k.bell(t, { gain: 0.12 * g, a: 0.003, pan: -0.72, partials: partials.map(([ff, lvl, dec]) => [ff * 1.003, lvl * 0.7, dec]) });
+  fanfareBell(k, t, { g = 1, f = 784, ring = false } = {}) {
+    const decays = ring ? [1.4, 1.3, 1.2, 1.05, 0.9] : [0.9, 0.78, 0.66, 0.5, 0.35];
+    const levels = ring ? [0.16, 0.05, 0.22, 0.32, 0.38] : [1, 0.62, 0.4, 0.22, 0.1];
+    const partials = [1, 2, 2.76, 4.07, 5.4].map((r, i) => [f * r, levels[i], decays[i]]);
+    k.bell(t, { gain: 0.18 * g, a: 0.003, pan: 0.78, ring, partials });
+    k.bell(t, { gain: 0.12 * g, a: 0.003, pan: -0.72, ring, partials: partials.map(([ff, lvl, dec]) => [ff * 1.003, lvl * 0.7, dec]) });
   },
 
   /** Wide crowd under the fanfare. It rises, then fades out instead of stopping. */
   cheer(k, t, { g = 1, dur = 1.7, swell = 0.4 } = {}) {
-    // The wide body is the fanfare's brightness. It ends on its own so a
-    // longer cue can keep 47.75 s up without holding the 6–10 kHz air open.
-    const body = Math.min(dur, 1.42);
+    // The wide body is the fanfare's brightness. It stops at 47.0 s:
+    // after that the reference is two ringing lines, and the air above
+    // 5.5 kHz is gone.
+    const body = Math.min(dur, 0.85);
     k.noise(t, { dur: body, gain: 0.4 * g, f: 1600, q: 0.45, kind: 'pink', swell, pan: 0.88 });
     k.noise(t, { dur: body, gain: 0.4 * g, f: 2200, q: 0.5, kind: 'pink', swell, pan: -0.88 });
-    k.noise(t, { dur: body * 0.9, gain: 0.22 * g, type: 'highpass', f: 3200, kind: 'pink', swell, pan: 0.4 });
-    if (dur > body + 0.05) {
-      const tail = dur - body + 0.12;
-      k.noise(t + body - 0.12, { dur: tail, gain: 0.32 * g, f: 1400, q: 0.7, kind: 'pink', swell: 0.2, pan: 0.55 });
-      k.noise(t + body - 0.12, { dur: tail, gain: 0.28 * g, f: 700, q: 0.8, kind: 'pink', swell: 0.2, pan: -0.55 });
-    }
+    k.noise(t, { dur: Math.min(body, 0.75), gain: 0.16 * g, type: 'highpass', f: 3200, kind: 'pink', swell, pan: 0.4 });
   },
 
   /** Night-fall shimmer: four sustained glassy partials. */

@@ -245,7 +245,13 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const fanfareAir = ctx.createBiquadFilter();
   fanfareAir.type = 'highshelf';
   fanfareAir.frequency.value = 2400;
-  glide(fanfareAir.gain, [[0, 0], [46.42, 0], [46.55, 2.5], [47.85, 2.5], [48.05, 0]]);
+  glide(fanfareAir.gain, [[0, 0], [46.42, 0], [46.55, 4], [46.95, 4], [47.08, 0]]);
+  // At 47.0 s the reference's air above 5.5 kHz goes black. The bells
+  // keep ringing under that, so this shelf does not reach them.
+  const cityAir = ctx.createBiquadFilter();
+  cityAir.type = 'highshelf';
+  cityAir.frequency.value = 8000;
+  glide(cityAir.gain, [[0, 0], [46.95, 0], [47.08, -3], [48.02, -3], [48.18, 0]]);
   master.connect(lowShelf).connect(highShelf).connect(body);
   if (dynamics) {
     body.connect(clipIn);
@@ -275,7 +281,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   glide(duskBass.gain, [[0, 0], [48.05, 0], [48.22, -5.5], [48.70, -5.5], [48.78, 0], [48.92, 0], [49.00, -5.5], [51.05, -5.5], [51.25, 0]]);
   glide(duskMid.gain, [[0, 0], [48.05, 0], [48.22, 7.5], [48.70, 7.5], [48.78, 0], [48.92, 0], [49.00, 7.5], [51.05, 7.5], [51.25, 0]]);
   glide(duskAir.gain, [[0, 0], [48.08, 0], [48.25, -11], [51.05, -11], [51.28, 0]]);
-  makeup.connect(fanfareAir).connect(duskBass).connect(duskMid).connect(duskAir).connect(post);
+  makeup.connect(fanfareAir).connect(cityAir).connect(duskBass).connect(duskMid).connect(duskAir).connect(post);
   post.connect(ride);
   glide(ride.gain, RIDE);
   // Haas on both sides. The mix measured side/mid 0.186 against the reference 0.274.
@@ -900,7 +906,11 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function bell(t, o) {
     for (const [f, lvl, dec] of o.partials) {
       const d = dec * (o.len ?? 1);
-      tone(t, { f, dur: d, gain: lvl * o.gain, a: o.a ?? 0.002, curve: 6, pan: o.pan, bus: o.bus || 'wet' });
+      tone(t, {
+        f, dur: d, gain: lvl * o.gain, a: o.a ?? 0.002,
+        curve: o.ring ? 1.4 : 6, hold: o.ring ? d * 0.55 : 0,
+        pan: o.pan, bus: o.bus || 'wet',
+      });
       if (o.shimmer) tone(t, { f: f * 1.004, dur: d, gain: lvl * o.gain * 0.6, a: 0.002, curve: 6, pan: -(o.pan || 0.3), bus: o.bus || 'wet' });
     }
   }

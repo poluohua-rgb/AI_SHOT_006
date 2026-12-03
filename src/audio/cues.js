@@ -247,9 +247,10 @@ export const CUES = [
   [46.48, 'bed', { dur: 0.62, g: 0.18, low: 1.3, f: 90, flat: true }],
   [47.10, 'bed', { dur: 0.42, g: 0.10, low: 1.3, f: 90, flat: true }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
-  [46.40, 'fanfareBell', { f: 784, g: 1.01 }],
-  [46.75, 'fanfareBell', { f: 1046, g: 0.90 }],
-  [47.05, 'fanfareBell', { f: 659, g: 0.84 }],
+  [46.40, 'fanfareBell', { f: 784, g: 1.55 }],
+  [46.75, 'fanfareBell', { f: 1046, g: 1.4 }],
+  // This one is the line that keeps ringing after 47.0 s, under the air.
+  [47.05, 'fanfareBell', { f: 659, g: 1.05, ring: true }],
   // Crowd. The low swell still ends with the brass; the cheer fades through 47.9
   // so 47.7 s is a tail and not a hole.
   [46.15, 'swell', { dur: 1.35, g: 0.22 }],
