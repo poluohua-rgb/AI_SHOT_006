@@ -749,6 +749,58 @@ def _side(x):
     return 0.5 * (x[:, 0] - x[:, 1])
 
 
+def isolated_clicks(x, win=240, thr=6.0):
+    """Clicks the fifth listen counted: second difference over local RMS.
+
+    One number per channel, the worse of the two. A hit is a sample whose
+    second difference is more than `thr` times the RMS of the surrounding
+    5 ms, and hits within 10 ms are one click. The four clicks on `89d420f`
+    (18.35, 19.42, 36.63, 43.27 s, 7–10×) clear this line; `3915b1e` does not.
+    """
+    found = {}
+    for ch in (x[:, 0], x[:, 1]):
+        m = np.asarray(ch, dtype=np.float64)
+        d2 = np.zeros_like(m)
+        d2[1:-1] = np.abs(m[2:] - 2 * m[1:-1] + m[:-2])
+        ker = np.ones(win) / win
+        rms = np.sqrt(np.convolve(m * m, ker, mode="same") + 1e-18)
+        ratio = d2 / (rms + 1e-12)
+        idx = np.flatnonzero(ratio > thr)
+        i = 0
+        while i < len(idx):
+            j = i
+            while j + 1 < len(idx) and idx[j + 1] - idx[j] < SR // 100:
+                j += 1
+            sl = idx[i : j + 1]
+            k = int(sl[int(np.argmax(ratio[sl]))])
+            t = round(k / SR, 2)
+            found[t] = max(found.get(t, 0.0), float(ratio[k]))
+            i = j + 1
+    clicks = [{"t": t, "ratio": round(r, 1)} for t, r in sorted(found.items())]
+    return {"count": len(clicks), "thr": thr, "clicks": clicks}
+
+
+def ultrasonic(ref, cand, f0=16000.0, f1=20000.0):
+    """16–20 kHz power of the mid, candidate minus reference, in dB.
+
+    The roof is doing its job when this is near 0 or under. On `89d420f` the
+    same band was about +20 dB; on `3915b1e` the listen read +3.4 dB.
+    """
+    def power(x):
+        s = 0.5 * (x[:, 0] + x[:, 1])
+        spec = np.abs(np.fft.rfft(s * np.hanning(len(s)))) ** 2
+        f = np.fft.rfftfreq(len(s), 1.0 / SR)
+        k = (f >= f0) & (f < f1)
+        return float(np.mean(spec[k])) + 1e-30
+
+    rc, cc = power(ref), power(cand)
+    return {
+        "delta_db": round(10.0 * np.log10(cc / rc), 1),
+        "cand_db": round(10.0 * np.log10(cc), 1),
+        "ref_db": round(10.0 * np.log10(rc), 1),
+    }
+
+
 def _highpass(mono, fc):
     spec = np.fft.rfft(mono)
     freqs = np.fft.rfftfreq(len(mono), 1.0 / SR)
@@ -1075,6 +1127,13 @@ def print_report(score, probes, outs, onset_match, worse):
         print(f"  attack bite >2 kHz, 0-30 ms minus 60-150 ms   {bi['bite_db']} vs {rb['bite_db']} dB")
         print(f"  off-beat rise vs the eighth grid   {ob['mean_ms']:+.1f} ms (std {ob['std_ms']}) vs"
               f" {ro['mean_ms']:+.1f} ms (std {ro['std_ms']})")
+    clicks = probes.get("clicks")
+    if clicks:
+        times = "  ".join(f"{c['t']:.2f}s {c['ratio']:.1f}x" for c in clicks["clicks"]) or "none"
+        print(f"\nclicks  d2/locRMS > {clicks['thr']:.0f}:  {clicks['count']}   {times}")
+    ultra = probes.get("ultrasonic")
+    if ultra:
+        print(f"16-20 kHz  {ultra['delta_db']:+.1f} dB vs ref")
     if worse is not None:
         print(f"\ngate: {len(worse)} windows worse")
         for row in worse[:40]:
@@ -1122,6 +1181,8 @@ def main():
         "bite": attack_bite(cand), "ref_bite": attack_bite(ref),
         "offbeat": offbeat_rise(cand), "ref_offbeat": offbeat_rise(ref),
     }
+    probes["clicks"] = isolated_clicks(cand)
+    probes["ultrasonic"] = ultrasonic(ref, cand)
     score["probes"] = probes
     outs = outliers(ref_score["windows"], score["windows"])
     score["outliers"] = outs
