@@ -1033,9 +1033,18 @@ export function makeCactus(variant = 0) {
 export function makeRock(variant = 0) {
   const g = new THREE.Group();
   g.name = 'rock';
-  const v = ((variant % 4) + 4) % 4;
   const b = new Batch();
   const m = mat(0xffffff, { vertexColors: true });
+  if (variant === 4) {
+    // tall pale block standing in the water, seen through the haze (no outline)
+    const geo = crystalGeo(0.55, 97, [0.9, 1.5, 0.8], 0.25);
+    geo.translate(0, 0.2, 0);
+    shadeByNormal(geo, '#7f8fc0', '#b8b0c4', '#d8c0c4');
+    b.add(geo, m);
+    b.build(g);
+    return g;
+  }
+  const v = ((variant % 4) + 4) % 4;
   const lumps = [
     [0, 0, 0.5, 0.2],
     [0.38, 0.12, 0.26, 0.05],

@@ -323,6 +323,7 @@ export function createStory({ scene, camera, fence }) {
     add(o, opening ? x + 0.08 : x, opening ? z + 0.85 : z, hash(i, 3) * 6.28, S * (kind === 'cactus' ? 1.0 : 1.1));
     if (kind === 'cactus') o.position.y = opening ? -0.5 : -0.18;
   });
+  add(P.makeRock(4), -14.2, -20.9, 0.6, S * 1.1);
 
   const innerTree = add(P.makeDeadTree(0), ...POS.innerTree, 0.3);
   innerTree.scale.set(S * 0.87, S * 1.29, S * 0.87);
