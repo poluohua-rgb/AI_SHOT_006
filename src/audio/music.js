@@ -49,7 +49,7 @@ const BAR_GAIN = [
   [7.602, 0.95], [9.036, 0.88], [10.47, 0.62], [11.904, 0.85], [13.338, 0.8], [14.772, 0.74],
   [16.206, 0.66], [17.64, 0.85], [19.074, 0.87], [20.508, 0.91], [21.942, 0.74], [23.376, 0.8],
   [24.81, 0.94], [26.244, 0.93], [27.678, 0.83], [29.112, 0.85], [30.546, 0.77], [31.98, 0.93],
-  [33.414, 0.8], [34.848, 0.54], [36.282, 1.08], [37.716, 0.81], [39.15, 0.83], [40.584, 0.82],
+  [33.414, 0.8], [34.848, 0.78], [36.282, 0.96], [37.716, 0.95], [39.15, 0.98], [40.584, 0.96],
   [42.018, 1.33], [43.452, 1.52], [44.886, 0.94], [46.32, 0.72], [47.754, 0.54], [49.188, 0.66],
   [50.622, 0.61], [52.056, 0.72],
 ];
@@ -72,11 +72,13 @@ export function scheduleMusic(k) {
     const p = palette(t);
     const level = vel * barGain(t);
     if (p.chord === 0) continue;
+    // The off-beat chops were landing about 20 ms early of the reference pocket.
+    const pocket = t >= 17.6 && t < 42 ? 0.02 : 0;
     // C4 on the bottom of every triad was a straight line through M1–M8.
     // The same pitch class an octave up breaks that line.
     const voiced = note === 'C4' && t < 46.1 ? 'C5' : note;
     const pan = ((voiced.charCodeAt(0) + (voiced.includes('#') ? 1 : 0)) % 5) * 0.14 - 0.28;
-    play(t, dur * p.stretch, (tt, dd) => {
+    play(t + pocket, dur * p.stretch, (tt, dd) => {
       if (p.kind === 'brass') {
         const low = hz(note) < 200;
         // Mid brass was about 6 dB hot. The low notes stay, the upper ones sit back.
@@ -87,8 +89,8 @@ export function scheduleMusic(k) {
       } else if (t < 46.1) {
         // Reed body plus a short pizzicato. The pad is what made the chords
         // into a bar-long slab; these two stop when the written note stops.
-        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.5, lp: 4200, a: 0.014, pan, chop: true });
-        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.28, lp: 4200, a: 0.014, pan: -pan, detune: 1.005, chop: true });
+        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.5, lp: 4200, a: pocket ? 0.004 : 0.014, pan, chop: true });
+        k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.28, lp: 4200, a: pocket ? 0.004 : 0.014, pan: -pan, detune: 1.005, chop: true });
         k.pluck(tt, { f: voiced, dur: Math.min(0.028, dd), gain: p.chord * level * 0.55, bright: 0.95, pan: -pan });
       }
     });
@@ -102,7 +104,7 @@ export function scheduleMusic(k) {
       // Beats 2 and 4 of the oom-pah sit under beats 1 and 3.
       const step = Math.round((tt - 9.65) / 0.3585);
       const phase = ((step % 4) + 4) % 4;
-      const accent = p.kind !== 'horn' ? 1 : phase === 1 ? 0.69 : phase === 3 ? 0.87 : 1;
+      const accent = p.kind !== 'horn' ? 1 : phase === 1 ? 0.87 : phase === 3 ? 0.87 : 1;
       // City timpani stays centred. Its reverb tail is what 47.7 s still has.
       k.warmBass(tt, {
         f: note, dur: dd, gain: p.bass * level * accent,
@@ -123,9 +125,15 @@ export function scheduleMusic(k) {
       if (t < 46.1) {
         // The two notes inside the 31.5 s hole stay centred and dry.
         const flick = t >= 31.55 && t < 31.95;
+        const trem = t >= 42.0 && t < 44.9;
         const bus = flick ? 'voice' : 'music';
-        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 6400, a: 0.02, pan: flick ? 0 : 0.34, bus, vib: !flick && dd >= 0.3, lead: true });
-        if (!flick) k.reed(tt, { f: note, dur: dd, gain: gain * 0.18, lp: 6400, a: 0.02, pan: -0.4, bus, detune: 1.004, lead: true });
+        // E5 is the root of the tremolo and should lead. G#5 and B5 sit back.
+        const root = trem ? (note === 'E5' ? 1.15 : note === 'G#5' ? 0.62 : 0.5) : 1;
+        const side = trem ? ((Math.round(t * 20) % 2) ? 0.6 : -0.6) : 0.34;
+        // The tremolo skips the Haas pair, which was folding it back to the middle.
+        const lineBus = trem ? 'harm' : bus;
+        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05 * root, lp: 6400, a: 0.02, pan: flick ? 0 : side, bus: lineBus, vib: !flick && dd >= 0.3, lead: true });
+        if (!flick) k.reed(tt, { f: note, dur: dd, gain: gain * (trem ? 0.45 : 0.18) * root, lp: 6400, a: 0.02, pan: side, bus: lineBus, detune: 1.004, lead: true });
       } else if (p.kind === 'mallet') {
         const f = hz(note);
         k.bell(tt, {
