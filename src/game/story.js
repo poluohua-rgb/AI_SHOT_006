@@ -946,6 +946,17 @@ export function createStory({ scene, camera, fence }) {
             const cu = (f - 50) / 7;
             const fade = f < 54 ? 0.85 : clamp((57 - f) / 3) * 0.85;
             FX.drawSplash(ctx, cp.x, cp.y, 0.12 + cu * 0.5, fade, 2.2);
+            ctx.save();
+            ctx.globalAlpha = fade;
+            for (let i = 0; i < 28; i++) {
+              const a = i * 2.4 + f * 0.3;
+              const rr = 4 + (i % 7) * 5;
+              ctx.fillStyle = i % 4 === 0 ? 'rgba(186,230,255,0.92)' : '#ffffff';
+              ctx.beginPath();
+              ctx.arc(cp.x + Math.cos(a) * rr, cp.y - 6 + Math.sin(a) * rr * 0.5, 2.4 + (i % 3), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
           }
         } else if (big) {
           FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.4), 3);
