@@ -356,10 +356,11 @@ export function makeCroc() {
     for (const side of [1, -1]) {
       const ang = side * 0.7;
       const [x, y] = surfacePoint(s, ang);
-      add(front, bumpGeo, spikeSkin, {
-        pos: inFront(x * 0.97, y - 0.04, z),
-        rot: [0, 0, -side * 0.42],
-        scale: [0.22 * size, 0.16 * size, 0.3 * size],
+      // raised conical dorsal ridges (ref f=60), not flat plates
+      add(front, spikeGeo, spikeSkin, {
+        pos: inFront(x * 0.95, y - 0.08, z),
+        rot: [0, 0, -side * 0.38],
+        scale: [0.62 * size, 0.95 * size, 0.85 * size],
       });
       const [ix, iy] = surfacePoint(s, side * 0.3);
       add(front, bumpGeo, spikeSkin, { pos: inFront(ix, iy - 0.05, z + 0.12), rot: [0, 0, -side * 0.2], scale: [0.17 * size, 0.07 * size, 0.24 * size] });
