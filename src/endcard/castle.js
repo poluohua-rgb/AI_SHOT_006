@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, mulberry32 } from '../core/util.js';
 import { FOCAL, cameraAt, groundPoint } from './camera.js';
+import { groundHeight } from './env.js';
 
 // Castle local frame: x to the right, y up, z towards the camera. The front faces of the two
 // big pillars are at z = ZF; the body is centred on the origin.
@@ -639,6 +640,35 @@ export function buildCastle() {
   const crownKeys = [[1537, 4.96], [1538, 2.02], [1539, 0.42], [1540, -0.04], [1541, 0]];
   piece(crown, crownKeys);
 
+  /* ---- the finished castle's shadow on the right meadow: a slanted band from the east wall, traced at f=1570 ---- */
+  const SHADE = [[800, 552], [850, 556], [915, 572], [960, 586], [985, 600], [975, 606], [890, 603], [866, 584], [818, 578], [800, 580]];
+  const shadeW = SHADE.map(([u, v]) => {
+    const p = groundPoint(1570, u, v);
+    return groundPoint(1570, u, v, groundHeight(p.x, p.z));
+  });
+  const sx0 = Math.min(...shadeW.map((p) => p.x)) - 1.5;
+  const sx1 = Math.max(...shadeW.map((p) => p.x)) + 1.5;
+  const sz0 = Math.min(...shadeW.map((p) => p.z)) - 1.5;
+  const sz1 = Math.max(...shadeW.map((p) => p.z)) + 1.5;
+  const shadeMap = canvasTexture(256, 256, (g, w, h) => {
+    g.filter = 'blur(5px)';
+    g.fillStyle = '#fff';
+    g.beginPath();
+    shadeW.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](((p.x - sx0) / (sx1 - sx0)) * w, ((p.z - sz0) / (sz1 - sz0)) * h));
+    g.fill();
+  });
+  const shadeGeo = new THREE.PlaneGeometry(sx1 - sx0, sz1 - sz0, 12, 12);
+  shadeGeo.rotateX(-Math.PI / 2);
+  const sp = shadeGeo.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const x = sp.getX(i) + (sx0 + sx1) / 2;
+    const z = sp.getZ(i) + (sz0 + sz1) / 2;
+    sp.setXYZ(i, x, groundHeight(x, z) + 0.03, z);
+  }
+  const shadeMat = new THREE.MeshBasicMaterial({ color: '#08501c', map: shadeMap, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const shade = new THREE.Mesh(shadeGeo, shadeMat);
+  world.add(shade);
+
   root.position.set(-0.47, 0, 0.3);
   root.rotation.y = THREE.MathUtils.degToRad(6);
 
@@ -681,6 +711,8 @@ export function buildCastle() {
       slab.position.set(lerp(a.x, b.x, k), 0, lerp(a.z, b.z, k));
       slab.scale.set(lerp(a.w, b.w, k), lerp(a.h, b.h, k), 1.0);
     } else slab.visible = false;
+    shade.visible = frame > 1512;
+    shadeMat.opacity = 0.7 * clamp((frame - 1512) / 18);
     // crown squashes slightly on impact
     const sq = frame > 1538.5 && frame < 1540.5 ? 1 - 0.08 * (1 - Math.abs(frame - 1539.4)) : 1;
     crown.scale.set(1 + (1 - sq) * 0.6, sq, 1);
