@@ -477,8 +477,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     [45.95, db(2.72)], [46.15, db(1.72)],
     [46.68, db(1.72)], [46.75, db(1.0)], [46.86, db(1.0)], [46.96, db(1.72)],
     [48.05, db(1.72)], [48.25, db(2.50)],
-    [51.10, db(2.50)], [51.32, db(0.15)],
-    [53.5, db(0.15)],
+    [51.10, db(2.50)], [51.32, db(0.50)],
+    [53.5, db(0.50)],
   ]);
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = ceilingCurve();
