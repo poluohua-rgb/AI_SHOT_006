@@ -251,7 +251,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const cityAir = ctx.createBiquadFilter();
   cityAir.type = 'highshelf';
   cityAir.frequency.value = 8000;
-  glide(cityAir.gain, [[0, 0], [46.95, 0], [47.08, -3], [48.02, -3], [48.18, 0]]);
+  // The shelf was taking another 3 dB off the partials above 8 kHz after
+  // 47.0 s, past where the reference's air sits. Half of it stays.
+  glide(cityAir.gain, [[0, 0], [46.95, 0], [47.08, -1.5], [48.02, -1.5], [48.18, 0]]);
   master.connect(lowShelf).connect(highShelf).connect(body);
   if (dynamics) {
     body.connect(clipIn);
@@ -1092,8 +1094,12 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
     const mix = ctx.createGain();
+    // The last city chord (from 47.0 s) was about 15 dB under the reference
+    // between 3 and 4.5 kHz, which is what holds the 46.1–48.1 s rolloff
+    // down at 3.2 kHz. Only that chord asks for the extra harmonics.
     const partials = o.bright
-      ? [[1, 1], [2, 0.55], [3, 0.34], [4, 0.22], [5, 0.14], [6, 0.08]]
+      ? [[1, 1], [2, 0.55], [3, 0.34], [4, 0.22], [5, 0.14], [6, 0.08],
+         ...(o.top ? [[8, 0.30], [9, 0.26], [10, 0.22], [11, 0.16], [12, 0.20], [14, 0.14]] : [])]
       : [[1, 1], [2, 0.36]];
     for (const [mult, lvl] of partials) {
       const src = osc('sine', t, o.dur);

@@ -87,6 +87,7 @@ export function scheduleMusic(k) {
         k.horn(tt, {
           f: note, dur: dd, gain: p.chord * level * (low ? 0.45 : 0.58),
           a: 0.05, rel: 0.16, pan: low ? 0 : pan * 1.6, bright: !low,
+          top: !low && tt >= 46.95,
         });
       } else if (t < 46.1) {
         // Reed body plus a short pizzicato. The pad is what made the chords

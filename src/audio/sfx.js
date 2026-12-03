@@ -125,11 +125,31 @@ export const FX = {
 
   /** City bells: inharmonic chime, wide, gone before the cut. */
   fanfareBell(k, t, { g = 1, f = 784, ring = false } = {}) {
-    const decays = ring ? [1.4, 1.3, 1.2, 1.05, 0.9] : [0.9, 0.78, 0.66, 0.5, 0.35];
-    const levels = ring ? [0.16, 0.05, 0.22, 0.32, 0.38] : [1, 0.62, 0.4, 0.22, 0.1];
-    const partials = [1, 2, 2.76, 4.07, 5.4].map((r, i) => [f * r, levels[i], decays[i]]);
+    // The ringing bell keeps its lines under 4 kHz a step under the last
+    // pass (they sat 5 dB over the reference) and adds a short, quiet set
+    // above 4 kHz — the reference still has that air, and the last pass had
+    // cut it by about 20 dB. The decays are short so it does not keep
+    // climbing through 47.5 s.
+    const ratios = ring
+      ? [1, 2, 2.76, 4.07, 5.4, 7.0, 8.6, 11.2, 15.0]
+      : [1, 2, 2.76, 4.07, 5.4];
+    const levels = ring
+      ? [0.10, 0.04, 0.20, 0.22, 0.30, 0.028, 0.022, 0.030, 0.020]
+      : [1, 0.62, 0.4, 0.22, 0.1];
+    const decays = ring
+      ? [1.3, 1.15, 1.0, 0.85, 0.7, 0.62, 0.56, 0.5, 0.44]
+      : [0.9, 0.78, 0.66, 0.5, 0.35];
+    const partials = ratios.map((r, i) => [f * r, levels[i], decays[i]]);
     k.bell(t, { gain: 0.18 * g, a: 0.003, pan: 0.78, ring, partials });
     k.bell(t, { gain: 0.12 * g, a: 0.003, pan: -0.72, ring, partials: partials.map(([ff, lvl, dec]) => [ff * 1.003, lvl * 0.7, dec]) });
+    // The two-second rolloff sits on whatever partial is loudest near 47.0 s.
+    // One at 4.4 kHz is where the reference's own 95% point is, and it fades
+    // in after the attack that sets the peak.
+    if (!ring && f > 900) {
+      for (const [r, lvl, pan] of [[4.24, 0.5, -0.4]]) {
+        k.tone(t + 0.14, { f: f * r, dur: 0.5, gain: 0.18 * g * lvl, a: 0.04, hold: 0.16, curve: 2.5, pan, bus: 'wet' });
+      }
+    }
   },
 
   /** Wide crowd under the fanfare. It rises, then fades out instead of stopping. */
