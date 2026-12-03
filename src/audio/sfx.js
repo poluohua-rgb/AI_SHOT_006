@@ -31,10 +31,11 @@ export const FX = {
   },
 
   /** Heavy slap / thud with a low drop and a burst of spray. */
-  impact(k, t, { g = 1, low = 150, len = 1, spray = 1 } = {}) {
-    k.tone(t, { f: low, f2: 42, dur: 0.3 * len, gain: 1.1 * g, a: 0.003 });
-    k.noise(t, { dur: 0.34 * len, gain: 1.0 * g, type: 'lowpass', f: 3200, f2: 260, a: 0.002 });
-    k.noise(t, { dur: 0.03, gain: 0.5 * g, type: 'highpass', f: 2500 });
+  impact(k, t, { g = 1, low = 150, len = 1, spray = 1, crack = 1, boom = 1 } = {}) {
+    k.tone(t, { f: low, f2: 42, dur: 0.3 * len, gain: 1.1 * g * boom, a: 0.003 });
+    // `crack` is the 1.5–8 kHz slap. The low tone is the boom and stays.
+    k.noise(t, { dur: 0.34 * len, gain: 1.0 * g * crack, type: 'lowpass', f: 3200, f2: 260, a: 0.002 });
+    k.noise(t, { dur: 0.03, gain: 0.5 * g * crack, type: 'highpass', f: 2500 });
     if (spray) {
       k.noise(t + 0.01, { dur: 0.5 * len, gain: 0.5 * g * spray, f: 2600, f2: 1300, q: 0.6, a: 0.02, hold: 0.08 });
       k.noise(t + 0.02, { dur: 0.42 * len, gain: 0.25 * g * spray, type: 'highpass', f: 5000, a: 0.02, hold: 0.05 });
@@ -74,10 +75,10 @@ export const FX = {
   },
 
   /** Camera whip: band-passed air that sweeps up and back. */
-  whoosh(k, t, { g = 1, dur = 0.3, f1 = 500, f2 = 2600 } = {}) {
-    k.noise(t, { dur, gain: 0.6 * g, f: f1, f2, fdur: dur * 0.55, q: 1.3, swell: 0.45 });
+  whoosh(k, t, { g = 1, dur = 0.3, f1 = 500, f2 = 2600, crack = 1 } = {}) {
+    k.noise(t, { dur, gain: 0.6 * g * crack, f: f1, f2, fdur: dur * 0.55, q: 1.3, swell: 0.45 });
     k.noise(t, { dur, gain: 0.3 * g, type: 'lowpass', f: 500, swell: 0.4, kind: 'brown' });
-    k.noise(t, { dur, gain: 0.04 * g, type: 'highpass', f: 3200, kind: 'pink', swell: 0.45 });
+    k.noise(t, { dur, gain: 0.04 * g * crack, type: 'highpass', f: 3200, kind: 'pink', swell: 0.45 });
   },
 
   /** Icon pop: quick rising bloop. */
@@ -124,16 +125,16 @@ export const FX = {
 
   /** City bells: inharmonic chime, wide, gone before the cut. */
   fanfareBell(k, t, { g = 1, f = 784 } = {}) {
-    const partials = [1, 2, 2.76, 4.07, 5.4].map((r, i) => [f * r, [1, 0.55, 0.32, 0.18, 0.1][i], 0.85 - i * 0.08]);
+    const partials = [1, 2, 2.76, 4.07, 5.4].map((r, i) => [f * r, [1, 0.55, 0.32, 0.18, 0.1][i], [1.45, 1.1, 0.7, 0.4, 0.26][i]]);
     k.bell(t, { gain: 0.18 * g, a: 0.003, pan: 0.78, partials });
     k.bell(t, { gain: 0.12 * g, a: 0.003, pan: -0.72, partials: partials.map(([ff, lvl, dec]) => [ff * 1.003, lvl * 0.7, dec]) });
   },
 
   /** Wide crowd under the fanfare. It rises, then fades out instead of stopping. */
   cheer(k, t, { g = 1, dur = 1.7, swell = 0.4 } = {}) {
-    k.noise(t, { dur, gain: 0.4 * g, f: 1600, q: 0.45, kind: 'pink', swell, pan: 0.88 });
-    k.noise(t, { dur, gain: 0.4 * g, f: 2200, q: 0.5, kind: 'pink', swell, pan: -0.88 });
-    k.noise(t, { dur: dur * 0.9, gain: 0.22 * g, type: 'highpass', f: 3200, kind: 'pink', swell, pan: 0.4 });
+    k.noise(t, { dur, gain: 0.34 * g, f: 1400, q: 1.2, kind: 'pink', swell, pan: 0.88 });
+    k.noise(t, { dur, gain: 0.34 * g, f: 2100, q: 1.2, kind: 'pink', swell, pan: -0.88 });
+    k.noise(t, { dur: dur * 0.5, gain: 0.08 * g, type: 'highpass', f: 3200, kind: 'pink', swell, pan: 0.4 });
   },
 
   /** Night-fall shimmer: four sustained glassy partials. */
@@ -169,13 +170,14 @@ export const FX = {
   },
 
   /** Coin clink (picked up / dropped on a pad). */
-  coin(k, t, { g = 1, f = 2250 } = {}) {
-    k.bell(t, { gain: 0.15 * g, bus: 'sfx', partials: [[f, 1, 0.14], [f * 1.48, 0.7, 0.12], [f * 2.7, 0.3, 0.07]] });
-    k.noise(t, { dur: 0.02, gain: 0.12 * g, type: 'highpass', f: 6000 });
+  coin(k, t, { g = 1, f = 2250, roof = 0 } = {}) {
+    const partials = [[f, 1, 0.14], [f * 1.48, 0.7, 0.12], [f * 2.7, 0.3, 0.07]].filter(([ff]) => !roof || ff < roof);
+    k.bell(t, { gain: 0.15 * g, bus: 'sfx', partials });
+    k.noise(t, { dur: 0.02, gain: 0.12 * g, type: 'highpass', f: 6000, roof });
   },
 
   /** Burst into a shower of coins: bright hiss that rains out, with many random clinks. */
-  coinShower(k, t, { g = 1, dur = 1.1, seed = 5, bright = 1, move = false } = {}) {
+  coinShower(k, t, { g = 1, dur = 1.1, seed = 5, bright = 1, move = false, roof = 0, body = 1 } = {}) {
     // The 5–9 kHz layers were a white hiss over 37.2–38.4 s (centroid ~5600 Hz
     // against the reference ~2800). Keep the body of the shower, lose the hiss.
     // `move` breaks the wall into short gusts so it is not one flat block.
@@ -184,16 +186,18 @@ export const FX = {
       for (let x = 0; x < dur - 0.06; x += 0.09 + wob() * 0.11) {
         const len = 0.06 + wob() * 0.08;
         k.noise(t + x, { dur: len, gain: 0.42 * g, f: 1500, q: 0.7, a: 0.008, curve: 3.5 });
-        k.noise(t + x, { dur: len * 0.7, gain: 0.1 * g * bright, type: 'highpass', f: 3000, a: 0.006, curve: 4 });
+        k.noise(t + x, { dur: len * 0.85, gain: 0.28 * g * bright, f: 340, q: 0.7, a: 0.008, curve: 3.5 });
+        k.noise(t + x, { dur: len * 0.7, gain: 0.4 * g * bright, type: 'highpass', f: 3200, a: 0.006, curve: 4 });
+        k.noise(t + x, { dur: len * 0.55, gain: 0.3 * g * bright, f: 6200, q: 1.1, a: 0.006, curve: 4 });
       }
     } else {
-      k.noise(t, { dur, gain: 0.26 * g * bright, type: 'highpass', f: 3600, a: 0.01, hold: dur * 0.45, curve: 3.2 });
-      k.noise(t, { dur: dur * 0.95, gain: 0.58 * g, f: 1900, q: 0.55, a: 0.01, hold: dur * 0.55, curve: 2.8 });
-      k.noise(t, { dur, gain: 0.16 * g * bright, f: 4400, q: 0.7, a: 0.01, hold: dur * 0.4, curve: 3.2 });
+      k.noise(t, { dur, gain: 0.26 * g * bright, type: 'highpass', f: 3600, a: 0.01, hold: dur * 0.45, curve: 3.2, roof });
+      k.noise(t, { dur: dur * 0.95, gain: 0.58 * g * body, f: 1900, q: 0.55, a: 0.01, hold: dur * 0.55, curve: 2.8, roof });
+      k.noise(t, { dur, gain: 0.16 * g * bright, f: 4400, q: 0.7, a: 0.01, hold: dur * 0.4, curve: 3.2, roof });
     }
     const rnd = mulberry32(seed);
     for (let x = 0.02; x < dur * 0.85; x += 0.035 + rnd() * 0.05) {
-      FX.coin(k, t + x, { g: g * (0.35 + rnd() * 0.5) * (1 - x / dur), f: 2000 + rnd() * 2600 });
+      FX.coin(k, t + x, { g: g * (0.35 + rnd() * 0.5) * (1 - x / dur), f: 2000 + rnd() * 2600, roof });
     }
   },
 

@@ -35,7 +35,7 @@ function palette(t) {
   // Stretching them would turn the off-beat chops back into a pad.
   if (t < 46.1) return { kind: 'horn', chord: 0.16, bass: 0.22, mel: 0.11, lp: 2400, a: 0.012, rel: 0.07, stretch: 1 };
   // City fanfare: brass and timpani, and it is over at 47.45 s.
-  if (t < 47.45) return { kind: 'brass', chord: 0.16, bass: 0.19, mel: 0, lp: 4500, a: 0.05, rel: 0.16, stretch: 1 };
+  if (t < 47.45) return { kind: 'brass', chord: 0.16, bass: 0.26, mel: 0, lp: 4500, a: 0.05, rel: 0.16, stretch: 1 };
   // Dark percussion under the castle, and nothing at all once the line starts.
   if (t < 51.2) return { kind: 'drum', chord: 0, bass: 0.18, mel: 0, lp: 400, a: 0.01, rel: 0.08, stretch: 1 };
   return { kind: 'none', chord: 0, bass: 0, mel: 0, lp: 400, a: 0.01, rel: 0.05, stretch: 1 };

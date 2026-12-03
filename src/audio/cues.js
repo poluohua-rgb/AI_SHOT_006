@@ -53,7 +53,7 @@ export const CUES = [
 
   // --- 4.37-7.3 s: villager wails, king answers, handshake pop, recruit ---
   // The reference wail's strong partial is the second harmonic, near 820 Hz, not the fundamental.
-  v(4.37, 0.53, [[0, 400], [0.1, 430], [0.23, 400], [0.39, 362], [0.53, 380]], ['u', 'u'], 2.7, { body: 0.12, breath: 0.05, amp: [[0, 0], [0.08, 0.6], [0.2, 1], [0.42, 1], [0.53, 0]] }),
+  v(4.37, 0.53, [[0, 400], [0.1, 430], [0.23, 400], [0.39, 362], [0.53, 380]], ['u', 'u'], 1.35, { body: 0.12, breath: 0.05, amp: [[0, 0], [0.08, 0.6], [0.2, 1], [0.42, 1], [0.53, 0]] }),
   v(5.08, 0.32, [[0, 100], [0.1, 184], [0.15, 184], [0.32, 100]], 'o', 2.6, { a: 0.06 }),
   // 5.50 s: the king is in the water under the crocodile's tail. The
   // reference keeps a bright spray (2–8 kHz, about +12 to +26 dB) for
@@ -104,7 +104,7 @@ export const CUES = [
   [13.73, 'impact', { g: 0.5, spray: 0.4 }],
   [13.82, 'growl', { dur: 0.88, f: 66, formant: [820, 500], g: 0.5 }],
   [14.15, 'impact', { g: 0.2 }],
-  [14.15, 'coinShower', { dur: 1.15, g: 0.75, bright: 0.45 }],
+  [14.15, 'coinShower', { dur: 1.15, g: 0.75, bright: 0.45, roof: 9500, body: 0.71 }],
   // The shower's bright tail used to hold 15.00–15.25 s up; without it the window is a hole.
   [14.96, 'tone', { f: 220, dur: 0.32, gain: 0.045, type: 'triangle', a: 0.02, hold: 0.16, bus: 'sfx' }],
   [15.15, 'collect', { dur: 0.63, g: 1.1, body: 0.28 }],
@@ -179,8 +179,8 @@ export const CUES = [
   // --- 37.45-38.3 s coins picked up; 38.64-39.14 s 50 coins paid; 39.385 s barracks pops up ---
   ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05, 38.3].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130 }]),
   ...['D5', 'G5', 'B5'].map((n, i) => [37.42, 'tone', { f: n, dur: 1.0, gain: 0.045, type: 'triangle', a: 0.05, hold: 0.8, bus: 'wet', pan: i * 0.3 - 0.3 }]),
-  [37.42, 'coinShower', { dur: 0.9, g: 0.30, seed: 8, bright: 0.5, move: true }],
-  [37.42, 'bed', { dur: 0.9, g: 0.055, low: 1, f: 420 }],
+  [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true }],
+  [37.42, 'bed', { dur: 0.9, g: 0.17, low: 1, f: 320 }],
   ...range(6, (i) => [38.64 + i * 0.1, 'coinTick', { g: 0.5 }]),
   [39.385, 'thump', { g: 0.62 }],
   [39.385, 'poof', { g: 0.3 }],
@@ -223,8 +223,8 @@ export const CUES = [
   // 46.25 s: the town hall goes up (the orange glow, wood jumping to 800).
   // The reference is brighter in the 80 ms before the impact, 500 Hz–4 kHz,
   // which the build whoosh was not covering.
-  [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400 }],
-  [46.25, 'impact', { g: 0.22, spray: 0 }],
+  [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400, crack: 0.33 }],
+  [46.25, 'impact', { g: 0.22, spray: 0, crack: 0.33 }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
   [46.40, 'fanfareBell', { f: 784, g: 1.01 }],
   [46.75, 'fanfareBell', { f: 1046, g: 0.90 }],
@@ -233,21 +233,21 @@ export const CUES = [
   // so 47.7 s is a tail and not a hole.
   [46.15, 'swell', { dur: 1.35, g: 0.22 }],
   // Peaks near 47.0 and is about 12 dB down by 47.4, so the bells are left clean.
-  [46.20, 'cheer', { dur: 1.42, g: 1.15, swell: 0.56 }],
+  [46.20, 'cheer', { dur: 1.85, g: 1.05, swell: 0.44 }],
   [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],
 
   // --- 48.51 s end card: hammer blow, castle pieces drop, wordless announcer babble (two 4-syllable phrases) ---
   [48.445, 'block', { g: 0.1, f: 180 }],
-  [48.51, 'hammer', { g: 0.4 }],
+  [48.51, 'hammer', { g: 0.28 }],
   // The hammer dies and the next blocks leave 48.75 s about 8 dB under.
   [48.58, 'bed', { dur: 0.7, g: 0.12, low: 0.8, f: 900, flat: true }],
   [48.56, 'clatter', { dur: 0.7, g: 0.07, seed: 9 }],
   [49.26, 'clatter', { dur: 0.76, g: 0.15, seed: 10 }],
   [49.94, 'clatter', { dur: 0.92, g: 0.13, seed: 11 }],
   [48.7, 'block', { g: 0.17 }],
-  [48.85, 'block', { g: 0.22, f: 150 }],
+  [48.80, 'block', { g: 0.26, f: 72 }],
   [48.88, 'block', { g: 0.04 }],
   [49.27, 'block', { g: 0.24 }],
   [49.37, 'block', { g: 0.22, f: 160 }],

@@ -543,7 +543,31 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const g = ctx.createGain();
     if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
     else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.016, o.hold ?? 0, o.curve ?? 5.5);
-    src.connect(flt).connect(g);
+    let node = flt;
+    // Four poles. The 14.15 s cascade was still wide open at 10–14 kHz.
+    if (o.roof) {
+      for (const q of [0.5412, 1.3066]) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = o.roof;
+        lp.Q.value = q;
+        node.connect(lp);
+        node = lp;
+      }
+      // The Butterworth skirt is still only a few dB down at 10.2 kHz, which is
+      // where this cue peaks. The reference is already gone there.
+      for (const [f, q, gain] of [[10450, 14, -9], [11400, 8, -8]]) {
+        const dip = ctx.createBiquadFilter();
+        dip.type = 'peaking';
+        dip.frequency.value = f;
+        dip.Q.value = q;
+        dip.gain.value = gain;
+        node.connect(dip);
+        node = dip;
+      }
+    }
+    node.connect(g);
+    src.connect(flt);
     output(g, o);
   }
 
