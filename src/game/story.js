@@ -605,7 +605,7 @@ export function createStory({ scene, camera, fence }) {
     // the two swimmers who become woodcutters
     const sw = [
       [swim1, worker1, [9.6, -9.3], [9.2, -8.8], 733, w1Pos, [9.0, -10.9], 782, 1080, 0.9],
-      [swim2, worker2, [11.5, -8.0], [11.6, -7.2], 757, w2Pos, [10.8, -11.2], 815, 1074, -1.3],
+      [swim2, worker2, [11.5, -8.0], [11.6, -7.2], 757, w2Pos, [10.8, -11.2], 815, 1072, -1.3],
     ];
     for (const [sv, wk, wpos, lpos, revive, posFn, tree, chopFrom, dies, lieYaw] of sw) {
       sv.visible = f < revive;
@@ -626,7 +626,7 @@ export function createStory({ scene, camera, fence }) {
         if (f >= dies) {
           place(wk, p[0], p[1], lieYaw);
           wk.userData.pose('lie', t);
-        } else if (f >= 1058) {
+        } else if (f >= 1062) {
           place(wk, p[0], p[1], f >= 1060 && speedOf(posFn, f) > 0.3 ? yawTo(-0.5, 1) : yawTo(1, 0.6));
           wk.userData.pose(f >= 1060 && speedOf(posFn, f) > 0.3 ? 'run' : 'scared', t);
         } else if (f >= chopFrom) {
@@ -667,7 +667,7 @@ export function createStory({ scene, camera, fence }) {
       granny.userData.pose(u < 1 ? 'idle' : 'mine', (f - 974) / 30 + 0.3);
     }
     // ghosts of the fallen woodcutters
-    [[ghost2, 1075, 1092, w2Pos(1075)], [ghost, 1080, 1094, w1Pos(1080)]].forEach(([g, f0, f1, p]) => {
+    [[ghost2, 1072, 1092, w2Pos(1072)], [ghost, 1080, 1094, w1Pos(1080)]].forEach(([g, f0, f1, p]) => {
       g.visible = f >= f0 && f < f1;
       if (!g.visible) return;
       const u = seg(f, f0, f1);
@@ -1127,7 +1127,7 @@ export function createStory({ scene, camera, fence }) {
     // -- king's mood bubbles
     const moods = [
       [244, 293, 'strain', 38], [300, 325, 'happy', 46], [408, 426, 'happy', 40], [426, 444, 'laugh', 42], [998, 1012, 'shock', 48],
-      [1058, 1088, 'scream', 50], [1098, 1117, 'rage', 47],
+      [1062, 1088, 'scream', 50], [1098, 1117, 'rage', 47],
     ];
     for (const [a, b, kind, r] of moods) {
       if (f >= a && f < b) FX.drawBubble(ctx, kingHead.x, kingHead.y + (kind === 'shock' ? 58 : 0), kind, r * bubbleScale(f, a, b), 1, t);
@@ -1241,11 +1241,11 @@ export function createStory({ scene, camera, fence }) {
     for (let k = 0; k < 20; k++) {
       const f1 = 790 + k * 15;
       const f2 = 820 + k * 15;
-      if (f1 < 1056) {
+      if (f1 < 1026) {
         floater(f1, POS.trees[0][0] + 0.15, 1.9, POS.trees[0][1], '+100');
         floater(f1 + 1, POS.trees[0][0] + 0.4, 2.55, POS.trees[0][1] + 0.1, '+100');
       }
-      if (f2 < 1056) floater(f2, POS.trees[1][0] + 0.3, 2.1, POS.trees[1][1], '+100');
+      if (f2 < 1026) floater(f2, POS.trees[1][0] + 0.3, 2.1, POS.trees[1][1], '+100');
     }
     // -- revived villagers
     for (const [f0, wx, wz] of [[726, 9.2, -8.8], [750, 11.6, -7.2]]) {
