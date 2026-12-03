@@ -24,6 +24,9 @@ export const CUES = [
   // Stops for the break at 31.50 s. The chops and the bass are already
   // out; this bed was the side energy that kept the gap from going quiet.
   [25.4, 'bed', { dur: 6.10, g: 0.20, low: 0.3, f: 1500 }],
+  // A whisper of room, not the chords. The side drop wants about 10 dB,
+  // and with the posts gone the hole was a digital floor.
+  [31.52, 'bed', { dur: 0.40, g: 0.13, low: 0.05, f: 2000 }],
   [31.93, 'bed', { dur: 1.27, g: 0.20, low: 0.3, f: 1500 }],
   // 37.2–38.4 s is already as bright as the reference. A full bed there
   // pulls the centroid down, so this stretch stays lighter.
@@ -104,7 +107,7 @@ export const CUES = [
   [14.15, 'coinShower', { dur: 1.15, g: 0.75 }],
   // The shower's bright tail used to hold 15.00–15.25 s up; without it the window is a hole.
   [14.96, 'tone', { f: 220, dur: 0.32, gain: 0.045, type: 'triangle', a: 0.02, hold: 0.16, bus: 'sfx' }],
-  [15.15, 'collect', { dur: 0.63, g: 1.1 }],
+  [15.15, 'collect', { dur: 0.63, g: 1.1, body: 0.28 }],
   ...range(5, (i) => [15.34 + i * 0.08, 'coin', { g: 0.45, f: 2100 + i * 160 }]),
 
   // --- 15.85-17.5 s: "!!". The two swimmers' shouts are generated clips (voices.js),
@@ -146,7 +149,9 @@ export const CUES = [
   // --- 29.2 s counter; 29.85 s bundle; 30.38-31.88 s fence dragged (a post every 0.1 s); 31.86 s sand ---
   [29.2, 'ticks', { dur: 0.95, g: 1.15 }],
   [29.845, 'ding', { g: 0.5 }],
-  ...[100, 75, 150, 88, 250, 100, 88, 100, 100, 100, 100, 112, 125, 88, 88, 100].map((f, i) => [30.38 + i * 0.1, 'post', { g: 0.2 + 0.05 * ((i * 3) % 4) / 3, f }]),
+  // Posts stop at the 31.5 s hole. The later ones were the side energy
+  // that kept the break from going quiet.
+  ...[100, 75, 150, 88, 250, 100, 88, 100, 100, 100, 100, 112].map((f, i) => [30.38 + i * 0.1, 'post', { g: 0.2 + 0.05 * ((i * 3) % 4) / 3, f }]),
   [31.96, 'sandFill', { dur: 0.6, g: 0.5 }],
   v(32.4, 0.6, [[0, 526], [0.1, 620], [0.2, 670], [0.33, 684], [0.42, 630], [0.5, 540], [0.6, 440]], ['e', 'a'], 0.95),
   // 32.75 s: the worker's pick is in the gold. The reference has a short

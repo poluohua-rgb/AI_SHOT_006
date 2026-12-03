@@ -188,14 +188,14 @@ export const FX = {
   },
 
   /** Steady coin-collect whirr: a held tone with glitter on top. */
-  collect(k, t, { g = 1, dur = 0.6, f = 622 } = {}) {
+  collect(k, t, { g = 1, dur = 0.6, f = 622, body = 1 } = {}) {
     // The 622 Hz partial sat about 19 dB over the reference. Other collects (around 1 kHz) keep the old level.
     const tone = f < 800 ? 0.0024 : 0.02;
     k.tone(t, { f, dur, gain: tone * g, type: 'triangle', a: 0.03, hold: dur * 0.75 });
     k.noise(t + dur * 0.3, { dur: dur * 0.7, gain: 0.25 * g, f: 9500, q: 3, a: 0.03, hold: dur * 0.5 });
     if (f < 800) {
       // The 622 Hz partial was about 19 dB hot. These replace its energy off that frequency.
-      k.noise(t, { dur: dur * 0.95, gain: 0.11 * g, type: 'lowpass', f: 340, a: 0.02, hold: dur * 0.55, curve: 2.2 });
+      k.noise(t, { dur: dur * 0.95, gain: 0.11 * g * body, type: 'lowpass', f: 340, a: 0.02, hold: dur * 0.55, curve: 2.2 });
       k.noise(t + 0.05, { dur: dur * 0.85, gain: 0.2 * g, f: 1800, q: 0.5, a: 0.02, hold: dur * 0.5, curve: 2.4 });
     }
   },

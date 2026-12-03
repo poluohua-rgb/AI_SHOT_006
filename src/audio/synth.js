@@ -303,9 +303,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   reverb.connect(wet).connect(master);
   // The bar at 31.5 s is a hole. The reverb tail was the side energy
   // still sitting in it, so the tail ducks out and comes back after.
+  // The bar before the shouts has to fall away. The notes already stop
+  // at 15.03 s; this is the tail.
+  wet.gain.setValueAtTime(0.9, T(15.05));
+  wet.gain.linearRampToValueAtTime(0.1, T(15.22));
+  wet.gain.setValueAtTime(0.1, T(15.70));
+  wet.gain.linearRampToValueAtTime(0.9, T(15.88));
   wet.gain.setValueAtTime(0.9, T(31.50));
-  wet.gain.linearRampToValueAtTime(0.02, T(31.54));
-  wet.gain.setValueAtTime(0.02, T(31.90));
+  wet.gain.linearRampToValueAtTime(0.08, T(31.56));
+  wet.gain.setValueAtTime(0.08, T(31.90));
   wet.gain.linearRampToValueAtTime(0.9, T(31.96));
 
   const buses = {};
@@ -321,7 +327,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     buses[name] = g;
     return g;
   }
-  bus('music', 1, 0.34);
+  const musicBus = bus('music', 1, 0.34);
+  // The 31.5 s hole. Chords and bass are already out; this kills the dry
+  // tail and the send, so the side drops with them. The pickup is on the
+  // voice bus and stays.
+  musicBus.gain.setValueAtTime(1, T(0));
+  musicBus.gain.setValueAtTime(1, T(31.42));
+  musicBus.gain.linearRampToValueAtTime(0.05, T(31.52));
+  musicBus.gain.setValueAtTime(0.05, T(31.90));
+  musicBus.gain.linearRampToValueAtTime(1, T(31.98));
   bus('strings', 1, 0.85);
   bus('sfx', 1, 0.2);
   // Gameplay effects were dull between 2.5 and 11 kHz. The shelf is only on
@@ -603,7 +617,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function warmBass(t, o) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
-    const partials = [[1, 1], [2, 0.84], [3, 0.27], [4, 0.23], [5, 0.17]];
+    const partials = [[1, 1], [2, 0.63], [3, 0.27], [4, 0.23], [5, 0.17]];
     const sum = partials.reduce((s, p) => s + p[1], 0);
     const mix = ctx.createGain();
     for (const [mult, lvl] of partials) {
