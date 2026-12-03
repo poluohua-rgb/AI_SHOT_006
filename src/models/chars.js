@@ -1060,7 +1060,7 @@ export function makeSoldier(team = 'red') {
   }
   if (team === 'red') {
     // ref sheet 11: only a warm peach chin shows under the sloped visor (215,153,123), no eyes
-    head.add(rbox(0.44, 0.2, 0.14, 0.07, '#d7997b', { k: 1, pos: [0, 0.15, 0.32] }));
+    head.add(rbox(0.52, 0.25, 0.16, 0.08, '#d7997b', { k: 1, pos: [0, 0.13, 0.33] }));
   } else {
     head.add(rbox(0.46, 0.2, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.18, 0.3] }));
     for (const s of [-1, 1]) {
