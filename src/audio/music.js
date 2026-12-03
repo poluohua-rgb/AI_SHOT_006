@@ -89,7 +89,7 @@ export function scheduleMusic(k) {
         // into a bar-long slab; these two stop when the written note stops.
         k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.5, lp: 4200, a: 0.014, pan, chop: true });
         k.reed(tt, { f: voiced, dur: dd, gain: p.chord * level * 0.28, lp: 4200, a: 0.014, pan: -pan, detune: 1.005, chop: true });
-        k.pluck(tt, { f: voiced, dur: Math.min(0.07, dd), gain: p.chord * level * 0.16, bright: 0.45, pan: -pan });
+        k.pluck(tt, { f: voiced, dur: Math.min(0.028, dd), gain: p.chord * level * 0.55, bright: 0.95, pan: -pan });
       }
     });
   }
@@ -124,8 +124,8 @@ export function scheduleMusic(k) {
         // The two notes inside the 31.5 s hole stay centred and dry.
         const flick = t >= 31.55 && t < 31.95;
         const bus = flick ? 'voice' : 'music';
-        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 6400, a: 0.02, pan: flick ? 0 : 0.34, bus, vib: !flick && dd >= 0.3 });
-        if (!flick) k.reed(tt, { f: note, dur: dd, gain: gain * 0.18, lp: 6400, a: 0.02, pan: -0.4, bus, detune: 1.004 });
+        k.reed(tt, { f: note, dur: dd, gain: gain * 1.05, lp: 6400, a: 0.02, pan: flick ? 0 : 0.34, bus, vib: !flick && dd >= 0.3, lead: true });
+        if (!flick) k.reed(tt, { f: note, dur: dd, gain: gain * 0.18, lp: 6400, a: 0.02, pan: -0.4, bus, detune: 1.004, lead: true });
       } else if (p.kind === 'mallet') {
         const f = hz(note);
         k.bell(tt, {

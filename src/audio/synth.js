@@ -470,9 +470,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
 
   // Free-reed shape. The chords in the reference carry H3 at -5.6 dB and
   // H5 at -9.7 dB, with the evens only a little quieter (H2 -7.2, H4 -11.1).
-  const reedWave = ctx.createPeriodicWave(
+  // The lead wants less buzz (its H3 was already hotter than the reference).
+  // The chops want the opposite: H2 and H3 up around -7 and -6 dB.
+  const leadWave = ctx.createPeriodicWave(
     new Float32Array(8),
-    new Float32Array([0, 1, 0.98, 1.05, 0.26, 0.38, 0.12, 0.08])
+    new Float32Array([0, 1, 0.62, 0.4, 0.16, 0.1, 0.05, 0.03])
+  );
+  const chopWave = ctx.createPeriodicWave(
+    new Float32Array(8),
+    new Float32Array([0, 1, 1.35, 1.45, 0.42, 0.5, 0.16, 0.08])
   );
 
   function osc(type, t, dur) {
@@ -711,7 +717,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function warmBass(t, o) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
-    const partials = [[1, 1], [2, 0.63], [3, 0.27], [4, 0.23], [5, 0.17]];
+    const partials = [[1, 1], [2, 1.05], [3, 0.27], [4, 0.23], [5, 0.17]];
     const sum = partials.reduce((s, p) => s + p[1], 0);
     const mix = ctx.createGain();
     for (const [mult, lvl] of partials) {
@@ -781,7 +787,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   /** Accordion reed: the odd-strong wave above, a short attack, no held pad. { f, dur, gain, pan, lp, a } */
   function reed(t, o) {
     if (!live(t, o.dur)) return;
-    const src = osc(reedWave, t, o.dur + (o.vib ? 0.05 : 0));
+    const src = osc(o.lead ? leadWave : chopWave, t, o.dur + (o.vib ? 0.05 : 0));
     src.frequency.value = hz(o.f) * (o.detune || 1);
     if (o.vib) {
       const lfo = ctx.createOscillator();
@@ -795,8 +801,14 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = o.lp || 4200;
-    f.Q.value = 0.5;
+    f.Q.value = 0.7;
+    // Bright for the attack, then the body darkens. A fixed cutoff was
+    // about half as lively inside the note as the reference.
+    const open = Math.min(o.lead ? 7000 : 8200, (o.lp || 4200) * 1.7);
+    const shut = Math.max(700, (o.lp || 4200) * (o.chop ? 0.42 : 0.55));
+    const settle = Math.min(o.chop ? 0.04 : 0.1, Math.max(0.025, o.dur * 0.5));
+    f.frequency.setValueAtTime(open, T(t));
+    f.frequency.exponentialRampToValueAtTime(shut, T(t + settle));
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.014, o.dur * 0.3);
     // Chops peak in the first 20 ms and are half gone by 50 ms. Melody notes
@@ -806,6 +818,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       : [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.55), o.gain * 0.6], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]];
     ramp(g.gain, t, shape);
     src.connect(f).connect(g);
+    // Tongue / reed chiff. The first 20 ms carry the bite above 2 kHz.
+    const puff = noiseSource(t, 0.03, 'white');
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = o.chop ? 2400 : 2800;
+    const pg = ctx.createGain();
+    const bite = o.gain * (o.chop ? 1.5 : 0.28);
+    ramp(pg.gain, t, [[0, bite], [0.008, bite], [0.028, 0]]);
+    puff.connect(hp).connect(pg).connect(g);
     output(g, { bus: 'music', ...o });
   }
 
