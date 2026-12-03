@@ -179,7 +179,7 @@ export const CUES = [
   [34.9, 'horde', { dur: 0.65, g: 0.7 }],
   // These two were an F, and that F was the whole of M13's melody band.
   // The reference there peaks at G# and then D.
-  v(35.4, 0.2, [[0, 415], [0.2, 415]], 'a', 1.7, { formants: [830, 1244, 1660], bus: 'mid' }),
+  v(35.4, 0.2, [[0, 440], [0.2, 440]], 'a', 1.7, { formants: [880, 1320, 1760], bus: 'mid' }),
   v(35.6, 0.25, [[0, 294], [0.25, 294]], 'a', 1.7, { formants: [588, 882, 1176], bus: 'mid' }),
   [36.0, 'horde', { dur: 0.32, g: 0.5 }],
   v(35.97, 0.2, [[0, 247], [0.2, 247]], 'o', 0.75, { formants: [494, 587, 698] }),

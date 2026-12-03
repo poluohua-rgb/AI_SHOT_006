@@ -137,9 +137,9 @@ export function scheduleMusic(k) {
         // Gameplay lead skips the Haas pair. On the wide bus it was the side
         // energy sitting on the downbeat between the chops.
         const bus = flick ? 'voice' : trem ? 'music' : 'mid';
-        // E5 is the root of the tremolo and should lead. G#5 and B5 sit back.
-        // The harm bus skips the clipper, so this has to sit under the roof by itself.
-        const root = trem ? (note === 'E5' ? 0.44 : note === 'G#5' ? 0.24 : 0.19) : 1;
+        // One line now, not the E/G#/B stack, so every note speaks at the
+        // level the E5 used to. The harm bus skips the clipper.
+        const root = trem ? (note === 'G#5' ? 0.24 : note === 'B5' ? 0.19 : 0.5) : 1;
         // Centred on the downbeat. A panned lead was the side energy between
         // the chops, and that is what kept the side from dropping.
         const side = trem ? ((Math.round(t * 20) % 2) ? 0.6 : -0.6) : 0.14;
