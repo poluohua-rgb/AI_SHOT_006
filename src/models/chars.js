@@ -497,6 +497,13 @@ function poseHuman(j, cfg, anim, t, opts) {
       head.rotation.z = 0.12;
       break;
     }
+    case 'raise': {
+      armL.rotation.set(-2.9, 0, 0.35);
+      armR.rotation.set(-2.9, 0, -0.35);
+      body.rotation.x = -0.22;
+      head.rotation.x = -0.28;
+      break;
+    }
     case 'scared': {
       const sh = Math.sin(t * 46);
       rig.position.x = sh * 0.014;

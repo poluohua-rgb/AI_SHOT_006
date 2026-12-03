@@ -644,7 +644,7 @@ export function createStory({ scene, camera, fence }) {
     } else {
       const u = seg(f, 964, 972);
       place(miner, lerp(top[0], 8.75, u), lerp(top[1], 4.85, u), yawTo(0.35, 1), 1.55 * (1 - u) + Math.sin(u * Math.PI) * 0.8);
-      miner.userData.pose(u < 1 ? 'idle' : 'mine', (f - 972) / 30);
+      miner.userData.pose(f >= 968 && f < 1005 ? 'raise' : u < 1 ? 'idle' : 'mine', (f - 972) / 30);
     }
     if (f < 964) {
       place(granny, POS.mine[0] - 0.02, POS.mine[1] + 0.3, yawTo(-0.3, 1), 0.9);
