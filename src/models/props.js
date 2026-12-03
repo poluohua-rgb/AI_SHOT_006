@@ -596,9 +596,10 @@ export function makePlankDebris(seed = 1) {
     }
     pts.push(best.c);
   }
-  const im = instanced(logGeo(1.05, 0.3, 0.24), plankMat(), 14, (o, i) => {
+  // short round logs from the smashed barricade, darker than the fresh planks (ref f=1260-1290)
+  const im = instanced(logGeo(0.85, 0.3, 0.3), mat(0xa86a50, { vertexColors: true }), 14, (o, i) => {
     const [x, z, a] = pts[i];
-    o.position.set(x, 0.12, z);
+    o.position.set(x, 0.15, z);
     o.rotation.set(0, a, 0);
   });
   g.add(im);

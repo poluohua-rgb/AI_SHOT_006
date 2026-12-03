@@ -374,7 +374,7 @@ export function createStory({ scene, camera, fence }) {
   add(P.makeCrate(0), 39.6, -23.6, 0.3, S);
   add(P.makeCrate(0), 39.2, -21.9, 0.9, S);
   const barricades = WALLS.map((k, i) => add(P.makeBarricade(), 0, 0, 0.06 * i, 1.32));
-  const debris = [[18.6, -13.4, 0.4], [20.4, -14.6, 1.3], [22.0, -16.0, 2.2], [19.6, -12.9, 2.9]].map(([x, z, yaw], i) =>
+  const debris = [[19.6, -15.0, 0.4], [21.4, -16.2, 1.3], [23.0, -17.6, 2.2], [20.6, -14.5, 2.9]].map(([x, z, yaw], i) =>
     add(P.makePlankDebris(i + 1), x, z, yaw, 1.15)
   );
   let campTeam = ['red', 'red', 'red'];
