@@ -36,15 +36,30 @@ function noiseBuffer(kind) {
     const n = SAMPLE_RATE * 3;
     const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 1 });
     const d = buf.getChannelData(0);
-    const rnd = mulberry32(kind === 'white' ? 1234567 : 7654321);
+    const rnd = mulberry32(kind === 'white' ? 1234567 : kind === 'pink' ? 2468135 : 7654321);
     let b = 0;
+    // Paul Kellet's pink filter: about 3 dB down per octave, which is the slope of the gaps.
+    let p0 = 0;
+    let p1 = 0;
+    let p2 = 0;
     for (let i = 0; i < n; i++) {
       const w = rnd() * 2 - 1;
       if (kind === 'white') d[i] = w;
-      else {
+      else if (kind === 'pink') {
+        p0 = 0.99765 * p0 + w * 0.099046;
+        p1 = 0.963 * p1 + w * 0.2965164;
+        p2 = 0.57 * p2 + w * 1.0526913;
+        d[i] = p0 + p1 + p2 + w * 0.1848;
+      } else {
         b = 0.985 * b + 0.15 * w; // brown-ish: energy falls about 6 dB per octave
         d[i] = b;
       }
+    }
+    if (kind === 'pink') {
+      let s = 0;
+      for (let i = 0; i < n; i++) s += d[i] * d[i];
+      const scale = 0.2 / Math.sqrt(s / n + 1e-12);
+      for (let i = 0; i < n; i++) d[i] *= scale;
     }
     return buf;
   });

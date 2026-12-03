@@ -9,6 +9,21 @@ const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const v = (t, dur, f0, vowel, g = 1, extra = {}) => [t, 'voice', { dur, f0, vowel, g, ...extra }];
 
 export const CUES = [
+  // The gaps, measured between the hits. The reference holds a slope of
+  // about 3 dB an octave from the lows through 1.5 kHz; ours dropped away
+  // above 640 Hz. These beds are that floor. They stop for the shout
+  // (15.82–17.62 s) and they stay out of the end-card voice.
+  [0.0, 'bed', { dur: 4.4, g: 0.25, low: 0.9, f: 1300 }],
+  [3.4, 'bed', { dur: 3.4, g: 0.28, low: 0.85, f: 1300 }],
+  [6.2, 'bed', { dur: 2.9, g: 0.22, low: 0.7, f: 1400 }],
+  [9.0, 'bed', { dur: 6.7, g: 0.20, low: 0.35, f: 1500 }],
+  [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
+  [25.4, 'bed', { dur: 8.6, g: 0.20, low: 0.3, f: 1500 }],
+  // 37.2–38.4 s is already as bright as the reference. A full bed there
+  // pulls the centroid down, so this stretch stays lighter.
+  [33.2, 'bed', { dur: 8.6, g: 0.12, low: 0.2, f: 1500 }],
+  [45.0, 'bed', { dur: 5.6, g: 0.28, low: 0, f: 1600 }],
+
   // --- 0-2.7 s: villager paddling; "!" ; the crocodile's tail slap; scream ---
   ...[0.07, 0.22, 0.3, 0.42, 0.51, 0.62, 0.72, 0.81, 0.92].map((t, i) => [t, 'paddle', { g: 0.78, f: [520, 390, 440, 520, 390, 440, 590, 520, 440][i] }]),
   [1.0, 'alert', { g: 1.7 }],

@@ -8,6 +8,8 @@ export const FX = {
     k.noise(t, { dur: 0.085, gain: 0.5 * g, f: 3100, q: 1.1, a: 0.004 });
     k.noise(t, { dur: 0.06, gain: 0.3 * g, f: 900, q: 0.8, a: 0.004 });
     k.noise(t, { dur: 0.05, gain: 0.3 * g, type: 'highpass', f: 4500, a: 0.002 });
+    // The stroke itself is short. The water it throws keeps going, pink and dull, not a second splash.
+    k.noise(t, { dur: 0.34, gain: 0.1 * g, type: 'lowpass', f: 900, q: 0.45, kind: 'pink', a: 0.03, hold: 0.08, curve: 2.2 });
     k.tone(t, { f, f2: f * 1.5, dur: 0.07, gain: 0.3 * g, a: 0.006 });
     k.tone(t, { f: f * 0.5, dur: 0.09, gain: 0.3 * g, a: 0.006 });
   },
@@ -167,6 +169,8 @@ export const FX = {
   chop(k, t, { g = 1, len = 1 } = {}) {
     k.noise(t, { dur: 0.36 * len, gain: 0.62 * g, type: 'lowpass', f: 9000, f2: 1300, a: 0.003, hold: 0.1 * len, curve: 4 });
     k.noise(t, { dur: 0.24 * len, gain: 0.4 * g, f: 1250, q: 2.5, a: 0.003, hold: 0.06 * len });
+    // The wood keeps ringing as a dull band after the crack, instead of stopping with it.
+    k.noise(t + 0.04, { dur: 0.42 * len, gain: 0.14 * g, type: 'lowpass', f: 1200, q: 0.5, kind: 'pink', a: 0.03, hold: 0.08 * len, curve: 2.0 });
     k.tone(t, { f: 200, f2: 105, dur: 0.12, gain: 0.45 * g, a: 0.003 });
     k.tone(t, { f: 880, dur: 0.05, gain: 0.25 * g, type: 'triangle' });
   },
@@ -176,6 +180,7 @@ export const FX = {
     // The reference knock is this low wood pitch (mostly G, B, F, A around
     // 75–125 Hz). A triangle at 420–800 Hz had put its 3rd harmonic on D#.
     k.noise(t, { dur: 0.045, gain: 0.5 * g, f: 700 + f * 2, q: 0.7, a: 0.001 });
+    k.noise(t, { dur: 0.26, gain: 0.09 * g, type: 'lowpass', f: 1100, q: 0.45, kind: 'pink', a: 0.02, hold: 0.05, curve: 2.2 });
     k.tone(t, { f, f2: Math.max(68, f * 0.72), dur: 0.08, gain: 0.72 * g, a: 0.002 });
     k.noise(t, { dur: 0.025, gain: 0.14 * g, type: 'highpass', f: 4500 });
   },
@@ -295,5 +300,17 @@ export const FX = {
     FX.block(k, t, { g, f: 150 });
     k.bell(t, { gain: 0.07 * g, partials: [[2800, 1, 0.4], [4500, 0.8, 0.35], [5000, 0.7, 0.3]] });
     k.noise(t, { dur: 0.6, gain: 0.3 * g, f: 1800, q: 0.4, a: 0.005, bus: 'wet' });
+  },
+
+  /**
+   * What stays in the air between hits. Pink noise falls about 3 dB an
+   * octave, the slope of those gaps; a lowpass keeps it out of the hiss
+   * band, and a brown layer carries the weight under it where the gap
+   * was thin down low. The level swells and falls, so it is a bed with a
+   * shape rather than a noise floor.
+   */
+  bed(k, t, { g = 1, dur = 4, low = 0.6, f = 1400 } = {}) {
+    k.noise(t, { dur, gain: g, type: 'lowpass', f, q: 0.55, kind: 'pink', swell: 0.42 });
+    if (low > 0) k.noise(t, { dur, gain: g * low, type: 'lowpass', f: 320, q: 0.6, kind: 'brown', swell: 0.5 });
   },
 };
