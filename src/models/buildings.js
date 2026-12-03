@@ -419,7 +419,8 @@ export function makeTower() {
   crossbow.add(aim);
   g.add(crossbow);
 
-  addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
+  // ref f=450/1062: the tower's planks and rungs carry a darkened wood-brown line, not navy ink
+  addOutlines(g, { color: BUILDING_LINE, scale: 0.8, tint: { l: 0.42, s: 1.1, smax: 0.7, mix: 1, max: 0.24 } });
   g.userData.deckY = deckY;
   /** Where the archer stands (tower-local): on the deck, in front of the swivel next to the ladder top. */
   g.userData.archerPos = turnY(V(0.3 * W, deckY, 0.3 * W), TOWER_YAW);
