@@ -14,7 +14,7 @@ export const TEAM_COLORS = { blue: 0x4480ea, red: 0xc72b3e };
 const BARRACKS_COLORS = { ...TEAM_COLORS, blue: 0x1c86e4 };
 
 /** Yaw baked into each building (radians about +Y; positive turns the local +Z "front" toward screen right). */
-export const TOWER_YAW = 24 * DEG;
+export const TOWER_YAW = 40 * DEG;
 export const BARRACKS_YAW = 38 * DEG;
 export const CAMP_HOUSE_YAW = 47 * DEG;
 export const HALL_YAW = 36 * DEG;
@@ -308,7 +308,7 @@ function crossbowParts() {
 }
 
 /**
- * Wooden crossbow watchtower on a tapered stone base. 1.9 wide, deck at y = 4.0, ~5.1 tall.
+ * Wooden crossbow watchtower on a tapered stone base. 2.25 wide, deck at y = 4.0, ~5.1 tall.
  * Children: 'crossbow' (pivot at the swivel; aim with rotation.y) with a child 'arrow'.
  */
 export function makeTower() {
@@ -316,6 +316,9 @@ export function makeTower() {
   g.name = 'tower';
   const body = new THREE.Group();
   body.rotation.y = TOWER_YAW;
+  // ref f=480: base 148 px wide by 188 tall against 27 px fence posts
+  const W = 1.07;
+  body.scale.set(W, 1, W);
   g.add(body);
   const b = new Batch();
 
@@ -382,7 +385,7 @@ export function makeTower() {
 
   const crossbow = new THREE.Group();
   crossbow.name = 'crossbow';
-  crossbow.position.copy(turnY(swivel, TOWER_YAW)).setY(deckY + 0.46);
+  crossbow.position.copy(turnY(V(swivel.x * W, 0, swivel.z * W), TOWER_YAW)).setY(deckY + 0.46);
   const aim = new THREE.Group();
   aim.rotation.set(0.1, TOWER_AIM0, 0, 'YXZ');
   aim.scale.setScalar(0.92);
@@ -403,7 +406,7 @@ export function makeTower() {
   addOutlines(g, { color: BUILDING_LINE, scale: 0.8 });
   g.userData.deckY = deckY;
   /** Where the archer stands (tower-local): on the deck, in front of the swivel next to the ladder top. */
-  g.userData.archerPos = turnY(V(0.3, deckY, 0.3), TOWER_YAW);
+  g.userData.archerPos = turnY(V(0.3 * W, deckY, 0.3 * W), TOWER_YAW);
   g.userData.swivel = crossbow.position.clone();
   g.userData.aim0 = TOWER_AIM0;
   /** Point the crossbow along the ground direction (dx, dz) given in the tower's own frame. */
