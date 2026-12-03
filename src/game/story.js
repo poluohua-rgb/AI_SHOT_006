@@ -686,11 +686,11 @@ export function createStory({ scene, camera, fence }) {
   function crocState(f) {
     let [x, z, deg] = lin(f, CROC_KEYS);
     let tail = lin1(f, CROC_TAIL);
-    // f=30 and f=48 already match. Between them the reference yaws about 25° clockwise
-    // and the tail curls inward, then both are back by f=48.
+    // f=30 and f=48 already match. 25° of clockwise yaw overshot to -4.8° at f=36
+    // (the reference is -29.5°). Half of that yaw, with the same inward tail curl.
     if (f > 30 && f < 48) {
       const bell = Math.sin(((f - 30) / 18) * Math.PI);
-      deg -= 25 * bell;
+      deg -= 12.5 * bell;
       tail += 0.85 * bell;
     }
     let flash = 0;
