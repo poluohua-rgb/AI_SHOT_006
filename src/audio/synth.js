@@ -138,7 +138,7 @@ function pluckBuffer(freq, bright) {
 
 function impulseResponse() {
   return cached('ir', () => {
-    const n = Math.floor(SAMPLE_RATE * 0.55);
+    const n = Math.floor(SAMPLE_RATE * 0.42);
     const buf = new AudioBuffer({ length: n, sampleRate: SAMPLE_RATE, numberOfChannels: 2 });
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
@@ -146,8 +146,8 @@ function impulseResponse() {
       let lp = 0;
       for (let i = 0; i < n; i++) {
         const x = i / SAMPLE_RATE;
-        // RT60 about 0.45 s. A longer tail was still ringing through the rests.
-        const w = (rnd() * 2 - 1) * Math.exp(-x * 15.3) * (x < 0.018 ? x / 0.018 : 1);
+        // RT60 about 0.30 s. The pre-delay sits in front of this, not in the fade.
+        const w = (rnd() * 2 - 1) * Math.exp(-x * 23) * (x < 0.006 ? x / 0.006 : 1);
         lp += (0.75 - 0.5 * Math.min(1, x / 0.6)) * (w - lp); // the tail gets duller as it decays
         d[i] = lp;
       }
@@ -316,23 +316,41 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const reverb = ctx.createConvolver();
   reverb.normalize = true;
   reverb.buffer = impulseResponse();
+  // 300 Hz off the send, then 18 ms before the room. The return is summed
+  // to the middle and joins after the Haas pair, so the tail stops filling
+  // the side channel between the chops.
+  const sendHp = ctx.createBiquadFilter();
+  sendHp.type = 'highpass';
+  sendHp.frequency.value = 300;
+  sendHp.Q.value = 0.707;
+  const preDelay = ctx.createDelay(0.05);
+  preDelay.delayTime.value = 0.018;
+  sendHp.connect(preDelay).connect(reverb);
+  const retSplit = ctx.createChannelSplitter(2);
+  const retSum = ctx.createGain();
+  retSum.gain.value = 0.5;
+  reverb.connect(retSplit);
+  retSplit.connect(retSum, 0);
+  retSplit.connect(retSum, 1);
   const wet = ctx.createGain();
-  wet.gain.value = 0.42;
-  reverb.connect(wet).connect(master);
+  wet.gain.value = 0.48;
+  retSum.connect(wet);
+  wet.connect(wide, 0, 0);
+  wet.connect(wide, 0, 1);
   // The bar at 31.5 s is a hole. The reverb tail was the side energy
   // still sitting in it, so the tail ducks out and comes back after.
   // The bar before the shouts has to fall away. The notes already stop
   // at 15.03 s; this is the tail.
-  wet.gain.setValueAtTime(0.42, T(15.05));
-  wet.gain.linearRampToValueAtTime(0.1, T(15.22));
-  wet.gain.setValueAtTime(0.1, T(15.70));
-  wet.gain.linearRampToValueAtTime(0.42, T(15.88));
-  wet.gain.setValueAtTime(0.42, T(31.50));
-  wet.gain.linearRampToValueAtTime(0.08, T(31.56));
-  wet.gain.setValueAtTime(0.08, T(31.90));
-  wet.gain.linearRampToValueAtTime(0.42, T(31.96));
+  wet.gain.setValueAtTime(0.48, T(15.05));
+  wet.gain.linearRampToValueAtTime(0.11, T(15.22));
+  wet.gain.setValueAtTime(0.11, T(15.70));
+  wet.gain.linearRampToValueAtTime(0.48, T(15.88));
+  wet.gain.setValueAtTime(0.48, T(31.50));
+  wet.gain.linearRampToValueAtTime(0.09, T(31.56));
+  wet.gain.setValueAtTime(0.09, T(31.90));
+  wet.gain.linearRampToValueAtTime(0.48, T(31.96));
   // The spoken line is dry. The room closes before it starts.
-  wet.gain.setValueAtTime(0.42, T(50.75));
+  wet.gain.setValueAtTime(0.48, T(50.75));
   wet.gain.linearRampToValueAtTime(0.02, T(51.00));
 
   const buses = {};
@@ -343,12 +361,12 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     if (send > 0) {
       const s = ctx.createGain();
       s.gain.value = send;
-      g.connect(s).connect(reverb);
+      g.connect(s).connect(sendHp);
     }
     buses[name] = g;
     return g;
   }
-  const musicBus = bus('music', 1, 0.34);
+  const musicBus = bus('music', 1, 0.43);
   // The 31.5 s hole. Chords and bass are already out; this kills the dry
   // tail and the send, so the side drops with them. The pickup is on the
   // voice bus and stays.
