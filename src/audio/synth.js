@@ -732,7 +732,11 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       const src = osc('sine', t, o.dur);
       src.frequency.value = f;
       const gg = ctx.createGain();
-      gg.gain.value = lvl / sum;
+      // The upper partials fall away through the note, so the bass
+      // darkens instead of holding one spectrum.
+      const top = lvl / sum;
+      if (mult >= 3) ramp(gg.gain, t, [[0, top], [0.03, top], [o.dur, top * 0.3]]);
+      else gg.gain.value = top;
       src.connect(gg).connect(mix);
     }
     const g = ctx.createGain();
@@ -748,9 +752,22 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     high.Q.value = 0.7;
     mix.connect(g);
     g.connect(low);
-    g.connect(high);
+    const shade = ctx.createBiquadFilter();
+    shade.type = 'lowpass';
+    shade.Q.value = 0.7;
+    const bassCenter = Math.max(220, Math.min(700, f0 * 5));
+    shade.frequency.setValueAtTime(bassCenter, T(t));
+    const shadeWob = ctx.createOscillator();
+    shadeWob.frequency.value = 9;
+    const shadeDepth = ctx.createGain();
+    shadeDepth.gain.value = bassCenter * 0.35;
+    shadeWob.connect(shadeDepth).connect(shade.frequency);
+    shadeWob.start(T(t));
+    shadeWob.stop(T(t + o.dur) + 0.02);
+    sources.push(shadeWob);
+    g.connect(high).connect(shade);
     output(low, { bus: 'center' });
-    output(high, { bus: o.bus || 'music', pan: o.pan || 0 });
+    output(shade, { bus: o.bus || 'music', pan: o.pan || 0 });
   }
 
   /**
@@ -807,14 +824,27 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.Q.value = 0.7;
-    // Bright for the attack, then the body darkens. A fixed cutoff was
-    // about half as lively inside the note as the reference.
-    const open = Math.min(o.lead ? 7000 : 8200, (o.lp || 4200) * 1.7);
-    const shut = Math.max(700, (o.lp || 4200) * (o.chop ? 0.42 : 0.55));
-    const settle = Math.min(o.chop ? 0.04 : 0.1, Math.max(0.025, o.dur * 0.5));
+    f.Q.value = 0.9;
+    // The cutoff has to cross the strong harmonics on every hop, or the
+    // centroid inside the note stays put. A sweep up above them did that
+    // for the first 30 ms and then nothing.
+    const f0 = hz(o.f) * (o.detune || 1);
+    // Sit the wobble on the second and third harmonics. Above them, the
+    // fundamental holds the centroid still no matter how the cutoff moves.
+    const center = Math.max(500, Math.min(o.lead ? 2600 : 2200, f0 * (o.lead ? 2.4 : 2.6)));
+    // The tremolo is on the harm bus, which skips the clipper, so it must
+    // not get the bright attack on top of an already hot line.
+    const open = o.bus === 'harm' ? center : Math.min(7500, center * 2.4);
     f.frequency.setValueAtTime(open, T(t));
-    f.frequency.exponentialRampToValueAtTime(shut, T(t + settle));
+    if (o.bus !== 'harm') f.frequency.exponentialRampToValueAtTime(center, T(t + 0.028));
+    const wob = ctx.createOscillator();
+    wob.frequency.value = o.chop ? 14 : 12;
+    const depth = ctx.createGain();
+    depth.gain.value = center * 0.62;
+    wob.connect(depth).connect(f.frequency);
+    wob.start(T(t));
+    wob.stop(T(t + o.dur) + 0.02);
+    sources.push(wob);
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.014, o.dur * 0.3);
     // Chops peak in the first 20 ms and are half gone by 50 ms. Melody notes
@@ -824,15 +854,21 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       : [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.55), o.gain * 0.6], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]];
     ramp(g.gain, t, shape);
     src.connect(f).connect(g);
-    // Tongue / reed chiff. The first 20 ms carry the bite above 2 kHz.
-    const puff = noiseSource(t, 0.03, 'white');
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = o.chop ? 2400 : 2800;
-    const pg = ctx.createGain();
-    const bite = o.gain * (o.chop ? 1.5 : 0.28);
-    ramp(pg.gain, t, [[0, bite], [0.008, bite], [0.028, 0]]);
-    puff.connect(hp).connect(pg).connect(g);
+    // Tongue / reed chiff, held to 2–5 kHz so the first 25 ms are the bite
+    // and the darkened body after 60 ms is not. Not on the harm bus.
+    if (o.bus !== 'harm') {
+      const puff = noiseSource(t, 0.04, 'white');
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2000;
+      const chiffLp = ctx.createBiquadFilter();
+      chiffLp.type = 'lowpass';
+      chiffLp.frequency.value = 5000;
+      const pg = ctx.createGain();
+      const bite = o.gain * (o.chop ? 1.2 : 0.45);
+      ramp(pg.gain, t, [[0, bite * 0.5], [0.007, bite], [0.024, 0]]);
+      puff.connect(hp).connect(chiffLp).connect(pg).connect(g);
+    }
     output(g, { bus: 'music', ...o });
   }
 

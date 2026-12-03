@@ -745,6 +745,156 @@ def rolloff_readings(mono, a, b):
     return {"whole": round(whole), "frame": round(frame)}
 
 
+def _side(x):
+    return 0.5 * (x[:, 0] - x[:, 1])
+
+
+def _highpass(mono, fc):
+    spec = np.fft.rfft(mono)
+    freqs = np.fft.rfftfreq(len(mono), 1.0 / SR)
+    spec[freqs < fc] = 0
+    return np.fft.irfft(spec, n=len(mono))
+
+
+def note_brightness(x, a=17.6, b=42.0):
+    """Within-note brightness, the way the fourth listen measured it.
+
+    Side channel, 17.6–42 s. Centroid of a 2048-point Hann spectrum every
+    512 samples (10.7 ms). A note runs from an envelope rise to the next
+    rise or 350 ms, and only the frames within 15 dB of that note's loudest
+    frame count. The figure is the median |Δcentroid| across those hops,
+    with the 90th percentile beside it. On the round-10 mix this reads about
+    105 Hz against the reference's about 177 Hz; the listen had 99 and 186.
+    """
+    sl = np.asarray(_side(x)[int(a * SR) : int(b * SR)], dtype=np.float64)
+    nfft, hop = 2048, 512
+    window = np.hanning(nfft)
+    freqs = np.fft.rfftfreq(nfft, 1.0 / SR)
+    cents, envs = [], []
+    for i in range(0, len(sl) - nfft, hop):
+        power = np.abs(np.fft.rfft(sl[i : i + nfft] * window)) ** 2
+        total = float(power.sum()) + 1e-20
+        cents.append(float(np.sum(freqs * power) / total))
+        envs.append(total)
+    cents = np.array(cents)
+    envs = np.array(envs)
+    db = 10.0 * np.log10(envs + 1e-20)
+    med = float(np.median(db))
+    onsets = []
+    armed = True
+    for i in range(1, len(db)):
+        if db[i] < med - 3:
+            armed = True
+        if armed and db[i] > med + 2 and db[i] - db[i - 1] > 1.2:
+            onsets.append(i)
+            armed = False
+    hops = []
+    hop_s = hop / SR
+    dur = 0.35
+    for n, i0 in enumerate(onsets):
+        i1 = onsets[n + 1] if n + 1 < len(onsets) else i0 + int(dur / hop_s)
+        i1 = min(i1, i0 + int(dur / hop_s))
+        seg = envs[i0:i1]
+        if len(seg) < 4:
+            continue
+        keep = np.where(seg > seg.max() * 10 ** (-15 / 10))[0]
+        if len(keep) < 3:
+            continue
+        hops.append(np.abs(np.diff(cents[i0:i1][keep])))
+    if not hops:
+        return {"median_hz": None, "p90_hz": None, "notes": 0}
+    h = np.concatenate(hops)
+    return {
+        "median_hz": round(float(np.median(h)), 1),
+        "p90_hz": round(float(np.percentile(h, 90)), 1),
+        "notes": len(onsets),
+    }
+
+
+def attack_bite(x, a=17.6, b=42.0):
+    """Attack brightness above 2 kHz against the body of the same note.
+
+    0–30 ms after the note's rise, minus 60–150 ms, on the side channel,
+    in dB. A positive number is an attack that is brighter than its body.
+    The listen read +2.67 dB on the reference and +0.74 dB on round 10.
+    """
+    sl = np.asarray(_side(x)[int(a * SR) : int(b * SR)], dtype=np.float64)
+    hi = _highpass(sl, 2000.0)
+    n = int(0.005 * SR)
+    env = np.sqrt(np.convolve(sl * sl, np.ones(n) / n, mode="same") + 1e-18)
+    db = 20.0 * np.log10(env + 1e-12)
+    med = float(np.median(db))
+    onsets = []
+    armed = True
+    last = -10**9
+    for i in range(1, len(db)):
+        if db[i] < med - 4:
+            armed = True
+        if armed and db[i] > med + 1 and i - last > int(0.09 * SR) and db[i] - db[max(0, i - n)] > 4:
+            onsets.append(i)
+            last = i
+            armed = False
+    bites = []
+    for t in onsets:
+        if t + int(0.15 * SR) >= len(hi):
+            continue
+        body = float(np.sqrt(np.mean(sl[t + int(0.06 * SR) : t + int(0.15 * SR)] ** 2)) + 1e-12)
+        atk = float(np.sqrt(np.mean(sl[t : t + int(0.03 * SR)] ** 2)) + 1e-12)
+        if 20.0 * np.log10(body / atk) < -15:
+            continue
+        ha = float(np.sqrt(np.mean(hi[t : t + int(0.03 * SR)] ** 2)) + 1e-12)
+        hb = float(np.sqrt(np.mean(hi[t + int(0.06 * SR) : t + int(0.15 * SR)] ** 2)) + 1e-12)
+        bites.append(20.0 * np.log10(ha / hb))
+    if not bites:
+        return {"bite_db": None, "notes": 0}
+    return {"bite_db": round(float(np.median(bites)), 2), "notes": len(bites)}
+
+
+def offbeat_rise(x, a=17.63, b=42.0):
+    """Lag of each off-beat chop, timed at the attack's rise, not its peak.
+
+    The grid is the straight eighth: 179, 538, 896 and 1255 ms into each
+    bar from 17.63 s. The rise is where the side-channel energy above 2 kHz
+    crosses 40% of the peak on the way up. Mean and spread, in ms.
+    """
+    sig = _highpass(np.asarray(_side(x), dtype=np.float64), 2000.0)
+    n = int(0.004 * SR)
+    env = np.sqrt(np.convolve(sig * sig, np.ones(n) / n, mode="same") + 1e-18)
+    beat = 1.434
+    eighths = (0.17925, 0.53775, 0.89625, 1.25475)
+    lags = []
+    bar = a
+    while bar < b:
+        for e in eighths:
+            g = bar + e
+            if g >= b:
+                break
+            i = int(g * SR)
+            w0 = i - int(0.02 * SR)
+            seg = env[w0 : i + int(0.12 * SR)]
+            if len(seg) < 10:
+                continue
+            base = int(0.02 * SR)
+            ip = base + int(np.argmax(seg[base:]))
+            pk = seg[ip]
+            j = ip
+            while j > 2 and not (seg[j] < pk * 0.4 and seg[j] <= seg[j - 1]):
+                j -= 1
+            k = j
+            while k < ip and seg[k] < pk * 0.4:
+                k += 1
+            lags.append((k - base) / SR * 1000.0)
+        bar += beat
+    if not lags:
+        return {"mean_ms": None, "std_ms": None, "n": 0}
+    v = np.array(lags)
+    return {"mean_ms": round(float(v.mean()), 1), "std_ms": round(float(v.std()), 1), "n": len(v)}
+
+
+def realism(x):
+    return {"brightness": note_brightness(x), "bite": attack_bite(x), "offbeat": offbeat_rise(x)}
+
+
 def _fanfare_rolloff(ref, cand):
     """The 46.1–48.1 s window the city argument is about, both rolloff methods."""
     ref_m = 0.5 * (ref[:, 0] + ref[:, 1])
@@ -914,6 +1064,17 @@ def print_report(score, probes, outs, onset_match, worse):
             print(f"  boundary jumps >4 dB and >2.5 dB past the reference: {len(jumps)}")
             for row in jumps[:12]:
                 print(f"    {row['t']:6.2f}s  {row['cand']:+.1f} dB  (ref {row['ref']:+.1f})")
+    real = probes.get("realism")
+    if real:
+        br, bb = real["brightness"], real["ref_brightness"]
+        bi, rb = real["bite"], real["ref_bite"]
+        ob, ro = real["offbeat"], real["ref_offbeat"]
+        print("\nnotes 17.6-42 s, side channel")
+        print(f"  within-note |d centroid| / 10.7 ms   median {br['median_hz']} vs {bb['median_hz']} Hz"
+              f"   p90 {br['p90_hz']} vs {bb['p90_hz']}   ({br['notes']} notes)")
+        print(f"  attack bite >2 kHz, 0-30 ms minus 60-150 ms   {bi['bite_db']} vs {rb['bite_db']} dB")
+        print(f"  off-beat rise vs the eighth grid   {ob['mean_ms']:+.1f} ms (std {ob['std_ms']}) vs"
+              f" {ro['mean_ms']:+.1f} ms (std {ro['std_ms']})")
     if worse is not None:
         print(f"\ngate: {len(worse)} windows worse")
         for row in worse[:40]:
@@ -956,6 +1117,11 @@ def main():
 
     probes = tidy(probes)
     probes["music"] = music_metrics(ref, cand)
+    probes["realism"] = {
+        "brightness": note_brightness(cand), "ref_brightness": note_brightness(ref),
+        "bite": attack_bite(cand), "ref_bite": attack_bite(ref),
+        "offbeat": offbeat_rise(cand), "ref_offbeat": offbeat_rise(ref),
+    }
     score["probes"] = probes
     outs = outliers(ref_score["windows"], score["windows"])
     score["outliers"] = outs

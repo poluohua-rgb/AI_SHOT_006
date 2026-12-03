@@ -72,7 +72,7 @@ export const CUES = [
   // --- 7.57 s: second tail slap, struggle in the water ---
   [7.49, 'click', { g: 0.5, f: 2200 }],
   [7.535, 'impact', { g: 0.55, len: 1.2 }],
-  [7.66, 'impact', { g: 0.48, len: 1.3 }],
+  [7.66, 'impact', { g: 0.4, len: 1.3 }],
   [7.62, 'splashing', { dur: 0.45, g: 0.8, seed: 3 }],
   [8.0, 'splashing', { dur: 1.25, g: 1.05, seed: 4 }],
   v(8.45, 0.2, [[0, 220], [0.08, 262], [0.2, 200]], 'o', 0.6),
