@@ -325,7 +325,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   glide(hissHi.frequency, [[0, 12000], [14.7, 12000], [14.78, 10600], [15.1, 10600], [15.2, 12000], [44.9, 12000], [44.98, 10300], [45.96, 10300], [46.08, 12000]]);
   glide(hissHi.Q, [[0, 2], [14.7, 2], [14.78, 5], [15.1, 5], [15.2, 2], [44.9, 2], [44.98, 6], [45.96, 6], [46.08, 2]]);
   glide(hissHi.gain, [[0, 0], [14.78, 0], [14.86, -24], [15.02, -24], [15.12, 0], [26.95, 0], [27.08, -7], [27.92, -7], [28.08, 0], [44.98, 0], [45.08, -22], [45.88, -22], [46.0, 0]]);
-  glide(hissMid.gain, [[0, 0], [26.95, 0], [27.08, -9], [27.92, -9], [28.08, 0], [46.95, 0], [47.08, -17], [47.9, -17], [48.08, 0]]);
+  // 47-48 s is the fanfare's own top. A cut there took the 46.1-48.1 s
+  // rolloff from 4160 Hz to 2677 Hz, so that second is left alone.
+  glide(hissMid.gain, [[0, 0], [26.95, 0], [27.08, -9], [27.92, -9], [28.08, 0]]);
   air.connect(hissHi).connect(hissMid);
   let roof = hissMid;
   for (let i = 0; i < 4; i++) {
@@ -501,7 +503,17 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   shoutClip.oversample = '4x';
   const shoutBus = ctx.createGain();
   shoutBus.gain.value = 0.62;
-  shoutIn.connect(shoutClip).connect(shoutBus);
+  // The cries are a pulse, and the pulse's top was the 16-20 kHz rise.
+  // Two soft poles leave the formants and stop that band.
+  const shoutRoof = ctx.createBiquadFilter();
+  shoutRoof.type = 'lowpass';
+  shoutRoof.frequency.value = 6000;
+  shoutRoof.Q.value = 0.5;
+  const shoutRoof2 = ctx.createBiquadFilter();
+  shoutRoof2.type = 'lowpass';
+  shoutRoof2.frequency.value = 6000;
+  shoutRoof2.Q.value = 0.5;
+  shoutIn.connect(shoutClip).connect(shoutRoof).connect(shoutRoof2).connect(shoutBus);
   shoutBus.connect(wide, 0, 0);
   shoutBus.connect(wide, 0, 1);
   const shoutDL = ctx.createDelay(0.05);
