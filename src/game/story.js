@@ -176,15 +176,20 @@ const w2Pos = (f) => lin(f, W2_KEYS);
 
 // --- raiders
 const RED_ROUTE = [
-  [1008, 27.5, -17.6], [1014, 25.0, -16.6], [1022, 21.6, -15.3], [1030, 19.2, -13.8], [1040, 17.0, -12.3],
-  [1050, 14.7, -11.0], [1060, 12.9, -10.6], [1068, 11.4, -10.3],
+  // A world-x of +1.1 is about 48 px at f=1062. The log pile there is only 24 px
+  // left of the reference, and the raiders were another 45 px left of that.
+  [1008, 28.6, -17.6], [1014, 26.1, -16.6], [1022, 22.7, -15.3], [1030, 20.3, -13.8], [1040, 18.1, -12.3],
+  [1050, 15.8, -11.0], [1060, 14.0, -10.6], [1068, 12.5, -10.3],
 ];
 const RED_FIGHT = [[9.0, -6.3], [10.6, -9.4], [9.3, -5.3], [10.6, -10.4], [16.4, -13.2], [18.2, -14.6], [10.1, -6.6], [20.4, -16.4]];
 const RED_LOITER = [[8.0, -8.3], [8.6, -7.7], [17.2, -13.8], [19.4, -15.6], [8.3, -9.0], [21.2, -17.2], [10.4, -8.5], [22.6, -18.4]];
 const RED_HOLD = [[21.3, -15.5], [21.9, -14.6], [21.2, -14.0], [22.5, -15.9], [20.3, -13.3], [22.7, -15.0], [21.9, -13.7], [23.1, -16.3]];
 function redPos(i, f) {
   f += 8;
-  if (f < 1068 + i) {
+  // Stay on the fence line through f=1062. The old handoff had the front pair
+  // already cutting left toward the wood pile, which is the charge the reference
+  // does not do until later.
+  if (f < 1076 + i) {
     // Four spread pairs along the corridor, side by side, not one clump.
     const pair = Math.floor(i / 2);
     const side = i % 2 ? 1 : -1;
@@ -199,7 +204,7 @@ function redPos(i, f) {
   }
   const pair = Math.floor(i / 2);
   const side = i % 2 ? 1 : -1;
-  const pf = 1068 + i - pair * 7;
+  const pf = 1076 + i - pair * 7;
   const p = lin(pf, RED_ROUTE);
   const p2 = lin(pf + 2, RED_ROUTE);
   let dx = p2[0] - p[0];
@@ -209,7 +214,7 @@ function redPos(i, f) {
   dz /= len;
   const start = [p[0] - dz * side * 1.55, p[1] + dx * side * 1.55];
   const keys = [
-    [1068 + i, ...start], [1076 + i, ...RED_FIGHT[i]], [1098, ...RED_FIGHT[i]], [1108, ...RED_LOITER[i]],
+    [1076 + i, ...start], [1084 + i, ...RED_FIGHT[i]], [1098, ...RED_FIGHT[i]], [1108, ...RED_LOITER[i]],
     [1190 + i * 0.5, ...RED_LOITER[i]], [1228 + i * 0.5, ...RED_HOLD[i]], [1246, ...RED_HOLD[i]],
   ];
   keys.push(RED_FLEE[i] ? [1258 + i * 0.4, ...RED_FLEE[i]] : [1400, ...RED_HOLD[i]]);
@@ -670,9 +675,11 @@ export function createStory({ scene, camera, fence }) {
       if (!r.visible) return;
       const pf = (ff) => redPos(i, ff);
       const p = pf(f);
-      const fighting = f >= 1068 + i && f < 1090;
+      const fighting = f >= 1076 + i && f < 1090;
       const face = fighting ? (i % 2 ? w2Pos(1072) : w1Pos(1078)) : f > 1200 ? [15, -11.5] : [p[0] - 1, p[1] + 0.6];
-      const yaw = headingOf(pf, () => face, f, 2);
+      // Through the approach the visor faces the camera. Following the path
+      // turned the plume toward the wood pile and hid the face.
+      const yaw = f < 1074 ? 0.22 : headingOf(pf, () => face, f, 2);
       place(r, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
       r.userData.pose(sp > 0.1 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13);
