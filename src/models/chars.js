@@ -1039,6 +1039,7 @@ function poseSoldier(j, anim, t, opts) {
       reach = p < 0.25 ? Math.sin((p / 0.25) * HALF_PI) : 1 - smooth((p - 0.25) / 0.75);
       lean = 0.3 + 0.22 * reach;
     }
+    if (opts.charge) lean = 0.67;
     const stride = anim === 'attack' ? 0.35 : 0.95;
     legs[0].rotation.x = s * stride * sp;
     legs[1].rotation.x = -s * stride * sp;

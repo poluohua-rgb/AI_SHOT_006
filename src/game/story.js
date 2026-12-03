@@ -678,10 +678,12 @@ export function createStory({ scene, camera, fence }) {
 
   function updateSoldiers(f, t) {
     reds.forEach((r, i) => {
-      r.visible = f >= 998 && f < RED_DEATH[i] - 8;
+      r.visible = f >= 998 && f < RED_DEATH[i] - 8 && !(f >= 1048 && f < 1074 && i >= 5);
       if (!r.visible) return;
       const pf = (ff) => redPos(i, ff);
-      const p = pf(f);
+      const p0 = pf(f);
+      // The charge stays inside the palisade. The south pair were clipping it.
+      const p = f >= 1048 && f < 1074 ? [p0[0], p0[1] - 0.7] : p0;
       const fighting = f >= 1076 + i && f < 1090;
       const face = fighting ? (i % 2 ? w2Pos(1072) : w1Pos(1078)) : f > 1200 ? [15, -11.5] : [p[0] - 1, p[1] + 0.6];
       // Through the approach the visor faces the camera. Following the path
@@ -689,7 +691,7 @@ export function createStory({ scene, camera, fence }) {
       const yaw = f < 1074 ? 0.22 : headingOf(pf, () => face, f, 2);
       place(r, p[0], p[1], yaw);
       const sp = speedOf(pf, f);
-      r.userData.pose(sp > 0.1 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13);
+      r.userData.pose(sp > 0.1 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13, { charge: f >= 1048 && f < 1074 });
     });
     blues.forEach((b, i) => {
       const sp0 = BLUE_SPAWN(i);
