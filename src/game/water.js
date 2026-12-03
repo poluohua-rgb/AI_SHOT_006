@@ -256,6 +256,8 @@ export function createWater() {
       if (f < 100) tint.set(1.27, 1.0, 1.02).lerp(ONE, ramp(80, 100));
       else tint.set(1, 1, 1).lerp(RING, ramp(293, 297) * (1 - 0.4 * ramp(312, 330)) * (1 - ramp(356, 362))).lerp(LATE, ramp(470, 540));
       const u = material.uniforms;
+      // from the raid on the ref's calm water is about 1.3x quieter than the opening's (40 px tile medians f=1125-1380)
+      u.uGrain.value = 1.35 * (1 - 0.28 * ramp(1100, 1120));
       if (f < 70) {
         // opening shots: the far water is lighter turquoise, the near water a touch less red
         u.uNear.value.copy(OPEN_NEAR);
