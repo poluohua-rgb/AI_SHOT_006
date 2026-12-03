@@ -236,15 +236,22 @@ function blueKeys(i) {
     z + (rank - 0.5) * 1.9 + (col - 1.5) * 0.2,
   ];
   const door = [7.6, -7.2];
+  // The camp squad was ahead of the reference curve at f=1260 and spread across
+  // the sand. Hold a tighter group on the bridge, then follow the curve in.
+  const tight = (x, z) => [
+    x + (col - 1.5) * 0.85 + (rank - 0.5) * 0.25,
+    z + (rank - 0.5) * 0.95 + (col - 1.5) * 0.08,
+  ];
   if (wave === 0) {
     return [
       [1210, ...slot(door[0], door[1])],
       [1224, ...slot(11.32, -9.0)],
       [1245, ...slot(18.8, -13.6)],
-      [1260, ...slot(28.6, -20.4)],
-      [1290, ...slot(32.2, -16.6)],
-      [1320, ...slot(34.0, -23.6)],
-      [1400, ...slot(34.6, -25.8)],
+      [1262, ...tight(21.6, -15.4)],
+      [1276, ...tight(26.4, -18.6)],
+      [1290, ...tight(32.2, -16.6)],
+      [1320, ...tight(34.0, -23.6)],
+      [1400, ...tight(34.6, -25.8)],
     ];
   }
   // Still inside the barracks at f=1224. On the bridge at f=1260 and f=1295,
