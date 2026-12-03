@@ -154,12 +154,20 @@ function createProx() {
   const X = (x) => (x - PROX.x0) * k;
   const Z = (z) => (z - PROX.z0) * k;
   let key = '';
+  // plants standing in the water ripple like the posts do (the ref's busiest calm tiles hug them)
+  let plants = [];
+  const v = new THREE.Vector3();
   return {
     texture,
-    update(f) {
+    update(f, root) {
+      if (root && !plants.length) {
+        root.traverse((o) => {
+          if (o.name === 'cactus') plants.push(o.getWorldPosition(v).clone());
+        });
+      }
       const posts = POSTS.filter((p) => f >= p.on && f < p.off);
       const sand = SAND.filter((s) => f >= s.on);
-      const next = `${posts.length}|${sand.length}`;
+      const next = `${posts.length}|${sand.length}|${plants.length}`;
       if (next === key) return;
       key = next;
       r.fillStyle = '#000';
@@ -174,6 +182,11 @@ function createProx() {
       for (const p of posts) {
         r.beginPath();
         r.arc(X(p.x), Z(p.z), 0.45 * k, 0, Math.PI * 2);
+        r.fill();
+      }
+      for (const p of plants) {
+        r.beginPath();
+        r.arc(X(p.x), Z(p.z), 1.2 * k, 0, Math.PI * 2);
         r.fill();
       }
       g.fillStyle = '#000';
@@ -234,7 +247,7 @@ export function createWater() {
     group,
     update(t, dist) {
       material.uniforms.uTime.value = t;
-      prox.update(t * 30);
+      prox.update(t * 30, group.parent);
       if (dist) material.uniforms.uDist.value = dist;
       const f = t * 30;
       const ramp = (a, b) => Math.min(1, Math.max(0, (f - a) / (b - a)));
