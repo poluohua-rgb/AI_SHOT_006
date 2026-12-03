@@ -178,10 +178,12 @@ export const FX = {
   },
 
   /** Coin clink (picked up / dropped on a pad). */
-  coin(k, t, { g = 1, f = 2250, roof = 0 } = {}) {
-    const partials = [[f, 1, 0.14], [f * 1.48, 0.7, 0.12], [f * 2.7, 0.3, 0.07]].filter(([ff]) => !roof || ff < roof);
+  coin(k, t, { g = 1, f = 2250, roof = 0, air = 1 } = {}) {
+    // `air` is the bright partial the pickup window is missing, near 6 kHz.
+    // Left at 1, a coin is the same clink as before.
+    const partials = [[f, 1, 0.14], [f * 1.48, 0.7, 0.12], [f * 2.7, 0.3 * air, air > 1 ? 0.21 : 0.07]].filter(([ff]) => !roof || ff < roof);
     k.bell(t, { gain: 0.15 * g, bus: 'sfx', partials });
-    k.noise(t, { dur: 0.02, gain: 0.12 * g, type: 'highpass', f: 6000, roof });
+    k.noise(t, { dur: air > 1 ? 0.04 : 0.02, gain: 0.12 * g * air, type: 'highpass', f: air > 1 ? 4200 : 6000, roof });
   },
 
   /** Burst into a shower of coins: bright hiss that rains out, with many random clinks. */

@@ -181,6 +181,9 @@ export const CUES = [
 
   // --- 37.45-38.3 s coins picked up; 38.64-39.14 s 50 coins paid; 39.385 s barracks pops up ---
   ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05, 38.3].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130 }]),
+  // The reference's pickup clinks ring near 2.2, 2.5 and 6.1 kHz at the
+  // moments this window is empty. These are those clinks, not a louder band.
+  ...[[37.34, 2180], [37.58, 2540], [37.74, 3200], [37.98, 2280], [38.08, 2460]].map(([t, f]) => [t, 'coin', { g: 1.0, f, air: 3 }]),
   ...['D5', 'G5', 'B5'].map((n, i) => [37.42, 'tone', { f: n, dur: 1.0, gain: 0.045, type: 'triangle', a: 0.05, hold: 0.8, bus: 'wet', pan: i * 0.3 - 0.3 }]),
   [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true }],
   [37.42, 'bed', { dur: 0.9, g: 0.17, low: 1, f: 320 }],
