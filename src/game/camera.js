@@ -4,8 +4,6 @@ import { FPS, H, clamp } from '../core/util.js';
 
 export const PITCH = (39 * Math.PI) / 180;
 export const FOV = 15;
-const FOCAL = H / 2 / Math.tan((FOV * Math.PI) / 360);
-const FWD = new THREE.Vector3(0, -Math.sin(PITCH), -Math.cos(PITCH));
 
 // The whip-pan starts at f=1338 and has landed by f=1345. Only the middle of that
 // curve lags the reference, by about a frame, so the read runs ahead inside the window.
@@ -52,7 +50,22 @@ export function sampleCamera(t) {
     x += -0.62 * k;
     z += 0.88 * k;
   }
-  return { x, z, scale };
+  // The reference holds still from f=1350 to the city cut. At f=1350 the lumber
+  // pad was 40 px right and 11 px up, while the near shore was about 20 px too
+  // low: one scale or look shift fixes one and moves the other the wrong way.
+  // One degree steeper and a wider field of view puts both on the reference.
+  // The pan has landed at f=1345 and the city scene starts at f=1384.
+  let fov = FOV;
+  let pitch = 39;
+  if (time >= 1345 && time < 1384) {
+    const hold = Math.min(1, (time - 1345) / 5);
+    x += (-0.87 - x) * hold;
+    z += (-3.52 - z) * hold;
+    scale += (37 - scale) * hold;
+    fov += (17.5 - fov) * hold;
+    pitch += (40 - pitch) * hold;
+  }
+  return { x, z, scale, fov, pitch };
 }
 
 export function createGameCamera() {
@@ -60,8 +73,16 @@ export function createGameCamera() {
 }
 
 export function applyCamera(camera, c) {
-  const d = FOCAL / c.scale;
-  camera.position.set(c.x - FWD.x * d, -FWD.y * d, c.z - FWD.z * d);
+  const pitch = ((c.pitch ?? 39) * Math.PI) / 180;
+  const fov = c.fov ?? FOV;
+  const focal = H / 2 / Math.tan((fov * Math.PI) / 360);
+  const d = focal / c.scale;
+  const fwd = new THREE.Vector3(0, -Math.sin(pitch), -Math.cos(pitch));
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  camera.position.set(c.x - fwd.x * d, -fwd.y * d, c.z - fwd.z * d);
   camera.lookAt(c.x, 0, c.z);
   camera.updateMatrixWorld();
 }
