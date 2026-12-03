@@ -96,7 +96,8 @@ const fract = (x) => x - Math.floor(x);
 const OUTLINE = 0x2a1c1e;
 // ref outlines (f=480, 975, 1065, 1224): about 1.6-1.9 px measured, in a dark hue of each part's own fill
 const OUTLINE_W = 1.25;
-const OUTLINE_TINT = { l: 0.36, s: 1.1, smax: 0.5, mix: 0.8, max: 0.18 };
+// sheet tints (navy #0C2060, maroon #5F0C12, espresso #342016): lightness 0.14-0.21, saturation ~0.77
+const OUTLINE_TINT = { l: 0.36, s: 1.2, smax: 0.78, mix: 1, max: 0.21 };
 // blades, lances, helm steel and axe/pick heads catch a specular glint
 const METAL = new Set([C.steel, C.steelLight, C.iron, '#e4eaf2', '#b4bac6', '#727886', '#8cc6f2'].map((c) => new THREE.Color(c).getHex()));
 const isMetal = (m) => METAL.has(m.color.getHex());
