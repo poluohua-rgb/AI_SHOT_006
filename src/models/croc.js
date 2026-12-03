@@ -17,7 +17,6 @@ const COL = {
   scaleLight: '#c6bd98',
   side: '#8a835f',
   band: '#979075',
-  bandDark: '#7e8364',
   belly: '#b2a294',
   spike: '#8e8370',
   leg: '#857a69',
@@ -31,7 +30,7 @@ const COL = {
 };
 
 const UV_LEN = 2.6;
-const BUMP = 6;
+const BUMP = 4;
 
 function skinTexture(band = true, seed = 77, cells = true) {
   // u runs around the body (~6.3 units), v along it (UV_LEN units): scales are drawn tall so
@@ -142,6 +141,10 @@ function skinTexture(band = true, seed = 77, cells = true) {
       }
     }
   }
+  // ref sheet 03: the cells melt into one hide; soften every edge so no tile grid reads at f=25-60
+  x.filter = 'blur(2.5px)';
+  x.drawImage(c, 0, 0);
+  x.filter = 'none';
   // soft mottling on top
   for (let i = 0; i < 90; i++) {
     x.fillStyle = rnd() < 0.5 ? 'rgba(60,52,30,0.14)' : 'rgba(190,180,130,0.1)';
@@ -286,11 +289,12 @@ export function makeCroc() {
     mats.push(m);
     return m;
   };
-  const hide = (tex) => M('#ffffff', { map: tex, bumpMap: tex.userData.bump, bumpScale: BUMP });
+  const hide = (tex) => M('#e6e6e6', { map: tex, bumpMap: tex.userData.bump, bumpScale: BUMP });
   const skin = hide(skinTexture());
   const skinPlain = hide(skinTexture(false));
   const spikeMat = M(COL.spike);
-  const spikeSkin = M('#ffffff', { map: skinTexture(false, 55, false) });
+  // dorsal bosses in the hide's own olive-taupe (ref sheet 03), not the darker leg brown
+  const spikeSkin = M('#a08c78');
   const legMat = M(COL.leg);
   const legSkin = M('#ffffff', { map: skinTexture(false, 91, false) });
   const eyeMat = M(COL.eye, { emissive: '#4a5200' });
@@ -316,13 +320,14 @@ export function makeCroc() {
   const spikeGeo = new THREE.LatheGeometry(
     [
       [0.52, 0],
-      [0.5, 0.24],
-      [0.42, 0.5],
-      [0.28, 0.7],
-      [0.1, 0.8],
-      [0, 0.82],
+      [0.46, 0.2],
+      [0.32, 0.45],
+      [0.2, 0.66],
+      [0.08, 0.8],
+      [0, 0.83],
     ].map(([r, y]) => new THREE.Vector2(r, y)),
-    8
+    4,
+    Math.PI / 4
   );
   spikeGeo.translate(0, -0.1, 0);
   {
@@ -352,18 +357,16 @@ export function makeCroc() {
   const spikeZ = [1.6, 0.98, 0.3, -0.42, -1.12];
   spikeZ.forEach((z, i) => {
     const s = sampleSection(TORSO, z);
-    const size = [0.7, 0.95, 1.08, 1.08, 0.98][i];
+    const size = [0.6, 0.85, 0.95, 0.88, 0.78][i];
     for (const side of [1, -1]) {
       const ang = side * 0.7;
       const [x, y] = surfacePoint(s, ang);
-      // raised conical dorsal ridges (ref f=60), not flat plates
+      // low rounded-pyramid dorsal bosses blended into the hide (ref f=25: ~26x22 px, largest at the shoulders)
       add(front, spikeGeo, spikeSkin, {
-        pos: inFront(x * 0.95, y - 0.08, z),
+        pos: inFront(x * 0.95, y - 0.1, z),
         rot: [0, 0, -side * 0.38],
-        scale: [0.62 * size, 0.95 * size, 0.85 * size],
+        scale: [0.66 * size, 0.78 * size, 0.85 * size],
       });
-      const [ix, iy] = surfacePoint(s, side * 0.3);
-      add(front, bumpGeo, spikeSkin, { pos: inFront(ix, iy - 0.05, z + 0.12), rot: [0, 0, -side * 0.2], scale: [0.17 * size, 0.07 * size, 0.24 * size] });
       const [bx, by] = surfacePoint(sampleSection(TORSO, z - 0.28), side * 1.12);
       add(front, bumpGeo, spikeMat, { pos: inFront(bx * 0.97, by - 0.03, z - 0.28), rot: [0, 0, -side * 0.9], scale: [0.13, 0.1, 0.2] });
     }
@@ -519,11 +522,11 @@ export function makeCroc() {
     for (const d of depthTwins) d.visible = ghost < 0.98;
     for (const h of hullMats) h.color.copy(INK).lerp(FLASH_EDGE, fk);
   };
-  // ink only on the silhouette: per-plate hulls drew dark rings round every scute, spike and fang, which the ref's smooth hide lacks
+  // ink only on the silhouette and the dorsal bosses (ref f=26 outlines each boss): no dark rings round plates and fangs
   croc.traverse((o) => {
-    if (o.isMesh && (o.geometry === bumpGeo || o.geometry === spikeGeo || o.geometry === toothGeo)) o.userData.noOutline = true;
+    if (o.isMesh && (o.geometry === bumpGeo || o.geometry === toothGeo)) o.userData.noOutline = true;
   });
-  characterShading(croc, { shadow: 0.82, ao: 0.86, rim: 0.14, metal: (m) => m === skin || m === skinPlain || m === spikeSkin, metalSpec: 0.35, metalGloss: 40 });
+  characterShading(croc, { shadow: 0.82, ao: 0.86, rim: 0.14, metal: (m) => m === skin || m === skinPlain, metalSpec: 0.35, metalGloss: 40 });
   addOutlines(croc, { color: INK.getHex(), scale: 1.1 });
   const hullMats = new Set();
   croc.traverse((o) => {
