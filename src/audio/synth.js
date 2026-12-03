@@ -172,6 +172,28 @@ function clipCurve(knee, ceiling) {
   return clip;
 }
 
+// Soft ceiling for the section makeup. Linear through -2.70 dBFS, then a
+// tanh knee that holds the loudest sample just under -2.53 dBFS. Samples
+// that were already under the knee are not moved.
+function ceilingCurve() {
+  return cached('ceiling', () => {
+    const n = 8193;
+    const c = new Float32Array(n);
+    // The knee starts at -3.6 dBFS. Oversampling puts the curve on the
+    // intersample peak, so a knee right at the ceiling left the samples
+    // themselves above -2.53. This one reaches the samples.
+    const knee = Math.pow(10, -3.6 / 20);
+    const cap = Math.pow(10, -2.6 / 20);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      const a = Math.abs(x);
+      const y = a <= knee ? a : knee + (cap - knee) * Math.tanh((a - knee) / (cap - knee));
+      c[i] = Math.sign(x || 1) * y;
+    }
+    return c;
+  });
+}
+
 function shaperCurve(drive) {
   return cached(`shape:${drive}`, () => {
     const c = new Float32Array(1025);
@@ -419,7 +441,28 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     neg.gain.value = -1;
     side.connect(neg).connect(imgMerge, 0, 1);
   };
-  imgMerge.connect(out);
+  // The whole mix sat 0.95 dB under the reference, and the raid and dusk
+  // sat further under than the opening and the city. This gain puts each
+  // stretch back. The shouts were already over, so they are left. 46.78 s
+  // is eased off while the rest of the city comes up, and a soft ceiling
+  // after that only bends samples that would otherwise cross -2.53 dBFS.
+  const level = ctx.createGain();
+  const db = (d) => Math.pow(10, d / 20);
+  glide(level.gain, [
+    [0, db(0.78)],
+    [15.50, db(0.78)], [15.70, db(0)],
+    [17.50, db(0)], [17.75, db(0.95)],
+    [31.90, db(0.95)], [32.10, db(1.42)],
+    [45.95, db(1.42)], [46.15, db(0.72)],
+    [46.68, db(0.72)], [46.75, db(0)], [46.86, db(0)], [46.96, db(0.72)],
+    [48.05, db(0.72)], [48.25, db(1.50)],
+    [51.10, db(1.50)], [51.32, db(0.74)],
+    [53.5, db(0.74)],
+  ]);
+  const ceiling = ctx.createWaveShaper();
+  ceiling.curve = ceilingCurve();
+  ceiling.oversample = '4x';
+  imgMerge.connect(level).connect(ceiling).connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
   const harmOut = ctx.createGain();
