@@ -206,9 +206,11 @@ export function buildCastle() {
     hole: new THREE.MeshBasicMaterial({ color: '#3b3338' }),
     slab: L('#d6d0d2'),
   };
+  // dark orange edges on the gold emblems, like the ref's crisp crown and banner bevels
+  const goldEdge = new THREE.LineBasicMaterial({ color: '#6a3a0a' });
   // thin dark seams on the stone block edges, like the ref's painted ashlar corners
   const edgeMat = new THREE.LineBasicMaterial({ color: '#3a2e32', transparent: true, opacity: 0.95 });
-  const stone = new Set([M.light, M.wall, M.dark, M.cap, M.fascia, M.base]);
+  const stone = new Set([M.light, M.wall, M.dark, M.cap, M.fascia, M.base, M.arch, M.key, M.lintel]);
   const blk = (b, t, y0, y1, material, cast = true) => {
     const geo = blockGeometry(b, t || b, y0, y1);
     const m = shadowed(new THREE.Mesh(geo, material), cast);
@@ -321,6 +323,7 @@ export function buildCastle() {
   ringShape.lineTo(0.84, 0);
   const ring = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(ringShape, { depth: 0.35, bevelEnabled: false, curveSegments: 10 }), M.arch));
   ring.position.set(0, 2.76, 1.95);
+  ring.add(new THREE.LineSegments(new THREE.EdgesGeometry(ring.geometry, 20), edgeMat));
   arch.add(ring);
   arch.add(blk([-0.2, 0.2, 1.95, 2.4], [-0.17, 0.17, 1.95, 2.4], 3.27, 3.76, M.key));
   piece(arch, [[1482, 3.56], [1483, 0]]);
@@ -424,6 +427,7 @@ export function buildCastle() {
     const ridge = new THREE.Mesh(ridgeGeo, [M.goldLight, M.goldDeep]);
     ridge.position.set(0, -0.1, 0.15);
     g.add(outer, innerPlate, ridge);
+    for (const m of [outer, innerPlate, ridge]) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), goldEdge));
     g.position.set(s * 2.06, 3.84, ZF - 0.03);
     piece(g, [[1502, 8.5], [1503, 7.4], [1504, 3.0], [1505, 0]]);
   }
@@ -635,6 +639,7 @@ export function buildCastle() {
   const insetShape = new THREE.Shape(cp.map(([x, y]) => new THREE.Vector2(x * 0.88, y * 0.86 - 0.01)));
   const inset = new THREE.Mesh(new THREE.ExtrudeGeometry(insetShape, { depth: 0.004, bevelEnabled: false }), [L('#f9ca3e'), crownSide]);
   inset.position.z = 0.34;
+  for (const m of [crownBody, inset, tab]) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), goldEdge));
   crown.add(crownBody, inset, recess, recessTop, recessLip, tabShade, tab, gloss);
   crown.position.set(0, 5.2, 2.44);
   const crownKeys = [[1537, 4.96], [1538, 2.02], [1539, 0.42], [1540, -0.04], [1541, 0]];
