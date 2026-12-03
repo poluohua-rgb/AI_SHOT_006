@@ -621,7 +621,8 @@ export function createStory({ scene, camera, fence }) {
           sv.scale.setScalar(S * 0.88);
         } else {
           // The brown swimmer lies with his head down-screen. The blonde stays on her side.
-          place(sv, lpos[0], lpos[1], sv === swim2 ? 0 : lieYaw);
+          // After the lie, the head points along local -Z. Yaw PI sends that down-screen.
+          place(sv, lpos[0], lpos[1], sv === swim2 ? Math.PI : lieYaw);
           sv.scale.setScalar(S);
           sv.userData.pose('lie', t);
         }
@@ -902,22 +903,16 @@ export function createStory({ scene, camera, fence }) {
     const kp = ovKing;
     const kingHead = project(kp[0], 3.15, kp[1]);
     if (f >= 728 && f < 747) {
-      const src = project(9.2, 1.7, -8.8);
-      const a = f >= 734 && f < 738 ? 0.9 : 0.62;
+      const a = f >= 734 && f < 738 ? 0.92 : 0.7;
+      const rise = Math.sin(Math.min(1, (f - 728) / 10) * Math.PI);
       for (let i = 0; i < 5; i++) {
-        const ox = (i - 2) * 16;
-        const oy = -28 - ((f * 4 + i * 11) % 22);
-        ctx.save();
-        ctx.translate(src.x + ox, src.y + oy);
-        ctx.fillStyle = `rgba(220,242,255,${a})`;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 5, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const t = i / 4;
+        const x = 596 + t * 52;
+        const y = 392 - rise * (30 + Math.sin(t * Math.PI) * 62);
         ctx.fillStyle = `rgba(145,210,250,${a})`;
         ctx.beginPath();
-        ctx.ellipse(1, 2, 3.5, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y, 6, 10, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
     }
 
@@ -1291,14 +1286,13 @@ export function createStory({ scene, camera, fence }) {
     }
     // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
     puffs(ctx, f, 1182, POS.barracks[0], 0.15, POS.barracks[1], 4, 0.7, 16, 8, 5);
-    // Four crisp puffs around the footprint. Clouds at roof height merged into one blob over the blue roof.
-    if (f >= 1184 && f < 1191) {
-      const u = (f - 1184) / 7;
+    // One frame of clouds on the pop. Holding them through f=1185 scored +0.378,
+    // and drawing them a frame early scored +0.851.
+    if (f === 1184) {
       const ring = [[-1.35, -1.15], [0.05, -1.4], [1.4, -1.05], [-1.5, 0.15], [1.5, 0.25], [-0.9, 1.25], [1.15, 1.3]];
-      const dense = f < 1186;
       for (const [dx, dz] of ring) {
-        const p = project(POS.barracks[0] + dx, dense ? 1.15 : 0.35, POS.barracks[1] + dz);
-        FX.drawPuff(ctx, p.x, p.y, (dense ? 36 : 26) * (1 - u * 0.35), dense ? 0.92 : clamp((1 - u) * 1.05));
+        const p = project(POS.barracks[0] + dx, 1.15, POS.barracks[1] + dz);
+        FX.drawPuff(ctx, p.x, p.y, 36, 0.92);
       }
     }
     if (f >= 1168 && f < 1176) {
