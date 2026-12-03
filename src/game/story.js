@@ -940,7 +940,7 @@ export function createStory({ scene, camera, fence }) {
       FX.drawRays(ctx, p.x, p.y, 1.55 * zk * grow, fade);
     }
     for (const [f0, wx, wz] of [[48, hub1At(48).pos[0] + 1.6, hub1At(48).pos[1] + 0.2], [135, hub1At(135).pos[0] + 1.2, hub1At(135).pos[1] + 0.15], [228, hub1At(228).pos[0] + 1.2, hub1At(228).pos[1] + 0.15]]) {
-      const dur = f0 === 135 ? 3 : f0 === 48 ? 8 : 6;
+      const dur = f0 === 135 ? 3 : f0 === 48 ? 10 : 6;
       if (f >= f0 && f < f0 + dur) {
         const p = project(wx, 1.0, wz);
         const u = (f - f0) / dur;
@@ -951,25 +951,14 @@ export function createStory({ scene, camera, fence }) {
             const su = (f - 48) / 3;
             FX.drawImpact(ctx, p.x, p.y, 72 * zk * (0.8 + su * 0.2), clamp(1 - su * 0.7), 0.2, 'gold');
           }
-          if (f >= 50 && f < 57) {
+          if (f >= 49 && f < 57) {
             const s = crocState(f);
             const cp = project(s.x + 0.2, 0.15, s.z + 1.1);
-            cp.x += 14;
-            cp.y += 100;
-            const cu = (f - 50) / 7;
-            const fade = f < 54 ? 0.85 : clamp((57 - f) / 3) * 0.85;
-            FX.drawSplash(ctx, cp.x, cp.y, 0.12 + cu * 0.5, fade, 2.2);
-            ctx.save();
-            ctx.globalAlpha = fade;
-            for (let i = 0; i < 28; i++) {
-              const a = i * 2.4 + f * 0.3;
-              const rr = 4 + (i % 7) * 5;
-              ctx.fillStyle = i % 4 === 0 ? 'rgba(186,230,255,0.92)' : '#ffffff';
-              ctx.beginPath();
-              ctx.arc(cp.x + Math.cos(a) * rr, cp.y - 6 + Math.sin(a) * rr * 0.5, 2.4 + (i % 3), 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.restore();
+            cp.x += 10;
+            cp.y += 118;
+            const cu = (f - 49) / 8;
+            const fade = f < 55 ? 1 : clamp((58 - f) / 3);
+            FX.drawFoamCrown(ctx, cp.x, cp.y, cu, fade, 1.25);
           }
         } else if (big) {
           FX.drawSplash(ctx, p.x, p.y + 18, u, clamp((1 - u) * 1.4), 3);

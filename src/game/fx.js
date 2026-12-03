@@ -879,6 +879,63 @@ export function drawSplash(ctx, x, y, progress, alpha = 1, seed = 1) {
   ctx.restore();
 }
 
+/**
+ * Tail-slap foam: a white crown of blobs and jagged streaks, not a flat ring.
+ * (x, y) is the waterline. progress 0 = impact, 1 = spent.
+ */
+export function drawFoamCrown(ctx, x, y, progress, alpha = 1, scale = 1) {
+  if (alpha <= 0) return;
+  const p = clamp(progress);
+  const rise = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+  const fade = alpha * (1 - p * 0.35);
+  const s = scale;
+  ctx.save();
+  ctx.globalAlpha *= fade * 0.55;
+  const blobs = [
+    [0, 22, 64, 18, 0.45],
+    [0, 4, 54, 22, 0.55],
+    [-34, -6, 32, 16, 0.4],
+    [32, -4, 30, 14, 0.4],
+    [-8, -16 - 40 * rise, 36, 22, 0.5],
+    [16, -28 - 30 * rise, 26, 16, 0.4],
+    [0, -70 * rise - 12, 16, 12, 0.35],
+  ];
+  for (const [dx, dy, rx, ry, a] of blobs) {
+    const g = ctx.createRadialGradient(x + dx * s, y + dy * s, 2, x + dx * s, y + dy * s, Math.max(rx, ry) * s);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.4, `rgba(236,248,255,${a * 0.72})`);
+    g.addColorStop(1, 'rgba(180,220,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x + dx * s, y + dy * s, rx * s * (0.85 + 0.2 * rise), ry * s, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 11; i++) {
+    const ang = -Math.PI / 2 + (i - 5) * 0.2;
+    const len = (36 + (i % 4) * 18) * (0.4 + 0.7 * rise) * s;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.95)' : 'rgba(190,230,255,0.8)';
+    ctx.lineWidth = 2.2 + (i % 3) * 1.4;
+    ctx.beginPath();
+    const x0 = x + Math.cos(ang) * 10 * s;
+    const y0 = y + Math.sin(ang) * 6 * s;
+    const kink = (i % 2 === 0 ? 10 : -10) * (1 - p) * s;
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x + Math.cos(ang) * len * 0.5 + kink, y + Math.sin(ang) * len * 0.55);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = -2.4 + i * 0.55;
+    const reach = (18 + (i % 4) * 12 + rise * 20) * s;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(170,220,255,0.9)' : '#ffffff';
+    circle(ctx, x + Math.cos(a) * reach * 0.7, y - (20 + rise * (16 + (i % 3) * 14)) * s + Math.sin(a) * 8 * s, (2.2 + (i % 3)) * s);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** Concentric splash ring under a coin that has hit the water. */
 export function drawRipple(ctx, x, y, r, alpha = 1) {
   if (alpha <= 0 || r <= 0) return;
