@@ -266,7 +266,9 @@ function swordGeo(b, m4, { blade = 1.0, width = 0.34, bladeColor = 0xf6f7f5, hil
 }
 
 function teamMaterial(team, colors = TEAM_COLORS) {
-  return mat(colors[team] ?? colors.blue, { unique: true, vertexColors: true });
+  const m = mat(colors[team] ?? colors.blue, { unique: true, vertexColors: true });
+  m.userData.team = true;
+  return m;
 }
 
 function teamApi(g, teamMat, team, colors = TEAM_COLORS) {

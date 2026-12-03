@@ -327,6 +327,9 @@ export function createCity() {
   scene.add(hall);
   // the enemy camp is lamplit at night in the ref: its buildings get their own materials with a warm glow
   const campMats = [];
+  // team roofs (vertex-coloured, shared per building) turn a muted rose under the camp lamps
+  const campRoofs = [];
+  const CAMP_ROSE = new THREE.Color(0.62, 0.3, 0.32);
   const campBuild = (obj, [x, z, ry, sc]) => {
     obj.position.set(x, 0, z);
     obj.rotation.y = ry;
@@ -336,6 +339,8 @@ export function createCity() {
       if (o.isMesh && o.material && o.material.emissive && !o.material.vertexColors) {
         o.material = o.material.clone();
         campMats.push(o.material);
+      } else if (o.isMesh && o.material?.userData.team && !campRoofs.some((r) => r.m === o.material)) {
+        campRoofs.push({ m: o.material, base: o.material.color.clone() });
       }
     });
     scene.add(obj);
@@ -761,6 +766,10 @@ export function createCity() {
     albedo(gu.uWaterHi.value, waterHi, lup);
     gu.uNightGlow.value = 0.35 * night;
     for (const m of campMats) m.emissive.setRGB(0.34, 0.22, 0.2).multiplyScalar(night);
+    for (const r of campRoofs) {
+      r.m.color.copy(r.base).lerp(CAMP_ROSE, 0.45 * night);
+      r.m.emissive.setRGB(0.09, 0.025, 0.03).multiplyScalar(night);
+    }
     albedo(gu.uHazeCol.value, [200, 140, 130], lup);
     gu.uHaze.value = (0.26 - 0.2 * night) * smooth(seg(f, 1406, 1414));
     gu.uHazeD.value.set(dist * 1.1, dist * 1.45);
