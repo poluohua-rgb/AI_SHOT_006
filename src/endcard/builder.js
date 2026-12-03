@@ -78,9 +78,10 @@ export function buildBuilder() {
   hips.add(body);
 
   const torso = add(body, new THREE.SphereGeometry(0.29, 14, 10), M.blue, 0, 0.27, 0);
-  torso.scale.set(1.04, 0.98, 0.9);
-  for (const s of [-1, 1]) add(body, new THREE.SphereGeometry(0.12, 8, 6), M.skin, s * 0.26, 0.42, 0, false);
-  add(body, new THREE.SphereGeometry(0.23, 10, 8), M.shirt, 0, 0.46, 0.07, false);
+  // ref f=1590: torso width / figure height 0.51 (was 0.56), head about 10% smaller
+  torso.scale.set(0.91, 0.98, 0.86);
+  for (const s of [-1, 1]) add(body, new THREE.SphereGeometry(0.12, 8, 6), M.skin, s * 0.23, 0.42, 0, false);
+  add(body, new THREE.SphereGeometry(0.23, 10, 8), M.shirt, 0, 0.46, 0.07, false).scale.set(0.88, 1, 1);
   const bib = add(body, new THREE.BoxGeometry(0.3, 0.2, 0.06), M.blueDark, 0, 0.37, 0.235, false);
   bib.rotation.x = -0.22;
   for (const s of [-1, 1]) {
@@ -88,12 +89,13 @@ export function buildBuilder() {
     strap.rotation.x = -0.5;
     add(body, new THREE.SphereGeometry(0.026, 6, 5), M.buckle, s * 0.11, 0.42, 0.265, false);
   }
-  add(body, new THREE.CylinderGeometry(0.315, 0.31, 0.08, 14), M.belt, 0, 0.14, 0);
+  add(body, new THREE.CylinderGeometry(0.315, 0.31, 0.08, 14), M.belt, 0, 0.14, 0).scale.set(0.875, 1, 0.92);
   add(body, new THREE.BoxGeometry(0.15, 0.12, 0.05), M.buckle, 0, 0.14, 0.29, false);
   add(body, new THREE.BoxGeometry(0.09, 0.06, 0.03), M.belt, 0, 0.14, 0.31, false);
 
   const head = new THREE.Group();
-  head.position.set(0, 0.66, 0.02);
+  head.position.set(0, 0.64, 0.02);
+  head.scale.setScalar(0.9);
   body.add(head);
   add(head, new THREE.SphereGeometry(0.26, 14, 10), M.skin, 0, 0, 0);
   add(head, new THREE.SphereGeometry(0.045, 8, 6), M.skinDark, 0, -0.03, 0.255, false);
@@ -114,7 +116,7 @@ export function buildBuilder() {
   const LEG = 0.17;
   const legs = [-1, 1].map((s) => {
     const g = new THREE.Group();
-    g.position.set(s * 0.13, 0, 0);
+    g.position.set(s * 0.115, 0, 0);
     add(g, new THREE.CylinderGeometry(0.095, 0.08, LEG + 0.06, 8), M.skin, 0, -LEG / 2 + 0.03, 0);
     const foot = add(g, new THREE.SphereGeometry(0.1, 8, 6), M.skin, 0, -LEG + 0.03, 0.05);
     foot.scale.set(0.95, 0.55, 1.4);
@@ -194,8 +196,8 @@ export function buildBuilder() {
     const shZ = lean * 0.42;
     const gripA = new THREE.Vector3().copy(pivot).addScaledVector(dir, 0.02);
     const gripB = new THREE.Vector3().copy(pivot).addScaledVector(dir, 0.24);
-    let fromL = new THREE.Vector3(-0.28, shY, shZ);
-    let fromR = new THREE.Vector3(0.28, shY, shZ);
+    let fromL = new THREE.Vector3(-0.25, shY, shZ);
+    let fromR = new THREE.Vector3(0.25, shY, shZ);
     let toL = gripA;
     let toR = gripB;
 
@@ -209,7 +211,7 @@ export function buildBuilder() {
       // salute: the glove beside the helm brim, not above it
       const handR = new THREE.Vector3(lerp(-0.46, -0.32, cheer) - wave * 0.06, hipY + lerp(0.72, 0.76, cheer) + wave * 0.04, lerp(0.16, 0.22, cheer));
       const handL = new THREE.Vector3(hx - 0.04, 0.66 + bob, hz + 0.02);
-      fromL = new THREE.Vector3(-0.28, shY, shZ);
+      fromL = new THREE.Vector3(-0.25, shY, shZ);
       toL = gripA.lerp(handR, rest);
       toR = gripB.lerp(handL, rest);
     }
