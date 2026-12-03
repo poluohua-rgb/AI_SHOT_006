@@ -962,6 +962,18 @@ export function createCity() {
     [-12.0, 10.5, 1396.5], [-5.0, 14.9, 1395], [-18.2, -8.4, 1392.8],
     [2.6, 13.6, 1394], [11.6, 8.3, 1392],
   ];
+  function linStar(f) {
+    const keys = [[1398, 0], [1402, 0.95], [1406, 0.55], [1410, 0.25], [1415, 0]];
+    if (f <= keys[0][0] || f >= keys[keys.length - 1][0]) return 0;
+    for (let i = 1; i < keys.length; i++) {
+      if (f <= keys[i][0]) {
+        const [a, va] = keys[i - 1];
+        const [b, vb] = keys[i];
+        return va + (vb - va) * ((f - a) / (b - a));
+      }
+    }
+    return 0;
+  }
   function drawOverlay(ctx, t) {
     if (state.f >= 1392 && state.f < 1416) {
       for (const [x, z, f1] of BUILD_FX) {
@@ -971,12 +983,28 @@ export function createCity() {
         const sx = (_pt.x * 0.5 + 0.5) * 1280;
         const sy = (-_pt.y * 0.5 + 0.5) * 720;
         const a = Math.sin(u * Math.PI);
-        FX.drawPuff(ctx, sx, sy - 6, 28, a * 0.9);
-        FX.drawPuff(ctx, sx + 16, sy + 8, 16, a * 0.7);
-        FX.drawGlow(ctx, sx + 8, sy + 24, 18, a * 0.22, '220,130,60');
-        FX.drawSpark(ctx, sx - 8, sy - 18, 9, a, state.f * 0.3, '#ffffff');
-        FX.drawSpark(ctx, sx + 14, sy - 6, 6, a * 0.85, state.f * 0.2, '#fff6c2');
+        // The puffs were about five times the reference's bright-pixel budget. 60% smaller.
+        FX.drawPuff(ctx, sx, sy - 6, 11, a * 0.9);
+        FX.drawPuff(ctx, sx + 16, sy + 8, 6, a * 0.7);
+        FX.drawGlow(ctx, sx + 8, sy + 24, 7, a * 0.22, '220,130,60');
+        FX.drawSpark(ctx, sx - 8, sy - 18, 4, a * 0.5, state.f * 0.3, '#ffffff');
+        FX.drawSpark(ctx, sx + 14, sy - 6, 3, a * 0.4, state.f * 0.2, '#fff6c2');
       }
+      // 17 four-point stars on the outer wall ring, not scattered across the frame.
+      const starA = linStar(state.f);
+      const stars = [
+        [430, 280, 5], [470, 310, 7], [510, 290, 4], [450, 350, 6], [540, 340, 5], [490, 390, 4], [560, 380, 6], [420, 400, 5],
+        [460, 470, 5], [520, 500, 7], [490, 540, 4], [570, 520, 6],
+        [790, 280, 6], [850, 310, 5], [910, 270, 7], [860, 380, 4], [940, 420, 5],
+      ];
+      ctx.save();
+      ctx.globalAlpha = starA;
+      ctx.fillStyle = '#f8fbff';
+      for (const [x, y, r] of stars) {
+        ctx.fillRect(x - 1.5, y - r, 3, r * 2);
+        ctx.fillRect(x - r, y - 1.5, r * 2, 3);
+      }
+      ctx.restore();
     }
     const k = state.hazeK;
     if (k <= 0) return;
