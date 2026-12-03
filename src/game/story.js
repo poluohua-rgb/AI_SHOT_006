@@ -1263,7 +1263,9 @@ export function createStory({ scene, camera, fence }) {
     puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
     reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
     // -- camp captured
-    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 130, 36, 14, 0.2], [1296, POS.campBarracks2, 130, 36, 14, 0.2], [1326, POS.campHall, 180, 32, 18, 0.4]]) {
+    // Reference curtain at f=1300 spans about 140 px across the tent, and the keep
+    // curtain at f=1330 is the same kind of square. The stub cut had dropped this to ~20 px.
+    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 150, 140, 16, 0.2], [1296, POS.campBarracks2, 150, 140, 16, 0.2], [1326, POS.campHall, 170, 145, 18, 0.4]]) {
       if (f >= f0 && f < f0 + 22) {
         const p = project(pos[0], 0.02, pos[1] + dz);
         const u = seg(f, f0 - 1, f0 + 4);

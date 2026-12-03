@@ -699,38 +699,40 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.strokeStyle = 'rgba(168,140,255,0.7)';
-  ctx.lineWidth = 4;
+  // (x, y) is the ground centre. The reference curtain is about 140 px and
+  // sits across the building, half above that point and half on the sand in front.
+  const top = y - h * 0.5;
+  const bot = y + h * 0.5;
+  const sg = ctx.createLinearGradient(x, top, x, bot);
+  sg.addColorStop(0, 'rgba(236,246,255,0.02)');
+  sg.addColorStop(0.28, 'rgba(220,214,255,0.16)');
+  sg.addColorStop(0.7, 'rgba(206,190,255,0.32)');
+  sg.addColorStop(1, 'rgba(196,176,255,0.08)');
+  ctx.fillStyle = sg;
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.42, y - h * 0.08);
-  ctx.lineTo(x + w * 0.08, y - h * 0.16);
-  ctx.lineTo(x + w * 0.42, y - h * 0.02);
-  ctx.lineTo(x - w * 0.08, y + h * 0.04);
+  ctx.moveTo(x - w * 0.46, y - h * 0.02);
+  ctx.lineTo(x + w * 0.06, top + h * 0.16);
+  ctx.lineTo(x + w * 0.5, y + h * 0.04);
+  ctx.lineTo(x - w * 0.02, bot - h * 0.06);
   ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(176,156,255,0.8)';
+  ctx.lineWidth = 3;
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(184,168,255,0.55)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.ellipse(x, y + 6, w * 0.4, Math.max(10, h * 0.06), 0, 0, Math.PI * 2);
-  ctx.stroke();
+  const left = x - w * 0.42;
+  const rw = w * 0.86;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + 0.15;
-    const px = x + Math.cos(a) * w * 0.46;
-    const py = y + Math.sin(a) * Math.max(28, h * 0.2);
-    const ww = 6 + (i % 5) * 4;
-    const g = ctx.createLinearGradient(px, py - h, px, py);
-    g.addColorStop(0, 'rgba(230,250,255,0)');
-    g.addColorStop(0.12, 'rgba(220,248,255,0.55)');
-    g.addColorStop(0.4, 'rgba(186,236,255,0.9)');
-    g.addColorStop(0.78, 'rgba(140,210,255,0.45)');
-    g.addColorStop(1, 'rgba(184,168,255,0.08)');
+    const px = left + rw * ((i + 0.5) / n);
+    const y0 = top + h * (0.06 + (i % 4) * 0.03);
+    const y1 = bot - h * 0.1;
+    const ww = 7 + (i % 3) * 4;
+    const g = ctx.createLinearGradient(px, y0, px, y1);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.14, 'rgba(248,252,255,0.92)');
+    g.addColorStop(0.48, 'rgba(226,240,255,0.62)');
+    g.addColorStop(1, 'rgba(190,174,255,0.06)');
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(px - ww / 2, py);
-    ctx.lineTo(px - ww / 2, py - h * 0.4);
-    ctx.quadraticCurveTo(px, py - h * 0.55, px + ww / 2, py - h * 0.4);
-    ctx.lineTo(px + ww / 2, py);
-    ctx.fill();
+    ctx.fillRect(px - ww / 2, y0, ww, y1 - y0);
   }
   ctx.restore();
 }
