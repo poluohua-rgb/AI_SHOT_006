@@ -749,6 +749,10 @@ def _side(x):
     return 0.5 * (x[:, 0] - x[:, 1])
 
 
+def _mid(x):
+    return 0.5 * (x[:, 0] + x[:, 1])
+
+
 def isolated_clicks(x, win=240, thr=6.0):
     """Clicks the fifth listen counted: second difference over local RMS.
 
@@ -806,6 +810,36 @@ def _highpass(mono, fc):
     freqs = np.fft.rfftfreq(len(mono), 1.0 / SR)
     spec[freqs < fc] = 0
     return np.fft.irfft(spec, n=len(mono))
+
+
+def brightness_motion(x, a=17.63, b=42.0):
+    """The listen's brightness step, pass 15.
+
+    Mid channel, 17.63–42.0 s. Power centroid of a 1024-point Hann spectrum
+    every 512 samples, bins from 200 to 6000 Hz. The figure is the median
+    |Δcentroid| per hop, with the 90th percentile and the median centroid.
+    On the reference this is 186.3 Hz, p90 672, median centroid 1301. On the
+    e311019 export it is 105.6 Hz, p90 428, median centroid 1203. The same
+    frames weighted by magnitude instead of power, taken out to 8000 Hz,
+    are the listen's 112.9 Hz reading.
+    """
+    sl = np.asarray(_mid(x)[int(a * SR) : int(b * SR)], dtype=np.float64)
+    nfft, hop = 1024, 512
+    window = np.hanning(nfft)
+    freqs = np.fft.rfftfreq(nfft, 1.0 / SR)
+    sel = (freqs >= 200.0) & (freqs <= 6000.0)
+    fr = freqs[sel]
+    cents = []
+    for i in range(0, len(sl) - nfft, hop):
+        power = np.abs(np.fft.rfft(sl[i : i + nfft] * window))[sel] ** 2
+        total = float(power.sum()) + 1e-20
+        cents.append(float(np.sum(fr * power) / total))
+    d = np.abs(np.diff(cents))
+    return {
+        "med_step": round(float(np.median(d)), 1),
+        "p90": round(float(np.percentile(d, 90)), 1),
+        "med_cent": round(float(np.median(cents)), 1),
+    }
 
 
 def note_brightness(x, a=17.6, b=42.0):

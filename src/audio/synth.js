@@ -1175,10 +1175,14 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     // after the attack. It fades in, so the cutoff does not jump at the start.
     if (o.bus !== 'harm') {
       const wob = ctx.createOscillator();
-      wob.frequency.value = o.chop ? 11 : 9;
+      // The lead has to keep moving for the whole note. 9 Hz at 0.7 of the
+      // cutoff left the frame-to-frame centroid step at 119 Hz against the
+      // reference's 186. Faster and wider, and only on the lead: a chop's
+      // cutoff still dies by 70 ms so it does not grow a second peak.
+      wob.frequency.value = o.chop ? 11 : 14;
       const depth = ctx.createGain();
       depth.gain.setValueAtTime(0, T(t));
-      depth.gain.linearRampToValueAtTime(center * (o.chop ? 0.55 : 0.7), T(t + 0.03));
+      depth.gain.linearRampToValueAtTime(center * (o.chop ? 0.55 : 0.95), T(t + 0.03));
       // A chop's cutoff swinging back up around 90 ms was a second peak,
       // as loud as the first and late enough to pull the onset reading.
       if (o.chop) depth.gain.linearRampToValueAtTime(0, T(t + 0.07));
@@ -1247,6 +1251,22 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       // B4 is 494 Hz, so it used to take this series too, and its 8th
       // landed at 4 kHz about 20 dB over the reference. In the bar at
       // 24.8 s that note gets the quieter 6th–9th written below instead.
+      // The written partials are a steady share of the note, so the centroid
+      // sat still between attacks. They come and go around the same average.
+      let wag = g;
+      if (o.lead && o.bus !== 'harm') {
+        wag = ctx.createGain();
+        wag.gain.value = 1;
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 13;
+        const dep = ctx.createGain();
+        dep.gain.value = 0.9;
+        lfo.connect(dep).connect(wag.gain);
+        lfo.start(T(t));
+        lfo.stop(T(t + o.dur) + 0.02);
+        sources.push(lfo);
+        wag.connect(g);
+      }
       const m6 = t >= 24.75 && t < 26.25;
       if (o.lead && f0 < 500 && o.bus !== 'harm' && !(m6 && f0 >= 450)) {
         const ring = t + o.dur > 29.55 && t + o.dur < 29.85;
@@ -1263,7 +1283,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           if (ring) env.push([o.dur, lvl * 0.4], [o.dur + tail, 0]);
           else env.push([o.dur, 0]);
           ramp(pgain.gain, t, env);
-          p.connect(pgain).connect(g);
+          p.connect(pgain).connect(wag);
           const wideP = ctx.createGain();
           // M9's partials were the wide hit on its downbeat. The centred
           // copy still carries the brightness.
@@ -1291,7 +1311,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           pgain.gain.value = 0;
           const lvl = o.gain * amt * flicker;
           ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
-          p.connect(pgain).connect(g);
+          p.connect(pgain).connect(wag);
           const wideP = ctx.createGain();
           wideP.gain.value = 0.8;
           pgain.connect(wideP);
@@ -1306,7 +1326,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           pgain.gain.value = 0;
           const lvl = o.gain * amt * flicker;
           ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
-          p.connect(pgain).connect(g);
+          p.connect(pgain).connect(wag);
           const wideP = ctx.createGain();
           wideP.gain.value = 0.8;
           pgain.connect(wideP);
