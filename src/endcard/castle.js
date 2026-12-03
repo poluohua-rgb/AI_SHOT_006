@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp, mulberry32 } from '../core/util.js';
 import { FOCAL, cameraAt, groundPoint } from './camera.js';
 import { groundHeight } from './env.js';
+import { addOutlines } from '../core/outline.js';
 
 // Castle local frame: x to the right, y up, z towards the camera. The front faces of the two
 // big pillars are at z = ZF; the body is centred on the origin.
@@ -608,8 +609,8 @@ export function buildCastle() {
   /* ---- crown emblem ---- */
   const crownShape = new THREE.Shape();
   const cp = [
-    [-0.74, -0.8], [0.74, -0.8], [0.84, -0.7], [1.03, 0.58], [0.95, 0.68], [0.56, 0.68], [0.52, 0.64], [0.52, 0.46], [0.375, 0.46], [0.375, 0.76],
-    [0.32, 0.82], [-0.32, 0.82], [-0.375, 0.76], [-0.375, 0.46], [-0.52, 0.46], [-0.52, 0.64], [-0.56, 0.68], [-0.95, 0.68], [-1.03, 0.58], [-0.84, -0.7],
+    [-0.74, -0.8], [0.74, -0.8], [0.84, -0.7], [1.03, 0.58], [0.95, 0.68], [0.56, 0.68], [0.52, 0.64], [0.52, 0.3], [0.375, 0.3], [0.375, 0.76],
+    [0.32, 0.82], [-0.32, 0.82], [-0.375, 0.76], [-0.375, 0.3], [-0.52, 0.3], [-0.52, 0.64], [-0.56, 0.68], [-0.95, 0.68], [-1.03, 0.58], [-0.84, -0.7],
   ];
   crownShape.moveTo(cp[0][0], cp[0][1]);
   for (let i = 1; i < cp.length; i++) crownShape.lineTo(cp[i][0], cp[i][1]);
@@ -619,20 +620,26 @@ export function buildCastle() {
   const crownSide = L('#cf7f1e');
   const crownBody = shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(crownShape, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 1 }), [crownFace, crownSide]));
   const flatM = (c) => new THREE.MeshBasicMaterial({ color: c });
-  const recess = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.62), flatM('#b58c22'));
+  // the ref's recess under the tab is a deep shadowed orange, the crown's strongest contrast
+  const recess = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.62), flatM('#b4661a'));
   recess.position.set(0, -0.14, 0.345);
-  const recessTop = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.09), flatM('#8f6418'));
+  const recessTop = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.12), flatM('#6a360c'));
   recessTop.position.set(0, 0.125, 0.347);
-  const recessSide = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.62), flatM('#9c7019'));
+  const recessSide = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.62), flatM('#84440f'));
   recessSide.position.set(-0.515, -0.14, 0.347);
   const recessLip = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.05), flatM('#f7d660'));
   recessLip.position.set(0, -0.47, 0.347);
   const tabFace = flatM('#f2c13a');
   const tab = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.92, 0.14), [crownSide, crownSide, flatM('#fbd858'), flatM('#b06e1a'), tabFace, crownSide]), false);
   tab.position.set(0, 0.36, 0.38);
-  const tabShade = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.08), flatM('#8f6418'));
+  const tabShade = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.08), flatM('#6a360c'));
   tabShade.position.set(0, -0.14, 0.348);
   crown.add(recessSide);
+  const recessRight = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.62), flatM('#84440f'));
+  recessRight.position.set(0.515, -0.14, 0.347);
+  const recessBottom = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.06), flatM('#84440f'));
+  recessBottom.position.set(0, -0.425, 0.347);
+  crown.add(recessRight, recessBottom);
   const gloss = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.06), new THREE.MeshBasicMaterial({ color: '#ffe89a', transparent: true, opacity: 0.55 }));
   gloss.position.set(0, -0.72, 0.346);
   // bevel: the body face is the darker rim, a raised lighter plate sits inside it
@@ -641,6 +648,9 @@ export function buildCastle() {
   inset.position.z = 0.34;
   for (const m of [crownBody, inset, tab]) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), goldEdge));
   crown.add(crownBody, inset, recess, recessTop, recessLip, tabShade, tab, gloss);
+  // the ref crown carries a solid dark-brown silhouette line, heavier than the 1 px edge seams
+  inset.userData.noOutline = true;
+  addOutlines(crown, { color: 0x4a2606, scale: 1.2 });
   crown.position.set(0, 5.2, 2.44);
   const crownKeys = [[1537, 4.96], [1538, 2.02], [1539, 0.42], [1540, -0.04], [1541, 0]];
   piece(crown, crownKeys);
