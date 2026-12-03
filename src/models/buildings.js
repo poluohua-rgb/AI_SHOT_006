@@ -863,7 +863,7 @@ function townHallStage2(teamMat) {
   const eaveY = topY - 0.12;
   const ridgeY = eaveY + roofH;
   const roofLen = hw * 2 + 0.56;
-  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.5, rows: 6, vary: 1 });
+  gableRoof(r, T, { axis: 'z', ridgeY, eaveY, half, length: roofLen, style: 'tiles', seed: 61, tile: 0.68, rows: 5, vary: 1 });
   for (const sz of [-1, 1]) {
     const gz = gableGeo(hw * 2, roofH * (hw / half) - 0.1, 0.16);
     gz.translate(0, topY - 0.05, sz * (hw - 0.02));
