@@ -844,8 +844,9 @@ export function createCity() {
     gu.uBlob.value.set(BLOB[0], BLOB[1], blob[0], blob[1]);
 
     // base props that the time-lapse wipes away
-    // The right island still has its log fence at f=1395. The stone wall replaces it after that.
-    fence.visible = f < 1396.4;
+    // The wooden ring is gone at the city cut. Holding it to f=1396 left the ring on
+    // screen at f=1384 (the largest v7 regression, +3.14). The stone wall rises on its own.
+    fence.visible = f < 1383.5;
     oldBase.visible = f < 1384.5;
     cityGreens.visible = f >= 1386.5;
     goldRock.visible = f < 1388.5;
