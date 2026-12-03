@@ -925,18 +925,20 @@ export function drawGoldCoin(ctx, x, y, r, spin = 0) {
   ctx.restore();
 }
 
-/** Thin gold outline around a flying log. A filled disc reads as a yellow balloon. */
+/** Yellow rim around a flying log, plus the chop sparkles. A tight box hid under the mesh. */
 export function drawLogGlow(ctx, x, y, len) {
   if (len < 4) return;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(-0.4);
-  ctx.strokeStyle = 'rgba(255,232,56,0.95)';
-  ctx.lineWidth = 3;
+  ctx.rotate(-0.55);
+  ctx.strokeStyle = 'rgba(255,220,40,0.95)';
+  ctx.lineWidth = Math.max(4, len * 0.16);
   ctx.beginPath();
-  ctx.roundRect(-len / 2, -len * 0.16, len, len * 0.32, 4);
+  ctx.roundRect(-len * 0.72, -len * 0.28, len * 1.44, len * 0.56, 6);
   ctx.stroke();
   ctx.restore();
+  drawSpark(ctx, x - len * 0.2, y - len * 0.35, len * 0.28, 0.9, 0.4, '#fff4a8');
+  drawSpark(ctx, x + len * 0.35, y + len * 0.05, len * 0.18, 0.75, 0.9, '#ffe14a');
 }
 
 /** Soft gold disc and a bright rim, drawn under a flying coin. */
