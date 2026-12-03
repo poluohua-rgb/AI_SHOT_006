@@ -15,9 +15,9 @@ export const SPOKEN = [
   { url: ruleUrl, t: 52.20, gain: 2.35, bus: 'voice' },
   // Three cries, 15.88–16.22, 16.28–16.72 and 16.85–17.55. They skip the
   // Haas pair: that width measured 0.29 against the reference 0.20.
-  { url: cry1Url, t: 15.88, gain: 1.15, bus: 'shout' },
-  { url: cry2Url, t: 16.28, gain: 1.2, bus: 'shout' },
-  { url: cry3Url, t: 16.85, gain: 1.05, bus: 'shout' },
+  { url: cry1Url, t: 15.88, gain: 0.68, bus: 'shout' },
+  { url: cry2Url, t: 16.28, gain: 0.71, bus: 'shout' },
+  { url: cry3Url, t: 16.85, gain: 0.62, bus: 'shout' },
 ];
 
 export async function loadSpoken(ctx) {

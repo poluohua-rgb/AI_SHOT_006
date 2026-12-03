@@ -19,7 +19,7 @@ export const CUES = [
   // Ends where the music stops (15.03 s), so the shouts are not sitting on a bed.
   [9.0, 'bed', { dur: 6.03, g: 0.20, low: 0.35, f: 1500 }],
   // A quiet water bed under the shouts, held flat so 16.0 s and 17.5 s are not gates.
-  [15.70, 'bed', { dur: 2.05, g: 0.14, low: 0.45, f: 1100, flat: true }],
+  [15.70, 'bed', { dur: 2.05, g: 0.11, low: 0.45, f: 1100, flat: true }],
   // The two gaps between the cries were a hole in 400–2500 Hz.
   [16.22, 'bed', { dur: 0.10, g: 0.18, low: 0.25, f: 1400, flat: true }],
   [16.70, 'bed', { dur: 0.16, g: 0.18, low: 0.25, f: 1400, flat: true }],
