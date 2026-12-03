@@ -625,7 +625,8 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // the two stranded on the gold rock, who become miners
-    const top = [POS.mine[0] + 0.55, POS.mine[1] - 0.2];
+    // He was standing about 60 px right of the reference at f=930, over the water.
+    const top = [POS.mine[0] - 0.47, POS.mine[1] - 0.2];
     rockMan.visible = f < 964;
     miner.visible = f >= 964;
     if (rockMan.visible) {
