@@ -1004,14 +1004,14 @@ export function drawGoldCoin(ctx, x, y, r, spin = 0) {
 /** Yellow rim around a flying log, plus the chop sparkles. A tight box hid under the mesh. */
 export function drawLogGlow(ctx, x, y, len) {
   if (len < 4) return;
-  drawGlow(ctx, x, y, len * 1.35, 0.85, '255,210,60');
+  drawGlow(ctx, x, y, len * 0.55, 0.4, '255,210,60');
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-0.55);
-  ctx.strokeStyle = 'rgba(255,244,190,0.98)';
-  ctx.lineWidth = Math.max(8, len * 0.4);
+  ctx.strokeStyle = 'rgba(255,244,190,0.9)';
+  ctx.lineWidth = Math.max(2, len * 0.12);
   ctx.beginPath();
-  ctx.roundRect(-len * 0.9, -len * 0.4, len * 1.8, len * 0.8, 9);
+  ctx.roundRect(-len * 0.55, -len * 0.14, len * 1.1, len * 0.28, 3);
   ctx.stroke();
   ctx.restore();
   drawSpark(ctx, x - len * 0.1, y - len * 0.48, len * 0.4, 1, 0.3, '#fff8d0');

@@ -150,7 +150,7 @@ const kingFace = (f) => {
 };
 const kingPushing = (f) => (f >= 222 && f < 297) || (f >= 618 && f < 683) || (f >= 909 && f < 963);
 const CARRY_KEYS = [
-  [0, 0], [557, 0], [574, 4], [596, 4], [611, 0], [819, 0], [850, 8], [874, 8], [902, 0], [1400, 0],
+  [0, 0], [530, 0], [548, 6], [574, 4], [596, 4], [611, 0], [819, 0], [850, 8], [874, 8], [902, 0], [1400, 0],
 ];
 
 // --- the first villager / helper
@@ -428,7 +428,7 @@ export function createStory({ scene, camera, fence }) {
     { pool: 'plank', f0: 594, f1: 612, n: 12, dur: 9, h: 3.2, from: (k, f) => stackTop(f), to: () => [3.25, 0.8, -11.9] },
     { pool: 'plank', f0: 872, f1: 902, n: 16, dur: 9, h: 2.6, from: (k, f) => stackTop(f), to: () => [12.75, 0.8, -1.75] },
     // collect planks from the depot
-    { pool: 'plank', f0: 818, f1: 851, n: 18, dur: 8, h: 2.4, from: (k) => [POS.woodPad[0] + (hash(k, 7) - 0.5) * 1.6, 0.5, POS.woodPad[1] + (hash(k, 8) - 0.5) * 1.6], to: (k, f) => stackTop(f) },
+    { pool: 'plank', f0: 818, f1: 851, n: 10, dur: 10, h: 3.2, from: (k) => [POS.woodPad[0] + (hash(k, 7) - 0.5) * 2.4, 0.5, POS.woodPad[1] + (hash(k, 8) - 0.5) * 1.2], to: (k, f) => stackTop(f) },
     // collect coins from the depot, then pay for the barracks
     { pool: 'coin', f0: 1120, f1: 1152, n: 16, dur: 8, h: 1.6, from: (k) => [POS.coinPad[0] + (hash(k, 9) - 0.5) * 1.2, 1.4, POS.coinPad[1] + (hash(k, 10) - 0.5) * 1.2], to: (k, f) => kingTop(f, 1.5) },
     { pool: 'coin', f0: 1160, f1: 1179, n: 12, dur: 9, h: 3.0, from: (k, f) => kingTop(f, 1.9), to: () => [POS.swordPad[0], 0.1, POS.swordPad[1]] },
