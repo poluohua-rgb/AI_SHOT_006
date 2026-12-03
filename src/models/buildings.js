@@ -477,7 +477,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     gz.translate(0, wallH - 0.1, sz * (d / 2 - 0.1));
     b.add(gz, wallColor);
   }
-  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 1.1, rows: 6, planks: 5, lift: 0.16, thick: tiles ? 0 : 0.16 });
+  gableRoof(b, teamMat, { axis: 'z', ridgeY, eaveY, half, length: len, style, seed: tiles ? 3 : 11, tile: 1.1, rows: 5, planks: 5, lift: 0.16, thick: tiles ? 0 : 0.16, vary: tiles ? 1.5 : 0 });
   b.rbox(tiles ? 0.5 : 0.62, tiles ? 0.17 : 0.22, len + 0.3, tiles ? BEAM : 0xa98474, { pos: [0, ridgeY + (tiles ? 0.07 : 0.12), 0], r: 0.04 });
   addWindow(b, tiles ? 0 : -0.75, 0.78, d / 2 + 0.03, 0.5, 0.4, 0);
   addWindow(b, -w / 2 - 0.03, 0.8, 1.1, 0.56, 0.4, -Math.PI / 2);
@@ -499,7 +499,7 @@ export function makeBarracks(team = 'blue', style = team === 'red' ? 'planks' : 
     gx.rotateY(Math.PI / 2);
     gx.translate(wx1 - 0.1, wallH - 0.1, wingRidgeZ);
     b.add(gx, wallColor);
-    gableRoof(b, teamMat, { axis: 'x', ridgeY, eaveY, half: wingHalf, length: wx1 + 0.3, center: [(wx1 + 0.3) / 2, wingRidgeZ], style, seed: 7, tile: 1.0, rows: 5, lift: 0.16 });
+    gableRoof(b, teamMat, { axis: 'x', ridgeY, eaveY, half: wingHalf, length: wx1 + 0.3, center: [(wx1 + 0.3) / 2, wingRidgeZ], style, seed: 7, tile: 1.0, rows: 5, lift: 0.16, vary: style === 'tiles' ? 1.5 : 0 });
     b.rbox(wx1 + 0.6, 0.17, 0.42, BEAM, { pos: [(wx1 + 0.6) / 2 + 0.1, ridgeY + 0.07, wingRidgeZ], r: 0.04 });
     addWindow(b, 1.75, 0.8, wz1 + 0.03, 0.5, 0.4, 0);
     addWindow(b, wx1 + 0.03, 0.8, wingRidgeZ, 0.56, 0.4, Math.PI / 2);
