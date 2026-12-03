@@ -94,16 +94,19 @@ function group(parent, x = 0, y = 0, z = 0) {
 const fract = (x) => x - Math.floor(x);
 
 const OUTLINE = 0x2a1c1e;
+// ref outlines (f=480, 975, 1065, 1224): about 1.6-1.9 px measured, in a dark hue of each part's own fill
+const OUTLINE_W = 1.25;
+const OUTLINE_TINT = { l: 0.36, s: 1.1, mix: 0.8, max: 0.18 };
 // blades, lances, helm steel and axe/pick heads catch a specular glint
 const METAL = new Set([C.steel, C.steelLight, C.iron, '#e4eaf2', '#b4bac6', '#727886', '#8cc6f2'].map((c) => new THREE.Color(c).getHex()));
 const isMetal = (m) => METAL.has(m.color.getHex());
 /** Toon outline on the body parts; small unshadowed details (eyes, brows, trims) stay flat. */
-function outline(g, color = OUTLINE, shade = {}) {
+function outline(g, color = OUTLINE, shade = {}, tint = OUTLINE_TINT) {
   g.traverse((o) => {
     if (o.isMesh && !o.castShadow) o.userData.noOutline = true;
   });
   characterShading(g, { metal: isMetal, ...shade });
-  return addOutlines(g, { color, scale: 0.85 });
+  return addOutlines(g, { color, scale: OUTLINE_W, tint });
 }
 
 /** Swing curve for chopping: 0 = raised, 1 = struck. Strike lands at phase 0.6. */
@@ -865,7 +868,7 @@ function poseKing(j, anim, t, opts) {
 
 const TEAMS = {
   red: { main: '#ea1c3c', dark: '#a80e26', line: '#7c0a18', cloak: '#d41432', crest: '#f02a48' },
-  blue: { main: '#2a70d0', dark: '#1f62d0', line: '#0e3f9e', cloak: '#286ccc', crest: '#1c5ccc', glow: '#3a9ef8' },
+  blue: { main: '#2a70d0', dark: '#1f62d0', line: '#2c3684', cloak: '#286ccc', crest: '#1c5ccc', glow: '#3a9ef8' },
 };
 
 const SOLDIER_HIP = 0.3;
@@ -962,7 +965,7 @@ export function makeSoldier(team = 'red') {
     lance.add(rbox(0.15, 0.13, 0.13, 0.04, '#f2eeee', { k: 1, pos: [0, 0, 0.0], cast: false }));
   }
 
-  outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex());
+  outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex(), {}, null);
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseSoldier(j, anim, time, opts);
   g.userData.pose('idle', 0);

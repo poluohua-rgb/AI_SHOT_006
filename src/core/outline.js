@@ -112,7 +112,21 @@ export function addOutlines(root, opts = {}) {
   });
   for (const o of todo) {
     o.userData.hasHull = true;
-    makeHull(o, opts);
+    makeHull(o, opts.tint ? { ...opts, color: tintColor(o, opts) } : opts);
   }
   return root;
+}
+
+const _hsl = {};
+/**
+ * Outline in a darkened, slightly richer hue of the part's own fill. opts.tint = { l: lightness factor,
+ * s: saturation factor, mix: 0..1 toward that hue from opts.color }. Textured or vertex-coloured parts keep opts.color.
+ */
+function tintColor(o, { color = 0x2e211d, tint }) {
+  const m = Array.isArray(o.material) ? o.material[0] : o.material;
+  if (!m || !m.color || m.map || m.vertexColors) return color;
+  m.color.getHSL(_hsl);
+  const l = Math.min(_hsl.l * (tint.l ?? 0.4), tint.max ?? 1);
+  const c = new THREE.Color().setHSL(_hsl.h, Math.min(1, _hsl.s * (tint.s ?? 1.1)), l);
+  return new THREE.Color(color).lerp(c, tint.mix ?? 1).getHex();
 }
