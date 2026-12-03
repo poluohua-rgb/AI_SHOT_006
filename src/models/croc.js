@@ -516,6 +516,7 @@ export function makeCroc() {
       m.transparent = ghost < 0.98;
       m.depthWrite = ghost > 0.98;
     }
+    for (const d of depthTwins) d.visible = ghost < 0.98;
     for (const h of hullMats) h.color.copy(INK).lerp(FLASH_EDGE, fk);
   };
   // ink only on the silhouette: per-plate hulls drew dark rings round every scute, spike and fang, which the ref's smooth hide lacks
@@ -528,6 +529,21 @@ export function makeCroc() {
   croc.traverse((o) => {
     if (o.userData.isHull) hullMats.add(o.material);
   });
+  // the translucent ghost (ref f=395) reads as one frosted silhouette: a depth-only twin of every
+  // body mesh fills the depth buffer first, so only the front-most surface blends and inner plates stay hidden
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
+  const depthTwins = [];
+  const bodyMeshes = [];
+  croc.traverse((o) => {
+    if (o.isMesh && !o.userData.isHull && mats.includes(o.material)) bodyMeshes.push(o);
+  });
+  for (const o of bodyMeshes) {
+    const d = new THREE.Mesh(o.geometry, depthOnly);
+    d.userData.noOutline = true;
+    d.visible = false;
+    o.add(d);
+    depthTwins.push(d);
+  }
   croc.userData.pose({});
   return croc;
 }
