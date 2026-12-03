@@ -206,8 +206,8 @@ function drawFace(ctx, kind, r, time) {
     ctx.ellipse(0, r * 0.22, r * 0.16, r * 0.22, 0, 0, TAU);
     ctx.fill();
     ctx.fillStyle = '#ffe14a';
-    ctx.strokeStyle = '#e2a020';
-    ctx.lineWidth = r * 0.045;
+    ctx.strokeStyle = '#9E5A14';
+    ctx.lineWidth = 1.5;
     for (const s of [-1, 1]) {
       ctx.beginPath();
       ctx.ellipse(s * r * 0.46, r * 0.16, r * 0.26, r * 0.32, s * 0.35, 0, 0, TAU);
@@ -887,63 +887,65 @@ export function drawSplash(ctx, x, y, progress, alpha = 1, seed = 1) {
 export function drawSlap(ctx, x, y, frame) {
   const k = frame - 48;
   if (k < 0 || k > 8) return;
-  const grow = Math.min(k, 3);
-  const cx = x + k * 18;
-  const cy = y - k * 2;
-  const rx = 128 + grow * 26;
-  const ry = 100 + grow * 8;
-  const fade = k < 3 ? 0.82 : k === 3 ? 0.28 : Math.max(0, 0.2 - (k - 4) * 0.04);
   ctx.save();
-  ctx.translate(cx, cy);
-  const hole = k >= 3;
-  const g = ctx.createRadialGradient(0, 0, hole ? rx * 0.28 : rx * 0.08, 0, 0, rx);
-  if (hole) {
-    g.addColorStop(0, 'rgba(195,225,250,0)');
-    g.addColorStop(0.42, `rgba(195,225,250,${0.4 * fade})`);
-    g.addColorStop(0.68, `rgba(243,241,237,${0.82 * fade})`);
-    g.addColorStop(0.86, `rgba(243,226,186,${0.55 * fade})`);
-    g.addColorStop(1, 'rgba(243,226,186,0)');
-  } else {
-    g.addColorStop(0, `rgba(248,248,250,${0.75 * fade})`);
-    g.addColorStop(0.35, `rgba(195,225,250,${0.5 * fade})`);
-    g.addColorStop(0.7, `rgba(243,241,237,${0.7 * fade})`);
-    g.addColorStop(1, 'rgba(243,226,186,0)');
-  }
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(0, 8, rx, ry, 0, 0, TAU);
-  ctx.fill();
-  if (k < 6) {
-    ctx.strokeStyle = `rgba(243,226,186,${0.75 * fade})`;
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU + 0.15;
-      const inner = 0.78 + (i % 3) * 0.04;
+  // f=48-51: jagged white core travels east from x=721 to x=804, around a
+  // hollow ice-blue centre. f=52-56: that core breaks into a diagonal wake.
+  if (k <= 3) {
+    const u = k / 3;
+    // Measured burst medians sit a little east of the sheet centres.
+    const cx = 736 + u * (822 - 736);
+    const cy = 372;
+    ctx.fillStyle = 'rgba(202,218,238,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 48, 36, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(254,244,202,0.92)';
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU + 0.12;
+      const inner = 28 + (i % 3) * 6;
+      const outer = 108 + (i % 4) * 18;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * rx * inner, Math.sin(a) * ry * inner);
-      ctx.lineTo(Math.cos(a) * rx * (1.08 + (i % 2) * 0.06), Math.sin(a) * ry * 1.02);
-      ctx.stroke();
+      ctx.moveTo(cx + Math.cos(a - 0.07) * inner, cy + Math.sin(a - 0.07) * inner * 0.7);
+      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer * 0.68);
+      ctx.lineTo(cx + Math.cos(a + 0.07) * inner, cy + Math.sin(a + 0.07) * inner * 0.7);
+      ctx.closePath();
+      ctx.fill();
     }
-  }
-  if (k < 4) {
-    ctx.fillStyle = `rgba(248,248,250,${0.55})`;
+    ctx.fillStyle = 'rgba(250,253,248,0.92)';
     ctx.beginPath();
-    ctx.ellipse(-rx * 0.05, 4, rx * 0.28, ry * 0.34, 0, 0, TAU);
+    const n = 13;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * TAU - 0.4;
+      const rad = i % 2 ? 46 : 30;
+      const px = cx + Math.cos(a) * rad;
+      const py = cy + Math.sin(a) * rad * 0.8;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
-  }
-  if (k >= 4) {
-    const wake = Math.max(0, 0.62 - (k - 4) * 0.14);
-    ctx.fillStyle = `rgba(236,242,248,${wake})`;
+  } else {
+    const u = (k - 4) / 4;
+    const alpha = Math.max(0.4, 0.9 - u * 0.45);
+    ctx.strokeStyle = `rgba(250,253,248,${alpha})`;
+    ctx.lineWidth = 14 - u * 6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(rx * 0.55, -8, rx * 0.42, ry * 0.3, 0.45, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = `rgba(248,248,250,${wake})`;
-    for (let i = 0; i < 14; i++) {
-      const d = 16 + i * 7;
-      circle(ctx, rx * 0.2 + d, -6 + (i % 4) * 8 - i, 2.2 + (i % 3));
+    ctx.moveTo(790, 330);
+    ctx.quadraticCurveTo(870, 360, 940, 430);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(254,244,202,${alpha})`;
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11;
+      const dx = 800 + t * 140 + ((i * 13) % 11) - 5;
+      const dy = 340 + t * 90 + ((i * 7) % 13) - 6;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 3.4, 5.2, 0.6, 0, TAU);
       ctx.fill();
     }
   }
+  void x;
+  void y;
   ctx.restore();
 }
 
