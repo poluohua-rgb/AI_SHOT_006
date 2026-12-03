@@ -960,20 +960,22 @@ export function createCity() {
   const BUILD_FX = [
     [-17.0, -1.7, 1398], [-14.4, -11.1, 1398], [5.2, -17.1, 1399], [-6.0, -17.1, 1401.5],
     [-12.0, 10.5, 1396.5], [-5.0, 14.9, 1395], [-18.2, -8.4, 1392.8],
+    [2.6, 13.6, 1394], [11.6, 8.3, 1392],
   ];
   function drawOverlay(ctx, t) {
-    if (state.f >= 1396 && state.f < 1416) {
+    if (state.f >= 1392 && state.f < 1416) {
       for (const [x, z, f1] of BUILD_FX) {
-        const u = (state.f - (f1 - 2)) / 12;
+        const u = (state.f - (f1 - 2)) / 14;
         if (u <= 0 || u >= 1) continue;
         _pt.set(x, 2.4, z).project(camera);
         const sx = (_pt.x * 0.5 + 0.5) * 1280;
         const sy = (-_pt.y * 0.5 + 0.5) * 720;
         const a = Math.sin(u * Math.PI);
-        FX.drawPuff(ctx, sx, sy, 26, a * 0.95);
-        FX.drawPuff(ctx, sx + 18, sy + 12, 16, a * 0.75);
-        FX.drawSpark(ctx, sx - 8, sy - 16, 9, a, state.f * 0.3, '#fff6c2');
-        FX.drawSpark(ctx, sx + 14, sy - 6, 6, a * 0.8, state.f * 0.2, '#ffe14a');
+        FX.drawPuff(ctx, sx, sy - 6, 28, a * 0.9);
+        FX.drawPuff(ctx, sx + 16, sy + 8, 16, a * 0.7);
+        FX.drawGlow(ctx, sx + 8, sy + 24, 18, a * 0.22, '220,130,60');
+        FX.drawSpark(ctx, sx - 8, sy - 18, 9, a, state.f * 0.3, '#ffffff');
+        FX.drawSpark(ctx, sx + 14, sy - 6, 6, a * 0.85, state.f * 0.2, '#fff6c2');
       }
     }
     const k = state.hazeK;
