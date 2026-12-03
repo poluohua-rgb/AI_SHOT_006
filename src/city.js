@@ -995,6 +995,16 @@ export function createCity() {
       ctx.fillRect(x - b.r, y - b.r, b.r * 2, b.r * 2);
     }
     ctx.restore();
+    // f=1425-1435: the left water is still night-blue (about 32,63,135) where the
+    // reference has warm haze over it (about 67,59,100). The top of the frame is
+    // already redder than the reference, so this wash stays on the left water only.
+    if (state.f >= 1422 && state.f < 1440) {
+      const g = ctx.createLinearGradient(0, 200, 380, 200);
+      g.addColorStop(0, 'rgba(130, 55, 60, 0.38)');
+      g.addColorStop(1, 'rgba(130, 55, 60, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 180, 400, 540);
+    }
   }
 
   update(1383 / FPS);
