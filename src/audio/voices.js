@@ -13,11 +13,11 @@ import cry3Url from './voices/cry3.wav?url';
 export const SPOKEN = [
   { url: kingdomUrl, t: 51.15, gain: 2.28, bus: 'voice' },
   { url: ruleUrl, t: 52.20, gain: 2.28, bus: 'voice' },
-  // Three cries, 15.88–16.22, 16.28–16.72 and 16.85–17.55. They skip the
+  // Three cries, 15.88–16.22, 16.16–16.84 and 16.83–17.53. They skip the
   // Haas pair: that width measured 0.29 against the reference 0.20.
-  { url: cry1Url, t: 15.88, gain: 0.68, bus: 'shout' },
+  { url: cry1Url, t: 15.88, gain: 0.86, bus: 'shout' },
   { url: cry2Url, t: 16.16, gain: 0.71, bus: 'shout' },
-  { url: cry3Url, t: 16.93, gain: 0.62, bus: 'shout' },
+  { url: cry3Url, t: 16.83, gain: 0.50, bus: 'shout' },
 ];
 
 export async function loadSpoken(ctx) {

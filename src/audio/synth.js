@@ -1121,6 +1121,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
     else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.016, o.hold ?? 0, o.curve ?? 5.5);
     let last = src;
+    if (o.hp) {
+      for (let i = 0; i < 2; i++) {
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = o.hp;
+        hp.Q.value = 0.707;
+        last.connect(hp);
+        last = hp;
+      }
+    }
     if (o.lp) {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
