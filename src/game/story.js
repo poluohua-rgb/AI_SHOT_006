@@ -84,7 +84,7 @@ const POS = {
   woodPad: [6.65, -11.45],
   swordPad: [6.9, -3.1],
   coinPad: [9.65, 2.15],
-  mine: [9.5, 7.4],
+  mine: [8.62, 7.4],
   barracks: [5.2, -4.25],
   townHall: [-2.5, -0.4],
   campBarracks1: [26.5, -27.4],
@@ -631,7 +631,9 @@ export function createStory({ scene, camera, fence }) {
     }
     // the two stranded on the gold rock, who become miners
     // He was standing about 60 px right of the reference at f=930, over the water.
-    const top = [POS.mine[0] - 0.47, POS.mine[1] - 0.2];
+    // The pile then moved 0.88 west (it sat ~55 px right at f=1000-1155 while the
+    // coins and the fence did not). These offsets keep the two of them on that ground.
+    const top = [POS.mine[0] + 0.41, POS.mine[1] - 0.2];
     rockMan.visible = f < 964;
     miner.visible = f >= 964;
     if (rockMan.visible) {
@@ -643,11 +645,11 @@ export function createStory({ scene, camera, fence }) {
       miner.userData.pose(u < 1 ? 'idle' : 'mine', (f - 972) / 30);
     }
     if (f < 964) {
-      place(granny, POS.mine[0] - 0.9, POS.mine[1] + 0.3, yawTo(-0.3, 1), 0.9);
+      place(granny, POS.mine[0] - 0.02, POS.mine[1] + 0.3, yawTo(-0.3, 1), 0.9);
       granny.userData.pose('scared', t);
     } else {
       const u = seg(f, 964, 974);
-      place(granny, lerp(POS.mine[0] - 0.9, 7.05, u), lerp(POS.mine[1] + 0.3, 6.5, u), yawTo(1, 0.25), 0.9 * (1 - u) + Math.sin(u * Math.PI) * 0.7);
+      place(granny, lerp(POS.mine[0] - 0.02, 7.05, u), lerp(POS.mine[1] + 0.3, 6.5, u), yawTo(1, 0.25), 0.9 * (1 - u) + Math.sin(u * Math.PI) * 0.7);
       granny.userData.pose(u < 1 ? 'idle' : 'mine', (f - 974) / 30 + 0.3);
     }
     // ghosts of the fallen woodcutters
