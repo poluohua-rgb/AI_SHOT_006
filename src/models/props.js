@@ -370,7 +370,8 @@ function drawPayPad(ctx, size, plane, kind, cost, progress) {
   const gap = 0.1 * u;
   const total = coinR * 2 + (hasCost ? gap + tw : 0);
   const left = c + 0.06 * u - total / 2;
-  const base = c + 0.74 * u;
+  // Just under the swords. The old row sat on the near edge, under the king's feet at f=1155.
+  const base = c + 0.02 * u;
   drawCoinIcon(ctx, left + coinR, base, coinR);
   if (hasCost) {
     ctx.textAlign = 'left';
