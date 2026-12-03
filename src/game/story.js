@@ -220,45 +220,43 @@ const RED_DEATH = [1249, 1250, 1247, 1262, 1246, 1264, 1248, 1266];
 const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 
 // --- the king's soldiers
-const BLUE_SPAWN = (i) => (i < 8 ? 1202 : 1218);
-// In the yard at f=1224 (that hold matches). Then onto the barricade as it breaks
-// at f=1245, and inside the camp at f=1260. The old even slowdown left the bridge empty.
-const BLUE_ROUTE = [[1206, 9.4, -8.1], [1224, 11.32, -9.0], [1245, 18.8, -13.6], [1260, 29.2, -21.0]];
+// The reference shows one group of about eight in the yard at f=1224. A second
+// group of eight is on the bridge at f=1260, while the first is already inside
+// the camp. Sixteen in the yard at once was the whole miss. The city shot has none.
+const BLUE_SPAWN = (i) => (i < 8 ? 1210 : 1232);
 const BLUE_N = 16;
 function blueKeys(i) {
-  // Two waves of eight, each a 2×4 phalanx. Columns across, two ranks deep.
   const wave = i < 8 ? 0 : 1;
   const n = i - wave * 8;
   const col = n % 4;
   const rank = Math.floor(n / 4);
-  const door = [7.6, -7.2];
-  const sp = BLUE_SPAWN(i);
-  const delay = sp - 1202;
-  // A diagonal 2×4: each rank steps sideways as well as back, so the block reads as a phalanx.
-  const slot = (x, z, spread = 1) => [
-    x + ((col - 1.5) * 1.28 + (rank - 0.5) * 1.15) * spread,
-    z + ((rank - 0.5) * 1.45 + (col - 1.5) * 0.35) * spread - wave * 2.8,
+  // Wider than the old 1.28 grid, so eight read as a loose 2×4 instead of one blob.
+  const slot = (x, z) => [
+    x + (col - 1.5) * 1.7 + (rank - 0.5) * 0.55,
+    z + (rank - 0.5) * 1.9 + (col - 1.5) * 0.2,
   ];
-  const keys = [[sp, ...slot(door[0], door[1])]];
-  for (let k = 0; k < BLUE_ROUTE.length; k++) {
-    const [ff, x, z] = BLUE_ROUTE[k];
-    keys.push([ff + delay, ...slot(x, z)]);
+  const door = [7.6, -7.2];
+  if (wave === 0) {
+    return [
+      [1210, ...slot(door[0], door[1])],
+      [1224, ...slot(11.32, -9.0)],
+      [1245, ...slot(18.8, -13.6)],
+      [1260, ...slot(28.6, -20.4)],
+      [1290, ...slot(32.2, -16.6)],
+      [1320, ...slot(34.0, -23.6)],
+      [1400, ...slot(34.6, -25.8)],
+    ];
   }
-  // The first wave is on the lower tent by f=1290, the second on the upper tent.
-  // Both then close on the keep. The keep roof itself stays red until f=1330.
-  const tight = (x, z) => slot(x, z, 0.85);
-  const tent = wave === 0 ? [32.4, -16.4] : [26.2, -26.0];
-  const camp = wave === 0 ? [34.8, -26.4] : [35.4, -25.6];
-  // On the tents before f=1295. The route ends at f=1260, so this no longer runs backwards.
-  const atTent = 1276 + Math.round(delay * 0.45);
-  const leaveTent = atTent + 22;
-  keys.push(
-    [atTent, ...tight(tent[0], tent[1])],
-    [leaveTent, ...tight(tent[0], tent[1])],
-    [Math.max(leaveTent + 14, 1322), ...tight(camp[0], camp[1])],
-    [1400, ...tight(camp[0], camp[1])],
-  );
-  return keys;
+  // Still inside the barracks at f=1224. On the bridge at f=1260 and f=1295,
+  // then into the camp once the first group is on the tents.
+  return [
+    [1232, ...slot(door[0], door[1])],
+    [1248, ...slot(12.4, -9.8)],
+    [1260, ...slot(18.6, -13.4)],
+    [1295, ...slot(20.2, -15.0)],
+    [1320, ...slot(30.2, -20.8)],
+    [1400, ...slot(33.8, -24.2)],
+  ];
 }
 const BLUE_KEYS = Array.from({ length: BLUE_N }, (_, i) => blueKeys(i));
 const bluePos = (i, f) => lin(f, BLUE_KEYS[i]);
