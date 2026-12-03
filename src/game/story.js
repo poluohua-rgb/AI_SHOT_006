@@ -1044,17 +1044,37 @@ export function createStory({ scene, camera, fence }) {
       // Vertical blue-white plume on the worker. It has faded by f=190.
       const wp = f < 180 ? lin(f, VILLAGER_SWIM) : helperPos(f);
       const p = project(wp[0], 0.35, wp[1]);
+      p.x += 26;
+      p.y += 18;
       const u = seg(f, 172, 188);
-      const a = clamp(Math.min((f - 171) / 2, (189 - f) / 4)) * 0.55;
-      FX.drawGlow(ctx, p.x, p.y - 34, 18, a * 0.7, '170,214,255');
-      FX.drawGlow(ctx, p.x, p.y - 8, 14, a * 0.55, '255,255,255');
+      const a = clamp(Math.min((f - 171) / 2, (189 - f) / 4));
+      const jetH = 46 + u * 22;
       ctx.save();
-      ctx.globalAlpha = a;
-      ctx.strokeStyle = 'rgba(220,244,255,0.75)';
-      ctx.lineWidth = 3;
+      ctx.globalAlpha = a * 0.9;
+      const g = ctx.createLinearGradient(p.x, p.y - jetH, p.x, p.y + 10);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.18, 'rgba(244,252,255,0.95)');
+      g.addColorStop(0.62, 'rgba(255,255,255,0.85)');
+      g.addColorStop(1, 'rgba(186,226,255,0.05)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y - 16, 12, 34 + u * 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.moveTo(p.x - 7, p.y + 8);
+      ctx.quadraticCurveTo(p.x - 16, p.y - jetH * 0.45, p.x - 5, p.y - jetH);
+      ctx.quadraticCurveTo(p.x, p.y - jetH - 8, p.x + 5, p.y - jetH);
+      ctx.quadraticCurveTo(p.x + 16, p.y - jetH * 0.45, p.x + 7, p.y + 8);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 7; i++) {
+        const yy = p.y - 8 - i * (jetH / 8);
+        const spread = 4 + (i % 3) * 5;
+        ctx.globalAlpha = a * (0.85 - i * 0.08);
+        ctx.beginPath();
+        ctx.arc(p.x - spread, yy, 3.2, 0, Math.PI * 2);
+        ctx.arc(p.x + spread, yy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
     // -- king's mood bubbles
