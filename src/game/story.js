@@ -351,6 +351,9 @@ export function createStory({ scene, camera, fence }) {
   const coinPad = add(P.makePad('depot'), ...POS.coinPad, 0.08, 1.05);
   const coinStacks = add(P.makeCoinStacks(), ...POS.coinPad, 0.08, 1.05);
   const mine = add(P.makeGoldMine(), ...POS.mine, 0, 1.3);
+  // The pile sat about 18 px east and 20 px south of the reference. Miners stay on POS.mine.
+  mine.position.x -= 0.29;
+  mine.position.z += 0.10;
   const BS = 0.86;
   const barracks = add(B.makeBarracks('blue'), ...POS.barracks);
   // Soldiers leave by the door. The barracks body is scaled and shifted inside the model, so the
