@@ -99,9 +99,9 @@ export const CUES = [
   [12.36, 'tone', { f: 698, dur: 0.11, gain: 0.07, a: 0.004, bus: 'sfx' }],
   [12.77, 'swish', { g: 1.02 }],
   [12.77, 'tone', { f: 1100, dur: 0.1, gain: 0.06, a: 0.004, bus: 'sfx' }],
-  [13.15, 'swish', { g: 1.05 }],
+  [13.15, 'swish', { g: 0.74, air: 0.71 }],
   [13.15, 'tone', { f: 1040, dur: 0.1, gain: 0.06, a: 0.004, bus: 'sfx' }],
-  [13.22, 'swish', { g: 0.55 }],
+  [13.22, 'swish', { g: 0.39, air: 0.71 }],
   [13.22, 'tone', { f: 925, dur: 0.09, gain: 0.03, a: 0.012, bus: 'sfx' }],
   v(13.58, 0.14, [[0, 564], [0.14, 520]], 'e', 0.5),
   [13.73, 'impact', { g: 0.5, spray: 0.4 }],
@@ -124,7 +124,7 @@ export const CUES = [
   [20.42, 'ding', { g: 0.55 }],
   ...[75, 100, 138, 250, 288, 100, 88, 100, 263, 100, 100, 88, 112, 125, 125, 125, 112, 112, 200, 100, 100].map((f, i) => [20.52 + i * 0.1, 'post', { g: 0.24 + 0.08 * ((i * 7) % 5) / 4, f }]),
   v(20.86, 0.12, [[0, 256], [0.12, 294]], 'o', 0.45),
-  v(21.2, 0.25, [[0, 506], [0.06, 604], [0.18, 576], [0.25, 552]], 'e', 0.45),
+  v(21.2, 0.25, [[0, 506], [0.06, 604], [0.18, 576], [0.25, 552]], 'e', 0.45, { bus: 'voice' }),
   v(21.55, 0.34, [[0, 564], [0.04, 590], [0.25, 574], [0.34, 500]], 'a', 0.45),
   [22.66, 'thump', { g: 0.35 }],
   [22.67, 'sandFill', { dur: 0.8, g: 0.47 }],
@@ -142,15 +142,15 @@ export const CUES = [
   [27.81, 'chop', { g: 0.55 }],
   [28.05, 'chop', { g: 0.3 }],
   [28.2, 'chop', { g: 0.3 }],
-  ...range(7, (i) => [27.42 + i * 0.13, 'chirp', { g: 0.3 }]),
+  ...range(7, (i) => [27.42 + i * 0.13, 'chirp', { g: 0.22, bus: 'voice' }]),
   [28.4, 'chop', { g: 0.48, len: 1.3 }],
   [28.4, 'thump', { g: 0.35 }],
   v(28.6, 0.15, [[0, 446], [0.15, 496]], 'u', 0.35),
   [28.77, 'chop', { g: 0.5 }],
-  v(28.8, 0.62, [[0, 500], [0.1, 506], [0.3, 470], [0.4, 450], [0.62, 390]], ['a', 'o'], 0.5),
+  v(28.8, 0.62, [[0, 500], [0.1, 506], [0.3, 470], [0.4, 450], [0.62, 390]], ['a', 'o'], 0.5, { bus: 'mid' }),
 
   // --- 29.2 s counter; 29.85 s bundle; 30.38-31.88 s fence dragged (a post every 0.1 s); 31.86 s sand ---
-  [29.2, 'ticks', { dur: 0.95, g: 1.15 }],
+  [29.2, 'ticks', { dur: 0.95, g: 1.15, bus: 'voice' }],
   [29.845, 'ding', { g: 0.5 }],
   // Posts stop at the 31.5 s hole. The later ones were the side energy
   // that kept the break from going quiet.
@@ -173,8 +173,8 @@ export const CUES = [
   [34.9, 'horde', { dur: 0.65, g: 0.7 }],
   // These two were an F, and that F was the whole of M13's melody band.
   // The reference there peaks at G# and then D.
-  v(35.4, 0.2, [[0, 415], [0.2, 415]], 'a', 2.0, { formants: [830, 1244, 1660] }),
-  v(35.6, 0.25, [[0, 294], [0.25, 294]], 'a', 2.4, { formants: [588, 882, 1176] }),
+  v(35.4, 0.2, [[0, 415], [0.2, 415]], 'a', 1.7, { formants: [830, 1244, 1660], bus: 'mid' }),
+  v(35.6, 0.25, [[0, 294], [0.25, 294]], 'a', 1.7, { formants: [588, 882, 1176], bus: 'mid' }),
   [36.0, 'horde', { dur: 0.32, g: 0.5 }],
   v(35.97, 0.2, [[0, 247], [0.2, 247]], 'o', 0.75, { formants: [494, 587, 698] }),
   [36.04, 'impact', { g: 0.4, spray: 0 }],
@@ -183,14 +183,14 @@ export const CUES = [
 
   // --- 37.45-38.3 s coins picked up; 38.64-39.14 s 50 coins paid; 39.385 s barracks pops up ---
   // The last one, near 38.35 s, was an isolated edge about 10 dB proud of the run.
-  ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130, ring: 2.6, body: 0.4, metal: 0.6 }]),
-  [38.3, 'coin', { g: 0.42, f: 2880, ring: 2.6, body: 0.4, metal: 0.6 }],
+  ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130, ring: 2.6, body: 0.4, metal: 0.6, shimmer: 8 }]),
+  [38.3, 'coin', { g: 0.42, f: 2880, ring: 2.6, body: 0.4, metal: 0.6, shimmer: 8 }],
   // The reference's pickup clinks ring near 2.2, 2.5 and 6.1 kHz at the
   // moments this window is empty. These are those clinks, not a louder band.
   // 37.34 s was the other isolated edge. It sits down with the rest.
-  ...[[37.34, 2180, 0.38], [37.58, 2540, 1], [37.74, 3200, 1], [37.98, 2280, 1], [38.08, 2460, 1]].map(([t, f, g]) => [t, 'coin', { g, f, air: 3, ring: 2.6, body: 0.3, metal: 0.6 }]),
+  ...[[37.34, 2180, 0.38], [37.58, 2540, 1], [37.74, 3200, 1], [37.98, 2280, 1], [38.08, 2460, 1]].map(([t, f, g]) => [t, 'coin', { g, f, air: 3, ring: 2.6, body: 0.3, metal: 0.6, shimmer: 4 }]),
   // The strikes leave 40–80 ms gaps. A coin about 10 dB down fills each one.
-  ...[[37.40, 2360], [37.50, 2520], [37.70, 2280], [37.80, 2640], [37.92, 2400], [38.16, 2580]].map(([t, f]) => [t, 'coin', { g: 0.21, f, ring: 1.6, body: 0.15 }]),
+  ...[[37.40, 2360], [37.50, 2520], [37.70, 2280], [37.80, 2640], [37.92, 2400], [38.16, 2580]].map(([t, f]) => [t, 'coin', { g: 0.21, f, ring: 1.6, body: 0.15, shimmer: 6 }]),
   ...['D5', 'G5', 'B5'].map((n, i) => [37.42, 'tone', { f: n, dur: 1.0, gain: 0.045, type: 'triangle', a: 0.05, hold: 0.8, bus: 'wet', pan: i * 0.3 - 0.3 }]),
   [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true, ring: 2.4, metal: 0.6, mid: 0.6 }],
   [37.22, 'bed', { dur: 1.2, g: 0.06, low: 0.3, f: 640, flat: true }],
@@ -221,7 +221,7 @@ export const CUES = [
   [42.865, 'poof', { g: 0.33 }],
   ...[[42.97, 417], [43.04, 450], [43.11, 450], [43.18, 450]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [43.81, 'poof', { g: 0.27 }],
-  ...[[44.17, 467], [44.24, 467], [44.31, 517], [44.38, 533]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
+  ...[[44.17, 467], [44.24, 467], [44.31, 517], [44.38, 533]].map(([t, f]) => [t, 'chirp', { g: t > 44.35 ? 0.32 : 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   ...[44.35, 44.55, 44.75, 44.9].map((t) => [t, 'thump', { g: 0.16 }]),
   // 44.00 s: the soldiers are formed up in the camp. The reference swells
   // over about a quarter second (from 43.90, peaking near 44.13) across
@@ -232,7 +232,7 @@ export const CUES = [
   // at 45.10 s. The picture's one-frame nudge is not this offset.
   // 44.45-44.55 s falls about 10 dB before the whoosh. This only fills that
   // gap; the whoosh itself stays where the picture has it.
-  [44.41, 'bed', { dur: 0.22, g: 0.46, low: 0.3, f: 2400, flat: true }],
+  [44.41, 'bed', { dur: 0.22, g: 0.39, low: 0.3, f: 2400, flat: true }],
   [44.76, 'whoosh', { dur: 0.70, g: 0.34, f1: 480, f2: 3600 }],
 
   // --- 44.58 s whip home; 45.05-47.0 s construction rumble (town hall, time-lapse); night falls ---

@@ -354,7 +354,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // The poles ring a fraction of a decibel on the transients. This gain
   // puts that back, and the master above the clipper makes up the body.
   const roofGain = ctx.createGain();
-  roofGain.gain.value = 0.93;
+  roofGain.gain.value = 0.868;
   roof.connect(roofGain);
   // The side was carrying bass the middle already has, about 6 dB over
   // the reference under 220 Hz. The middle is left alone.
@@ -751,7 +751,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   sfxLowSplit.connect(sfxLow, 0);
   sfxLowSplit.connect(sfxLow, 1);
   cineInto(sfxLow, [
-    [0, 0], [11.10, 0], [11.18, 0.22], [11.58, 0.22], [11.72, 0],
+    [0, 0], [11.10, 0], [11.18, 0.17], [11.58, 0.17], [11.72, 0],
     [38.80, 0], [38.95, 0.52], [42.25, 0.52], [42.45, 0],
     [42.80, 0], [42.95, 0.46], [46.15, 0.46], [46.35, 0],
   ]);
@@ -1259,7 +1259,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           ramp(pgain.gain, t, env);
           p.connect(pgain).connect(g);
           const wideP = ctx.createGain();
-          wideP.gain.value = 0.8;
+          // M9's partials were the wide hit on its downbeat. The centred
+          // copy still carries the brightness.
+          wideP.gain.value = t >= 29.1 && t < 30.54 ? 0.2 : 0.8;
           pgain.connect(wideP);
           output(wideP, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
         });

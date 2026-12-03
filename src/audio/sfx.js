@@ -149,9 +149,9 @@ export const FX = {
   },
 
   /** Arrow / bite: a bright streak that falls in pitch, with a small knock at the end. */
-  swish(k, t, { g = 1, hit = 1 } = {}) {
-    k.noise(t, { dur: 0.17, gain: 0.8 * g, f: 7500, f2: 900, q: 2.2, a: 0.01, hold: 0.05 });
-    k.noise(t, { dur: 0.15, gain: 0.3 * g, type: 'highpass', f: 4000, a: 0.01 });
+  swish(k, t, { g = 1, hit = 1, air = 1 } = {}) {
+    k.noise(t, { dur: 0.17, gain: 0.8 * g * air, f: 7500, f2: 900, q: 2.2, a: 0.01, hold: 0.05 });
+    k.noise(t, { dur: 0.15, gain: 0.3 * g * air, type: 'highpass', f: 4000, a: 0.01 });
     if (hit) {
       k.noise(t + 0.1, { dur: 0.12, gain: 0.6 * g * hit, type: 'lowpass', f: 1800, f2: 300 });
       k.tone(t + 0.1, { f: 170, f2: 70, dur: 0.12, gain: 0.5 * g * hit });
@@ -159,13 +159,13 @@ export const FX = {
   },
 
   /** Rising "fwip" (resources flying to the counter, buildings converting). */
-  chirp(k, t, { g = 1, f1 = 300, f2 = 950, dur = 0.1, saw = true } = {}) {
+  chirp(k, t, { g = 1, f1 = 300, f2 = 950, dur = 0.1, saw = true, bus } = {}) {
     // The city calls sit on F#–A. A saw sweeping 260–560 Hz crosses D# on the way.
-    if (saw) k.tone(t, { f: f1, f2, dur, gain: 0.5 * g, type: 'sawtooth', lp: 2200, a: 0.012, hold: dur * 0.5, curve: 3 });
-    k.tone(t, { f: f1, f2, dur, gain: (saw ? 0.35 : 0.4) * g, a: 0.006, hold: dur * 0.35, curve: 3 });
+    if (saw) k.tone(t, { f: f1, f2, dur, gain: 0.5 * g, type: 'sawtooth', lp: 2200, a: 0.012, hold: dur * 0.5, curve: 3, bus });
+    k.tone(t, { f: f1, f2, dur, gain: (saw ? 0.35 : 0.4) * g, a: 0.006, hold: dur * 0.35, curve: 3, bus });
     // A fixed sine sits in one bin for the whole call. The reference burst
     // is broadband, so the call carries a noise tick with the pitch.
-    if (!saw) k.noise(t, { dur: Math.min(0.09, dur), gain: 0.32 * g, f: 550, f2: 1600, q: 0.45, a: 0.003 });
+    if (!saw) k.noise(t, { dur: Math.min(0.09, dur), gain: 0.32 * g, f: 550, f2: 1600, q: 0.45, a: 0.003, bus });
   },
 
   /** One coin counted off (pay ticks). */
@@ -176,7 +176,7 @@ export const FX = {
   },
 
   /** Coin clink (picked up / dropped on a pad). */
-  coin(k, t, { g = 1, f = 2250, roof = 0, air = 1, ring = 1, body = 0, metal = 1 } = {}) {
+  coin(k, t, { g = 1, f = 2250, roof = 0, air = 1, ring = 1, body = 0, metal = 1, shimmer = 0 } = {}) {
     // `air` is the bright partial the pickup window is missing, near 6 kHz.
     // Left at 1, a coin is the same clink as before. `ring` holds the
     // partials so a run of coins overlaps instead of ticking apart, and
@@ -185,6 +185,7 @@ export const FX = {
     const partials = [[f, metal, 0.14 * ring], [f * 1.48, 0.7 * metal, 0.12 * ring], [f * 2.7, 0.3 * air, (air > 1 ? 0.21 : 0.07) * ring], ...(body ? [[430, body, 0.5]] : [])].filter(([ff]) => !roof || ff < roof);
     k.bell(t, { gain: 0.15 * g, bus: 'sfx', partials });
     k.noise(t, { dur: air > 1 ? 0.04 : 0.02, gain: 0.12 * g * air, type: 'highpass', f: air > 1 ? 4200 : 6000, roof });
+    if (shimmer) k.noise(t, { dur: 0.06, gain: 0.1 * g * shimmer, type: 'highpass', f: 8000, a: 0.002 });
   },
 
   /** Burst into a shower of coins: bright hiss that rains out, with many random clinks. */
@@ -246,8 +247,8 @@ export const FX = {
   },
 
   /** Resource counter spinning: a fast buzz of ticks. */
-  ticks(k, t, { g = 1, dur = 0.65, rate = 21.5 } = {}) {
-    k.pulses(t, { dur, rate, f: 520, gain: 0.3 * g });
+  ticks(k, t, { g = 1, dur = 0.65, rate = 21.5, bus } = {}) {
+    k.pulses(t, { dur, rate, f: 520, gain: 0.3 * g, bus });
   },
 
   /** Water turning into sand: airy swell under a shimmering F-major chord. */
