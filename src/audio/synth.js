@@ -175,15 +175,15 @@ function clipCurve(knee, ceiling) {
 // Soft ceiling for the section makeup. Linear through -2.70 dBFS, then a
 // tanh knee that holds the loudest sample just under -2.53 dBFS. Samples
 // that were already under the knee are not moved.
-function ceilingCurve() {
-  return cached('ceiling', () => {
+function ceilingCurve(kneeDb = -3.6, capDb = -2.6) {
+  return cached(`ceiling:${kneeDb}:${capDb}`, () => {
     const n = 8193;
     const c = new Float32Array(n);
-    // The knee starts at -3.6 dBFS. Oversampling puts the curve on the
+    // The knee starts below the cap. Oversampling puts the curve on the
     // intersample peak, so a knee right at the ceiling left the samples
     // themselves above -2.53. This one reaches the samples.
-    const knee = Math.pow(10, -3.6 / 20);
-    const cap = Math.pow(10, -2.6 / 20);
+    const knee = Math.pow(10, kneeDb / 20);
+    const cap = Math.pow(10, capDb / 20);
     for (let i = 0; i < n; i++) {
       const x = (i / (n - 1)) * 2 - 1;
       const a = Math.abs(x);
@@ -391,20 +391,13 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     [12.00, 0], [12.15, -14], [13.05, -14], [13.20, 0],
   ]);
   air.connect(hissHi).connect(hissMid).connect(hissTop);
-  let roof = hissTop;
-  for (let i = 0; i < 4; i++) {
-    const pole = ctx.createBiquadFilter();
-    pole.type = 'lowpass';
-    pole.frequency.value = 14000;
-    pole.Q.value = 0.5;
-    roof.connect(pole);
-    roof = pole;
-  }
   // The poles ring a fraction of a decibel on the transients. This gain
   // puts that back, and the master above the clipper makes up the body.
+  // The poles themselves sit after the ceiling: a knee after the roof was
+  // making its own 15–20 kHz, 14 dB over the reference.
   const roofGain = ctx.createGain();
   roofGain.gain.value = 0.868;
-  roof.connect(roofGain);
+  hissTop.connect(roofGain);
   // The side was carrying bass the middle already has, about 6 dB over
   // the reference under 220 Hz. The middle is left alone.
   const imgSplit = ctx.createChannelSplitter(2);
@@ -474,20 +467,49 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const level = ctx.createGain();
   const db = (d) => Math.pow(10, d / 20);
   glide(level.gain, [
-    [0, db(0.78)],
-    [15.50, db(0.78)], [15.70, db(0)],
-    [17.50, db(0)], [17.75, db(0.95)],
-    [31.90, db(0.95)], [32.10, db(1.42)],
-    [45.95, db(1.42)], [46.15, db(0.72)],
-    [46.68, db(0.72)], [46.75, db(0)], [46.86, db(0)], [46.96, db(0.72)],
-    [48.05, db(0.72)], [48.25, db(1.50)],
-    [51.10, db(1.50)], [51.32, db(0.74)],
-    [53.5, db(0.74)],
+    [0, db(1.78)],
+    [8.85, db(1.78)], [9.05, db(2.18)],
+    [15.50, db(2.18)], [15.70, db(1.0)],
+    [17.50, db(1.0)], [17.75, db(2.45)],
+    [31.90, db(2.45)], [32.10, db(2.72)],
+    [37.70, db(2.72)], [37.75, db(1.60)], [37.82, db(1.60)], [37.88, db(2.72)],
+    [39.38, db(2.72)], [39.42, db(2.20)], [39.55, db(2.20)], [39.62, db(2.72)],
+    [45.95, db(2.72)], [46.15, db(1.72)],
+    [46.68, db(1.72)], [46.75, db(1.0)], [46.86, db(1.0)], [46.96, db(1.72)],
+    [48.05, db(1.72)], [48.25, db(2.50)],
+    [51.10, db(2.50)], [51.32, db(0.94)],
+    [53.5, db(0.94)],
   ]);
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = ceilingCurve();
   ceiling.oversample = '4x';
-  imgMerge.connect(level).connect(ceiling).connect(out);
+  imgMerge.connect(level).connect(ceiling);
+  // Four overdamped poles at 14 kHz, last in the chain, so the knee's
+  // own top does not reach the output.
+  let postRoof = ceiling;
+  for (let i = 0; i < 4; i++) {
+    const pole = ctx.createBiquadFilter();
+    pole.type = 'lowpass';
+    pole.frequency.value = 14000;
+    pole.Q.value = 0.5;
+    postRoof.connect(pole);
+    postRoof = pole;
+  }
+  // The poles' skirt still leaves the knee's 16–20 kHz a few dB hot, and
+  // their ring puts the 39.49 s chime over the ceiling. The shelf takes
+  // that band down. The trim after it puts the ring back under -2.55;
+  // the section gain above the ceiling is what holds the body level.
+  const postShelf = ctx.createBiquadFilter();
+  postShelf.type = 'highshelf';
+  postShelf.frequency.value = 16000;
+  glide(postShelf.gain, [
+    [0, -14],
+    [39.22, -14], [39.30, -34], [39.55, -34], [39.66, -14],
+    [53.5, -14],
+  ]);
+  const postTrim = ctx.createGain();
+  postTrim.gain.value = Math.pow(10, -1.10 / 20);
+  postRoof.connect(postShelf).connect(postTrim).connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
   const harmOut = ctx.createGain();
