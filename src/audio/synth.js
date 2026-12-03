@@ -342,7 +342,35 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   // puts that back, and the master above the clipper makes up the body.
   const roofGain = ctx.createGain();
   roofGain.gain.value = 0.93;
-  roof.connect(roofGain).connect(out);
+  roof.connect(roofGain);
+  // The side was carrying bass the middle already has, about 6 dB over
+  // the reference under 220 Hz. The middle is left alone.
+  const imgSplit = ctx.createChannelSplitter(2);
+  const imgMerge = ctx.createChannelMerger(2);
+  const imgMid = ctx.createGain();
+  imgMid.gain.value = 0.5;
+  const imgSide = ctx.createGain();
+  imgSide.gain.value = 0.5;
+  const imgHp = ctx.createBiquadFilter();
+  imgHp.type = 'highpass';
+  imgHp.frequency.value = 220;
+  imgHp.Q.value = 0.707;
+  roofGain.connect(imgSplit);
+  imgSplit.connect(imgMid, 0);
+  imgSplit.connect(imgMid, 1);
+  const imgInv = ctx.createGain();
+  imgInv.gain.value = -1;
+  imgSplit.connect(imgSide, 0);
+  imgSplit.connect(imgInv, 1);
+  imgInv.connect(imgSide);
+  imgSide.connect(imgHp);
+  imgMid.connect(imgMerge, 0, 0);
+  imgMid.connect(imgMerge, 0, 1);
+  imgHp.connect(imgMerge, 0, 0);
+  const imgSideR = ctx.createGain();
+  imgSideR.gain.value = -1;
+  imgHp.connect(imgSideR).connect(imgMerge, 0, 1);
+  imgMerge.connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
   const harmOut = ctx.createGain();
@@ -1044,6 +1072,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       const depth = ctx.createGain();
       depth.gain.setValueAtTime(0, T(t));
       depth.gain.linearRampToValueAtTime(center * (o.chop ? 0.55 : 0.7), T(t + 0.03));
+      // A chop's cutoff swinging back up around 90 ms was a second peak,
+      // as loud as the first and late enough to pull the onset reading.
+      if (o.chop) depth.gain.linearRampToValueAtTime(0, T(t + 0.07));
       wob.connect(depth).connect(f.frequency);
       wob.start(T(t));
       wob.stop(T(t + (o.chop ? 0.16 : o.dur)) + 0.02);
@@ -1089,6 +1120,17 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       fd.gain.value = bite * 0.4;
       flutter.connect(slow).connect(fd).connect(pg.gain);
       puff.connect(hp).connect(chiffLp).connect(pg).connect(g);
+      // The chop's own 250-2500 Hz is about 5 dB quiet on the side.
+      if (o.chop) {
+        const body = ctx.createBiquadFilter();
+        body.type = 'bandpass';
+        body.frequency.value = 900;
+        body.Q.value = 0.45;
+        const bg = ctx.createGain();
+        bg.gain.value = 0.55;
+        g.connect(body).connect(bg);
+        output(bg, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
+      }
       // Low melody, the bar at 29.1 s in particular, never reaches 2 kHz:
       // the reed tops out near the third harmonic. A few higher partials
       // put that bar into the band. They start at zero, so they don't tick.
