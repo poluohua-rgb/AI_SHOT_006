@@ -312,7 +312,7 @@ export function createStory({ scene, camera, fence }) {
     ['cactus', 0, -10.8, -12.3], ['cactus', 1, -9.4, -13.4], ['rock', 0, -14.5, -17.5], ['cactus', 0, -10.6, -24.6],
     ['cactus', 1, -12.6, -21.0], ['cactus', 1, 18.6, -8.0], ['cactus', 1, 19.6, -6.2], ['cactus', 0, 19.75, -4.4],
     ['cactus', 1, 16.6, 12.2], ['cactus', 1, 8.2, 15.4], ['rock', 2, 21.0, 4.5], ['cactus', 1, 28.5, -7.5],
-    ['cactus', 0, 4.0, -22.5], ['rock', 3, 13.5, -23.0], ['cactus', 1, 45.5, -31.0], ['cactus', 0, 19.0, -32.0],
+    ['rock', 3, 13.5, -23.0], ['cactus', 1, 45.5, -31.0], ['cactus', 0, 19.0, -32.0],
     ['rock', 1, 46.5, -15.0], ['cactus', 1, 38.0, -7.0], ['rock', 2, -5.0, 13.5],
   ];
   decor.filter(([kind]) => kind !== 'rock').forEach(([kind, v, x, z], i) => {
