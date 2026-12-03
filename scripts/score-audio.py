@@ -596,6 +596,7 @@ def music_metrics(ref, cand):
         "crest_ref": round(envelope_crest(whole_r), 3),
         "crest_cand": round(envelope_crest(whole_c), 3),
         "sections": _sections(ref, cand),
+        "fanfare_rolloff": _fanfare_rolloff(ref, cand),
         "audit": _audit_pair(ref, cand),
     }
 
@@ -709,6 +710,53 @@ def _band_env(ref, cand):
     return out
 
 
+def _rolloff95(power, freqs, pct=0.95):
+    """Frequency under which `pct` of the power sits. `power` is |X|^2."""
+    total = float(power.sum())
+    if total <= 0:
+        return 0.0
+    k = int(np.searchsorted(np.cumsum(power) / total, pct))
+    return float(freqs[min(k, len(freqs) - 1)])
+
+
+def rolloff_readings(mono, a, b):
+    """Both 95% rolloffs the city argument turned on.
+
+    `whole` is one Hann FFT of the entire span (the reading that said 4255 Hz).
+    `frame` is the mean of per-frame 95% rolloffs: 4096-point STFT, hop 960
+    (85.3 ms frames), mono mid, power spectrum. That is the reading that said
+    4732 Hz against a reference of 2679 Hz.
+    """
+    sl = np.asarray(mono[int(a * SR) : int(b * SR)], dtype=np.float64)
+    if len(sl) < 64:
+        return {"whole": None, "frame": None}
+    spec = np.abs(np.fft.rfft(sl * np.hanning(len(sl)))) ** 2
+    freqs = np.fft.rfftfreq(len(sl), 1.0 / SR)
+    whole = _rolloff95(spec, freqs)
+    nfft, hop = 4096, 960
+    window = np.hanning(nfft)
+    ff = np.fft.rfftfreq(nfft, 1.0 / SR)
+    rolls = []
+    if len(sl) >= nfft:
+        for i in range(0, len(sl) - nfft + 1, hop):
+            power = np.abs(np.fft.rfft(sl[i : i + nfft] * window)) ** 2
+            rolls.append(_rolloff95(power, ff))
+    frame = float(np.mean(rolls)) if rolls else whole
+    return {"whole": round(whole), "frame": round(frame)}
+
+
+def _fanfare_rolloff(ref, cand):
+    """The 46.1–48.1 s window the city argument is about, both rolloff methods."""
+    ref_m = 0.5 * (ref[:, 0] + ref[:, 1])
+    cand_m = 0.5 * (cand[:, 0] + cand[:, 1])
+    r = rolloff_readings(ref_m, 46.1, 48.1)
+    c = rolloff_readings(cand_m, 46.1, 48.1)
+    return {
+        "ref_whole": r["whole"], "cand_whole": c["whole"],
+        "ref_frame": r["frame"], "cand_frame": c["frame"],
+    }
+
+
 def _sections(ref, cand):
     """Per-scene chroma, crest and timbre. Scenes follow the picture: opening, gameplay, city, dusk, end card."""
     spans = [("opening", 0.0, 9.0), ("gameplay", 9.0, 42.0), ("city", 42.0, 45.0), ("dusk", 45.0, 48.0), ("endcard", 48.0, 53.5)]
@@ -734,8 +782,14 @@ def _sections(ref, cand):
             t += period
         mel, mfcc = _timbre(rr, cc)
         beats = _beat_chroma(rr, cc, a, b)
+        roll_r = rolloff_readings(whole_r, a, b)
+        roll_c = rolloff_readings(whole_c, a, b)
         out.append({
             "name": name,
+            "rolloff_whole_ref": roll_r["whole"],
+            "rolloff_whole_cand": roll_c["whole"],
+            "rolloff_frame_ref": roll_r["frame"],
+            "rolloff_frame_cand": roll_c["frame"],
             "chroma_frame": round(frame, 3) if frame is not None else None,
             "chroma_bar_min": round(float(min(bars)), 3) if bars else None,
             "chroma_bar_mean": round(float(np.mean(bars)), 3) if bars else None,
@@ -844,6 +898,12 @@ def print_report(score, probes, outs, onset_match, worse):
                   f"bar-min {s['chroma_bar_min']}  bar-mean {s['chroma_bar_mean']}  "
                   f"crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
             print(f"             mel {s['mel']:.3f}  mfcc {s['mfcc']:.2f}  env {env}")
+            print(f"             roll95 whole {s['rolloff_whole_cand']}/{s['rolloff_whole_ref']} Hz"
+                  f"   frame {s['rolloff_frame_cand']}/{s['rolloff_frame_ref']} Hz")
+        fan = msc.get("fanfare_rolloff")
+        if fan:
+            print(f"  fanfare 46.1-48.1  whole {fan['cand_whole']}/{fan['ref_whole']} Hz"
+                  f"   frame {fan['cand_frame']}/{fan['ref_frame']} Hz")
         audit = msc.get("audit") or {}
         if audit.get("sections"):
             print("  flatness / 107 ms persistence (pass-8 spans)")
