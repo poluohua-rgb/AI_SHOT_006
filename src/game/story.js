@@ -586,8 +586,9 @@ export function createStory({ scene, camera, fence }) {
       const top = [POS.tower[0] + deck.x * TS, deck.y * TS, POS.tower[1] + deck.z * TS];
       const u = smooth(seg(f, 350, 356));
       const from = helperPos(349);
-      // After the crocodile sinks he watches the swimmers (screen right), not the empty water up-left.
-      const target = f < 432 ? [croc.position.x, croc.position.z + 1.2] : f < 1000 ? [12.2, -8.4] : [18, -12];
+      // On the deck his back is toward the camera and the crossbow points up-screen,
+      // over the water. Facing the swimmers showed his face and hid the cloak.
+      const target = f < 432 ? [croc.position.x, croc.position.z + 1.2] : f < 1000 ? [-4.2, -15.2] : [18, -12];
       place(helper, lerp(from[0], top[0], u), lerp(from[1], top[2], u), yawTo(target[0] - top[0], target[1] - top[2]), top[1] * u + Math.sin(u * Math.PI) * 1.2);
       helper.userData.pose(u < 1 ? 'run' : 'aim', t);
       // On the deck he was S against a tower of 0.8*S, about 1.5x the reference at f=600.
