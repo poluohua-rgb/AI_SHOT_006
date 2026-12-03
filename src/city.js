@@ -441,7 +441,8 @@ export function createCity() {
   for (const [x, z, r] of bushes) scenery.push(M.place(M.bushGeo(r), x, 0, z, rs() * 6));
   const campPosts = Math.round((2 * Math.PI * (CAMP.r - 0.3)) / 0.58);
   mk(M.merge(scenery));
-  const campFence = instanced(M.postGeo(M.C.red, [206, 70, 66], [240, 214, 196], 0.27, 1.25), vc, campPosts);
+  // the ref camp palisade is pale: cream-capped pink posts over a red foot band
+  const campFence = instanced(M.postGeo(M.C.red, [222, 150, 146], [244, 226, 210], 0.27, 1.25), vc, campPosts);
   for (let i = 0; i < campPosts; i++) {
     const a = (i / campPosts) * Math.PI * 2;
     dummy.position.set(CAMP.x + Math.cos(a) * (CAMP.r - 0.3), 0, CAMP.z + Math.sin(a) * (CAMP.r - 0.3));
