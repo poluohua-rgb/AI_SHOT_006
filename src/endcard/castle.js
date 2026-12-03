@@ -424,7 +424,7 @@ export function buildCastle() {
   finialHole.position.set(0, APEX - 0.16, 2.545);
   finialHole.rotation.z = Math.PI / 2;
   rafters.add(finial, finialHole);
-  piece(rafters, [[1483, [4.2, 0.4, -0.4]], [1486, 0]]);
+  piece(rafters, [[1485, [4.2, 0.4, -0.4]], [1486, 0]]);
 
   /* ---- door, body side walls ---- */
   const door = new THREE.Group();
