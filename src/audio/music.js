@@ -42,9 +42,12 @@ function cut(t, dur) {
  * low (a pad), shorter on the end card where the voice has to be the peak.
  */
 function palette(t) {
-  if (t < 9) return { kind: 'mallet', chord: 0.09, bass: 0.06, mel: 0.02, lp: 1400, a: 0.12, rel: 0.6, stretch: 1.3 };
+  // Opening crest is the hits standing out of a thin bed. Hold the chord.
+  if (t < 9) return { kind: 'string', chord: 0.1, bass: 0.05, mel: 0.014, lp: 1200, a: 0.14, rel: 0.7, stretch: 1.45 };
   if (t < 42) return { kind: 'horn', chord: 0.105, bass: 0.085, mel: 0.05, lp: 1600, a: 0.08, rel: 0.5, stretch: 1.15 };
-  if (t < 45) return { kind: 'mallet', chord: 0.095, bass: 0.065, mel: 0.04, lp: 1900, a: 0.04, rel: 0.2, stretch: 0.7 };
+  // A little shorter than the old pad, so the city calls can move the spectrum,
+  // without leaving the hits bare.
+  if (t < 45) return { kind: 'mallet', chord: 0.07, bass: 0.04, mel: 0.04, lp: 1900, a: 0.03, rel: 0.16, stretch: 0.6 };
   if (t < 48.15) return { kind: 'string', chord: 0.1, bass: 0.06, mel: 0.03, lp: 980, a: 0.06, rel: 0.28, stretch: 0.8 };
   return { kind: 'string', chord: 0.05, bass: 0.014, mel: 0.012, lp: 1400, a: 0.08, rel: 0.45, stretch: 1.05 };
 }

@@ -450,13 +450,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       og.gain.value = lvl;
       over.connect(og).connect(mix);
     }
+    // Wide bow noise, not another sine. A narrow resonance was a second
+    // tone; this fills the band the way a bow does, which is what keeps
+    // the section from collapsing to a pure-tone flatness.
     const bow = noiseSource(t, o.dur, 'white');
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = Math.min(1600, Math.max(500, f0 * 2));
-    bp.Q.value = 0.8;
+    bp.frequency.value = Math.min(1400, Math.max(280, f0 * 3));
+    bp.Q.value = 0.28;
     const ng = ctx.createGain();
-    ng.gain.value = 0.035;
+    ng.gain.value = 0.22;
     bow.connect(bp).connect(ng).connect(mix);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
@@ -512,15 +515,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       gg.gain.value = lvl;
       src.connect(gg).connect(mix);
     }
-    const saw = osc('sawtooth', t, o.dur);
-    saw.frequency.value = f0;
-    const sg = ctx.createGain();
-    sg.gain.value = 0.1;
-    const slp = ctx.createBiquadFilter();
-    slp.type = 'lowpass';
-    slp.frequency.value = f0 * 2.5;
-    slp.Q.value = 0.5;
-    saw.connect(sg).connect(slp).connect(mix);
+    // Breath instead of a saw. The saw's 3rd harmonic is a different pitch
+    // class (a C becomes a G, a B becomes an F#) and it is a pure tone.
+    const breath = noiseSource(t, o.dur, 'white');
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = Math.min(1800, f0 * 3);
+    bp.Q.value = 0.5;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.16;
+    breath.connect(bp).connect(bg).connect(mix);
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.08, o.dur * 0.4);
     const rel = Math.min(o.rel ?? 0.26, o.dur * 0.45);

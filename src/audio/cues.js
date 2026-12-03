@@ -152,12 +152,16 @@ export const CUES = [
   [41.27, 'smash', { g: 0.36 }],
   [41.42, 'fight', { dur: 0.75, g: 0.27, seed: 12 }],
   [41.71, 'impact', { g: 0.3, spray: 0 }],
-  ...range(3, (i) => [42.17 + i * 0.07, 'chirp', { g: 0.48, f1: 370, f2: 440, dur: 0.12, saw: false }]),
+  // Each city call is the pitch measured at that onset (C, F, D#, then
+  // G# and A, then A# and C). A 370→440 sweep was one F# drone for the
+  // whole section, which is why the city spectrum barely moved.
+  [42.15, 'whoosh', { dur: 2.3, g: 0.28, f1: 700, f2: 1700 }],
+  ...[[42.17, 533], [42.24, 350], [42.31, 617]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [42.45, 'twinkle', { g: 0.35 }],
   [42.865, 'poof', { g: 0.33 }],
-  ...range(4, (i) => [42.97 + i * 0.07, 'chirp', { g: 0.48, f1: 370, f2: 440, dur: 0.12, saw: false }]),
+  ...[[42.97, 417], [43.04, 450], [43.11, 450], [43.18, 450]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [43.81, 'poof', { g: 0.27 }],
-  ...range(4, (i) => [43.92 + i * 0.07, 'chirp', { g: 0.48, f1: 370, f2: 440, dur: 0.12, saw: false }]),
+  ...[[43.92, 467], [43.99, 467], [44.06, 517], [44.13, 533]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   ...[44.35, 44.55, 44.75, 44.9].map((t) => [t, 'thump', { g: 0.25 }]),
 
   // --- 44.58 s whip home; 45.05-47.0 s construction rumble (town hall, time-lapse); night falls ---

@@ -118,7 +118,10 @@ export const FX = {
   chirp(k, t, { g = 1, f1 = 300, f2 = 950, dur = 0.1, saw = true } = {}) {
     // The city calls sit on F#–A. A saw sweeping 260–560 Hz crosses D# on the way.
     if (saw) k.tone(t, { f: f1, f2, dur, gain: 0.5 * g, type: 'sawtooth', lp: 2200, a: 0.012, hold: dur * 0.5, curve: 3 });
-    k.tone(t, { f: f1, f2, dur, gain: (saw ? 0.35 : 0.5) * g, a: 0.008, hold: dur * 0.45, curve: 3 });
+    k.tone(t, { f: f1, f2, dur, gain: (saw ? 0.35 : 0.4) * g, a: 0.006, hold: dur * 0.35, curve: 3 });
+    // A fixed sine sits in one bin for the whole call. The reference burst
+    // is broadband, so the call carries a noise tick with the pitch.
+    if (!saw) k.noise(t, { dur: Math.min(0.09, dur), gain: 0.32 * g, f: 550, f2: 1600, q: 0.45, a: 0.003 });
   },
 
   /** One coin counted off (pay ticks). */
