@@ -776,13 +776,14 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   glide(formHi.gain, [[0, 0], [51.10, 0], [51.24, 0], [53.40, 0], [53.50, 0]]);
   glide(formAir.gain, [[0, 0], [51.10, 0], [51.24, 0.5], [53.40, 0.5], [53.50, 0]]);
   // Ahead of the clipper, so the extra lows cannot set the sample peak.
+  // 13.5 kHz, was 12. The consonants need the air; the second at 51 s stays under +2 dB.
   const voiceLp = ctx.createBiquadFilter();
   voiceLp.type = 'lowpass';
-  voiceLp.frequency.value = 12000;
+  voiceLp.frequency.value = 13500;
   voiceLp.Q.value = 0.5;
   const voiceLp2 = ctx.createBiquadFilter();
   voiceLp2.type = 'lowpass';
-  voiceLp2.frequency.value = 12000;
+  voiceLp2.frequency.value = 13500;
   voiceLp2.Q.value = 0.5;
   voiceIn.connect(chest).connect(formLo).connect(formHi).connect(formAir).connect(edge).connect(voiceClip).connect(voiceShelf).connect(voiceLp).connect(voiceLp2).connect(voiceBus);
   // The files' own noise floor fills the pause between the two phrases.
