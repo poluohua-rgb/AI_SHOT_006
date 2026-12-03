@@ -227,13 +227,14 @@ export const CUES = [
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400 }],
   [46.25, 'impact', { g: 0.4, spray: 0 }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
-  [46.40, 'fanfareBell', { f: 784, g: 1.8 }],
-  [46.75, 'fanfareBell', { f: 1046, g: 1.6 }],
-  [47.05, 'fanfareBell', { f: 659, g: 1.5 }],
+  [46.40, 'fanfareBell', { f: 784, g: 1.01 }],
+  [46.75, 'fanfareBell', { f: 1046, g: 0.90 }],
+  [47.05, 'fanfareBell', { f: 659, g: 0.84 }],
   // Crowd. The low swell still ends with the brass; the cheer fades through 47.9
   // so 47.7 s is a tail and not a hole.
   [46.15, 'swell', { dur: 1.35, g: 0.22 }],
-  [46.20, 'cheer', { dur: 2.2, g: 1.3 }],
+  // Peaks near 47.0 and is about 12 dB down by 47.4, so the bells are left clean.
+  [46.20, 'cheer', { dur: 1.42, g: 1.15, swell: 0.56 }],
   [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
   [47.8, 'owl', { dur: 0.3, g: 0.09 }],

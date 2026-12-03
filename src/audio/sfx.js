@@ -125,15 +125,15 @@ export const FX = {
   /** City bells: inharmonic chime, wide, gone before the cut. */
   fanfareBell(k, t, { g = 1, f = 784 } = {}) {
     const partials = [1, 2, 2.76, 4.07, 5.4].map((r, i) => [f * r, [1, 0.55, 0.32, 0.18, 0.1][i], 0.85 - i * 0.08]);
-    k.bell(t, { gain: 0.18 * g, a: 0.003, pan: 0.55, partials });
-    k.bell(t, { gain: 0.12 * g, a: 0.003, pan: -0.5, partials: partials.map(([ff, lvl, dec]) => [ff * 1.003, lvl * 0.7, dec]) });
+    k.bell(t, { gain: 0.18 * g, a: 0.003, pan: 0.78, partials });
+    k.bell(t, { gain: 0.12 * g, a: 0.003, pan: -0.72, partials: partials.map(([ff, lvl, dec]) => [ff * 1.003, lvl * 0.7, dec]) });
   },
 
   /** Wide crowd under the fanfare. It rises, then fades out instead of stopping. */
-  cheer(k, t, { g = 1, dur = 1.7 } = {}) {
-    k.noise(t, { dur, gain: 0.4 * g, f: 1600, q: 0.45, kind: 'pink', swell: 0.4, pan: 0.65 });
-    k.noise(t, { dur, gain: 0.4 * g, f: 2200, q: 0.5, kind: 'pink', swell: 0.45, pan: -0.65 });
-    k.noise(t, { dur: dur * 0.9, gain: 0.22 * g, type: 'highpass', f: 3200, kind: 'pink', swell: 0.5, pan: 0.25 });
+  cheer(k, t, { g = 1, dur = 1.7, swell = 0.4 } = {}) {
+    k.noise(t, { dur, gain: 0.4 * g, f: 1600, q: 0.45, kind: 'pink', swell, pan: 0.88 });
+    k.noise(t, { dur, gain: 0.4 * g, f: 2200, q: 0.5, kind: 'pink', swell, pan: -0.88 });
+    k.noise(t, { dur: dur * 0.9, gain: 0.22 * g, type: 'highpass', f: 3200, kind: 'pink', swell, pan: 0.4 });
   },
 
   /** Night-fall shimmer: four sustained glassy partials. */
