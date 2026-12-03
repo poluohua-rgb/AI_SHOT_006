@@ -4,9 +4,13 @@ import * as THREE from 'three';
 import { mat, mesh } from '../core/mat.js';
 import { clamp, lerp, mulberry32 } from '../core/util.js';
 import { addOutlines } from '../core/outline.js';
+import { characterShading } from '../core/charshade.js';
 
 const TAU = Math.PI * 2;
 const HALF_PI = Math.PI / 2;
+const INK = new THREE.Color(0x2a2014);
+const FLASH_GLOW = new THREE.Color('#e8f6ff');
+const FLASH_EDGE = new THREE.Color('#8fd6f2');
 
 const COL = {
   crevice: '#64644c',
@@ -467,17 +471,25 @@ export function makeCroc() {
       tail[i].rotation.set((i === 0 ? rear * 0.12 : 0) - sink, -(yaw + idle + wave), 0);
     }
 
+    // the ref's hit flash is a neutral white body with a pale cyan edge instead of ink (f=395: body median 224,224,224)
+    const fk = Math.min(1, flash * 1.6);
     for (const m of mats) {
-      m.color.copy(m.userData.base).lerp(white, flash);
-      m.emissive.setScalar(flash * (m.map ? 0.74 : 0.32));
+      m.color.copy(m.userData.base).lerp(white, fk);
+      m.emissive.copy(FLASH_GLOW).multiplyScalar(flash * (m.map ? 0.95 : 0.55));
     }
+    for (const h of hullMats) h.color.copy(INK).lerp(FLASH_EDGE, fk);
   };
-  croc.userData.pose({});
   // ink only on the silhouette: per-plate hulls drew dark rings round every scute, spike and fang, which the ref's smooth hide lacks
   croc.traverse((o) => {
     if (o.isMesh && (o.geometry === bumpGeo || o.geometry === spikeGeo || o.geometry === toothGeo)) o.userData.noOutline = true;
   });
-  addOutlines(croc, { color: 0x2a2014, scale: 1.1 });
+  characterShading(croc, { shadow: 0.72, ao: 0.7, rim: 0.18 });
+  addOutlines(croc, { color: INK.getHex(), scale: 1.1 });
+  const hullMats = new Set();
+  croc.traverse((o) => {
+    if (o.userData.isHull) hullMats.add(o.material);
+  });
+  croc.userData.pose({});
   return croc;
 }
 
