@@ -507,8 +507,9 @@ export function createStory({ scene, camera, fence }) {
     paintWhite(hall2, 0);
 
     // Bottom tent flips first, the top-left tent a few frames later.
-    setCampTeam(0, campB1, f >= 1300 ? 'blue' : 'red');
-    setCampTeam(1, campB2, f >= 1296 ? 'blue' : 'red');
+    // Lower-right tent one frame earlier, upper-left two frames earlier. Order unchanged.
+    setCampTeam(0, campB1, f >= 1298 ? 'blue' : 'red');
+    setCampTeam(1, campB2, f >= 1295 ? 'blue' : 'red');
     setCampTeam(2, campHall, f >= 1330 ? 'blue' : 'red');
 
     barricades.forEach((b, i) => {
@@ -722,15 +723,18 @@ export function createStory({ scene, camera, fence }) {
             b.visible = false;
             return;
           }
-        } else if (f < 1269) {
+        } else if (f < 1296) {
           b.visible = false;
           return;
         } else {
+          // Enter along the bottom-left edge at f=1296, staggered, not a rank across the sand.
           const col = i - 6;
-          const later = clamp((f - 1276) / 42);
-          const ex = 23.4 + col * 0.65;
-          const ez = -18.2 + (col - 2) * 0.4;
-          p = [ex + (34.0 + (col - 2) * 0.6 - ex) * later, ez + (-24.2 - ez) * later];
+          const k = clamp((f - 1296) / 26);
+          const ex = 22.0 + (col % 3) * 0.5;
+          const ez = -16.2 - Math.floor(col / 2) * 0.65;
+          const kx = 33.6 + (col - 2) * 0.7;
+          const kz = -24.0 + (col % 2) * 0.85;
+          p = [ex + (kx - ex) * k, ez + (kz - ez) * k];
         }
       }
       const attacking = (f >= 1262 + i && f < 1291 && i < 4) || (f >= 1321 && f < 1330);
@@ -1339,7 +1343,7 @@ export function createStory({ scene, camera, fence }) {
     // -- camp captured
     // Reference curtain at f=1300 spans about 140 px across the tent, and the keep
     // curtain at f=1330 is the same kind of square. The stub cut had dropped this to ~20 px.
-    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks1, 150, 140, 16, 0.2], [1296, POS.campBarracks2, 150, 140, 16, 0.2], [1326, POS.campHall, 170, 145, 18, 0.4]]) {
+    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks2, 150, 140, 16, 0.2], [1298, POS.campBarracks1, 150, 140, 16, 0.2], [1326, POS.campHall, 170, 145, 18, 0.4]]) {
       if (f >= f0 && f < f0 + 22) {
         const p = project(pos[0], 0.02, pos[1] + dz);
         const u = seg(f, f0 - 1, f0 + 4);
