@@ -18,11 +18,20 @@ export const CUES = [
   [6.2, 'bed', { dur: 2.9, g: 0.22, low: 0.7, f: 1400 }],
   // Ends where the music stops (15.03 s), so the shouts are not sitting on a bed.
   [9.0, 'bed', { dur: 6.03, g: 0.20, low: 0.35, f: 1500 }],
-  // A quiet water bed under the shouts, held flat so 16.0 s and 17.5 s are not gates.
-  [15.70, 'bed', { dur: 2.05, g: 0.11, low: 0.45, f: 1100, flat: true }],
+  // The reference is nearly silent under 160 Hz until the haul-out at
+  // 17.10 s. The old bed was a flat rumble from 15.70 s, 16 to 29 dB
+  // over. This one keeps the air above that, and the splash is its own cue.
+  [15.70, 'bed', { dur: 1.38, g: 0.11, low: 0, f: 1100, flat: true, hp: 250 }],
   // The two gaps between the cries were a hole in 400–2500 Hz.
-  [16.22, 'bed', { dur: 0.10, g: 0.18, low: 0.25, f: 1400, flat: true }],
-  [16.70, 'bed', { dur: 0.16, g: 0.18, low: 0.25, f: 1400, flat: true }],
+  [16.22, 'bed', { dur: 0.10, g: 0.18, low: 0, f: 1400, flat: true, hp: 250 }],
+  [16.70, 'bed', { dur: 0.16, g: 0.18, low: 0, f: 1400, flat: true, hp: 250 }],
+  // Haul-out thump, 40–100 Hz, into the downbeat. The rumble stays out.
+  [17.10, 'noise', { dur: 0.55, gain: 0.18, type: 'lowpass', f: 90, q: 0.7, kind: 'brown', a: 0.02, hold: 0.32, curve: 1.6, bus: 'center' }],
+  // The reference's 240–440 Hz under the cries is a lower voice, peaking
+  // near 328 Hz. It follows the three shouts instead of a high-pass on them.
+  [15.90, 'tone', { f: 300, f2: 328, dur: 0.32, gain: 0.075, a: 0.03, hold: 0.1, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
+  [16.32, 'tone', { f: 348, f2: 300, dur: 0.38, gain: 0.085, a: 0.025, hold: 0.12, curve: 2.4, type: 'triangle', lp: 460, bus: 'center' }],
+  [16.88, 'tone', { f: 420, f2: 290, dur: 0.58, gain: 0.09, a: 0.03, hold: 0.16, curve: 2.2, type: 'triangle', lp: 480, bus: 'center' }],
   [17.7, 'bed', { dur: 8.5, g: 0.21, low: 0.3, f: 1500 }],
   // Stops for the break at 31.50 s. The chops and the bass are already
   // out; this bed was the side energy that kept the gap from going quiet.
@@ -307,6 +316,7 @@ export function scheduleCues(k) {
     if (name === 'voice') k.voice(t, { ...o, gain: VOICE_GAIN * o.g });
     else if (name === 'growl') k.growl(t, { ...o, gain: 0.6 * o.g });
     else if (name === 'tone') k.tone(t, o);
+    else if (name === 'noise') k.noise(t, o);
     else FX[name](k, t, o);
   }
 }

@@ -896,19 +896,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const g = ctx.createGain();
     g.gain.value = o.gain ?? 1;
     src.connect(g);
-    // The shout bus high-pass sits under everything else in the mix, so the
-    // band under 450 Hz never moved. The cry itself is high-passed here,
-    // before it reaches that bus. 533 Hz is above the corner.
-    if (o.bus === 'shout') {
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 450;
-      hp.Q.value = 0.707;
-      g.connect(hp);
-      output(hp, { bus: 'shout', pan: o.pan || 0 });
-    } else {
-      output(g, { bus: o.bus || 'vox', pan: o.pan || 0 });
-    }
+    // The chest under the cries is its own voice, on the centre bus. A
+    // high-pass on the cry never put that contour in, because the cry
+    // has nothing there.
+    output(g, { bus: o.bus || 'vox', pan: o.pan || 0 });
     src.start(T(t));
     src.endTime = T(t + dur) + 0.05;
     src.stop(src.endTime);
@@ -942,6 +933,22 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     if (o.swell) ramp(g.gain, t, [[0, 0], [o.dur * o.swell, o.gain], [o.dur, 0]]);
     else shape(g.gain, t, o.dur, o.gain, o.a ?? 0.016, o.hold ?? 0, o.curve ?? 5.5);
     let node = flt;
+    // A high-pass in front of the low-pass, for a bed that must not
+    // carry the rumble under it.
+    if (o.hp) {
+      // Two poles. One at 180 Hz was still 10 dB over the reference
+      // under 160 Hz, which is where that bed has to be quiet.
+      let prev = src;
+      for (let i = 0; i < 2; i++) {
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = o.hp;
+        hp.Q.value = 0.707;
+        prev.connect(hp);
+        prev = hp;
+      }
+      prev.connect(flt);
+    } else src.connect(flt);
     // Four poles. The 14.15 s cascade was still wide open at 10–14 kHz.
     if (o.roof) {
       for (const q of [0.5412, 1.3066]) {
@@ -965,7 +972,6 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
       }
     }
     node.connect(g);
-    src.connect(flt);
     output(g, o);
   }
 
