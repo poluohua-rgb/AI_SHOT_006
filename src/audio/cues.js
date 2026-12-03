@@ -40,9 +40,9 @@ export const CUES = [
 
   // --- 0-2.7 s: villager paddling; "!" ; the crocodile's tail slap; scream ---
   ...[0.07, 0.22, 0.3, 0.42, 0.51, 0.62, 0.72, 0.81, 0.92].map((t, i) => [t, 'paddle', { g: t === 0.22 ? 0.38 : t === 0.51 ? 0.32 : 0.78, f: [520, 390, 440, 520, 390, 440, 590, 520, 440][i] }]),
-  [1.0, 'alert', { g: 1.7 }],
-  v(1.08, 0.46, [[0, 250], [0.1, 300], [0.2, 520], [0.3, 540], [0.46, 500]], ['o', 'a'], 1.3),
-  [1.05, 'splashing', { dur: 0.55, g: 1.0, seed: 7 }],
+  [1.0, 'alert', { g: 1.3 }],
+  v(1.08, 0.46, [[0, 250], [0.1, 300], [0.2, 520], [0.3, 540], [0.46, 500]], ['o', 'a'], 1.1),
+  [1.05, 'splashing', { dur: 0.55, g: 0.8, seed: 7 }],
   [1.6, 'impact', { g: 0.8, len: 1.2 }],
   [1.63, 'splashing', { dur: 0.6, g: 0.8, seed: 2 }],
   v(1.83, 0.84, [[0, 480], [0.06, 512], [0.15, 518], [0.4, 470], [0.6, 444], [0.84, 400]], 'a', 1.75, { amp: [[0, 0], [0.03, 1], [0.2, 0.85], [0.5, 0.45], [0.84, 0]] }),
@@ -57,7 +57,7 @@ export const CUES = [
   // --- 4.37-7.3 s: villager wails, king answers, handshake pop, recruit ---
   // The reference wail's strong partial is the second harmonic, near 820 Hz, not the fundamental.
   v(4.37, 0.53, [[0, 400], [0.1, 430], [0.23, 400], [0.39, 362], [0.53, 380]], ['u', 'u'], 1.35, { body: 0.12, breath: 0.05, amp: [[0, 0], [0.08, 0.6], [0.2, 1], [0.42, 1], [0.53, 0]] }),
-  v(5.08, 0.32, [[0, 100], [0.1, 184], [0.15, 184], [0.32, 100]], 'o', 2.6, { a: 0.06 }),
+  v(5.08, 0.32, [[0, 100], [0.1, 184], [0.15, 184], [0.32, 100]], 'o', 1.9, { a: 0.06 }),
   // 5.50 s: the king is in the water under the crocodile's tail. The
   // reference keeps a bright spray (2–8 kHz, about +12 to +26 dB) for
   // the moment before the handshake pop.
@@ -72,7 +72,7 @@ export const CUES = [
   // --- 7.57 s: second tail slap, struggle in the water ---
   [7.49, 'click', { g: 0.5, f: 2200 }],
   [7.535, 'impact', { g: 0.55, len: 1.2 }],
-  [7.66, 'impact', { g: 0.7, len: 1.3 }],
+  [7.66, 'impact', { g: 0.48, len: 1.3 }],
   [7.62, 'splashing', { dur: 0.45, g: 0.8, seed: 3 }],
   [8.0, 'splashing', { dur: 1.25, g: 1.05, seed: 4 }],
   v(8.45, 0.2, [[0, 220], [0.08, 262], [0.2, 200]], 'o', 0.6),
@@ -97,9 +97,9 @@ export const CUES = [
   // --- 12.36-13.4 s: tower shots / bites; 13.73 s final hit; roar; 14.15 s burst into coins ---
   [12.36, 'swish', { g: 1.0 }],
   [12.36, 'tone', { f: 698, dur: 0.11, gain: 0.07, a: 0.004, bus: 'sfx' }],
-  [12.77, 'swish', { g: 1.15 }],
+  [12.77, 'swish', { g: 1.02 }],
   [12.77, 'tone', { f: 1100, dur: 0.1, gain: 0.06, a: 0.004, bus: 'sfx' }],
-  [13.15, 'swish', { g: 1.15 }],
+  [13.15, 'swish', { g: 1.05 }],
   [13.15, 'tone', { f: 1040, dur: 0.1, gain: 0.06, a: 0.004, bus: 'sfx' }],
   [13.22, 'swish', { g: 0.55 }],
   [13.22, 'tone', { f: 925, dur: 0.09, gain: 0.03, a: 0.012, bus: 'sfx' }],
@@ -187,7 +187,7 @@ export const CUES = [
   ...range(6, (i) => [38.64 + i * 0.1, 'coinTick', { g: 0.5 }]),
   [39.385, 'thump', { g: 0.62 }],
   [39.385, 'poof', { g: 0.3 }],
-  [39.47, 'chime', { g: 2.9, len: 1.1 }],
+  [39.47, 'chime', { g: 2.45, len: 1.1 }],
 
   // --- 40.25 s soldiers charge; 41.27 s barricade smashed; fight; buildings convert at 42.87 and 43.81 s ---
   [40.25, 'fight', { dur: 0.7, g: 0.42, seed: 5 }],
@@ -227,7 +227,7 @@ export const CUES = [
   // The reference is brighter in the 80 ms before the impact, 500 Hz–4 kHz,
   // which the build whoosh was not covering.
   [46.12, 'whoosh', { dur: 0.22, g: 1.2, f1: 600, f2: 3400, crack: 0.33 }],
-  [46.25, 'impact', { g: 0.22, spray: 0, crack: 0.33 }],
+  [46.25, 'impact', { g: 0.22, spray: 0, crack: 0.33, boom: 0.8 }],
   // The timpani band over the whole fanfare, after the hit so it is not the peak.
   [46.48, 'bed', { dur: 1.05, g: 0.18, low: 1.3, f: 90, flat: true }],
   // City bells: G5, C6, E5. Inharmonic partials, wide, louder than the sine chime.
