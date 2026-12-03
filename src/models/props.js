@@ -353,11 +353,11 @@ function drawPayPad(ctx, size, plane, kind, cost, progress) {
   ctx.shadowColor = 'rgba(40,24,16,0.35)';
   ctx.shadowBlur = 0.03 * u;
   ctx.shadowOffsetY = 0.025 * u;
-  ctx.translate(c - 0.1 * u, c - 0.36 * u);
+  ctx.translate(c - 0.1 * u, c - (kind === 'tower' ? 0.36 : 0.58) * u);
   if (kind === 'tower') drawTowerIcon(ctx, 1.22 * u);
   else {
-    ctx.translate(0.1 * u, 0.08 * u);
-    drawSwordsIcon(ctx, 1.45 * u);
+    ctx.translate(0.1 * u, 0.02 * u);
+    drawSwordsIcon(ctx, 0.9 * u);
   }
   ctx.restore();
 
@@ -370,8 +370,9 @@ function drawPayPad(ctx, size, plane, kind, cost, progress) {
   const gap = 0.1 * u;
   const total = coinR * 2 + (hasCost ? gap + tw : 0);
   const left = c + 0.06 * u - total / 2;
-  // Just under the swords. The old row sat on the near edge, under the king's feet at f=1155.
-  const base = c + 0.02 * u;
+  // Swords take the upper half. The coin and the number sit in the lower half,
+  // with the pad's brown between them and the hilts (f=1155).
+  const base = c + (kind === 'tower' ? 0.02 : 0.48) * u;
   drawCoinIcon(ctx, left + coinR, base, coinR);
   if (hasCost) {
     ctx.textAlign = 'left';
