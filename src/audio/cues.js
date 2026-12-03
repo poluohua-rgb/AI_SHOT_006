@@ -329,6 +329,8 @@ export const CUES = [
   [50.79, 'block', { g: 0.11 }],
   // The percussion stops before the line. This is only the room it leaves, so 51.0 s is not a hole and not a tone.
   [50.95, 'bed', { dur: 0.35, g: 0.012, low: 0.15, f: 700 }],
+  // A soft room between the dusk and the voice, in place of the static bed.
+  [50.92, 'bed', { dur: 0.42, g: 0.016, low: 0, f: 600, flat: true, hp: 150 }],
 ];
 
 const VOICE_GAIN = 0.5;
