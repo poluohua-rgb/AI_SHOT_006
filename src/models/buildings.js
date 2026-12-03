@@ -314,7 +314,7 @@ function crossbowParts() {
  * Wooden crossbow watchtower on a tapered stone base. 2.25 wide, deck at y = 4.0, ~5.1 tall.
  * Children: 'crossbow' (pivot at the swivel; aim with rotation.y) with a child 'arrow'.
  */
-const BASE_TWIST = -12 * DEG;
+const BASE_TWIST = -21 * DEG;
 
 export function makeTower() {
   const g = new THREE.Group();
