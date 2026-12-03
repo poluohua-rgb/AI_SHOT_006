@@ -443,6 +443,79 @@ def envelope_crest(mono, t0=0.0, t1=9.0):
     return float(np.percentile(env, 95) / (np.percentile(env, 50) + 1e-12))
 
 
+# Pass-8 section bounds. Dusk runs to the voice (45–51 s), not to 48 s.
+_AUDIT_SPANS = (
+    ("opening", 0.0, 9.0),
+    ("gameplay", 9.0, 42.0),
+    ("city", 42.0, 45.0),
+    ("dusk", 45.0, 51.0),
+    ("endcard", 51.0, 53.5),
+)
+
+
+def _power_frames(mono, t0, t1, n_fft=2048, hop=512):
+    """Power spectrum frames, 110–1760 Hz. Hop 512 at 48 kHz is 10.67 ms, so 10 hops is 106.7 ms."""
+    sl = mono[int(t0 * SR) : int(t1 * SR)]
+    window = np.hanning(n_fft)
+    freqs = np.fft.rfftfreq(n_fft, 1 / SR)
+    band = (freqs >= 110) & (freqs < 1760)
+    frames = []
+    for i in range(0, len(sl) - n_fft, hop):
+        power = np.abs(np.fft.rfft(sl[i : i + n_fft] * window)) ** 2
+        frames.append(power[band])
+    if not frames:
+        return np.zeros((1, int(band.sum())))
+    return np.asarray(frames)
+
+
+def _spectral_flatness(frames):
+    """Wiener entropy of each frame, then the mean. A sine bed sits near 0; the reference sits near 0.19."""
+    spec = np.maximum(frames, 1e-20)
+    geometric = np.exp(np.mean(np.log(spec), axis=1))
+    arithmetic = np.mean(spec, axis=1)
+    return float(np.mean(geometric / arithmetic))
+
+
+def _tonal_persistence(frames, hops=10):
+    """Mean cosine of power frames one 107 ms step apart. A drone stays near 1."""
+    if len(frames) <= hops:
+        return None
+    a = frames[:-hops]
+    b = frames[hops:]
+    dots = np.sum(a * b, axis=1)
+    na = np.linalg.norm(a, axis=1) + 1e-12
+    nb = np.linalg.norm(b, axis=1) + 1e-12
+    return float(np.mean(dots / (na * nb)))
+
+
+def _audit_timbre(mono):
+    rows = []
+    for name, t0, t1 in _AUDIT_SPANS:
+        frames = _power_frames(mono, t0, t1)
+        rows.append({
+            "name": name,
+            "flatness": round(_spectral_flatness(frames), 3),
+            "persist_107ms": round(_tonal_persistence(frames), 3),
+        })
+    return rows
+
+
+def _boundary_jumps(mono, half=0.02):
+    """Level change across the 40 ms straddling each 0.25 s boundary."""
+    jumps = []
+    t = WIN
+    dur = len(mono) / SR
+    while t < dur - half - 1e-9:
+        pre = mono[int((t - half) * SR) : int(t * SR)]
+        post = mono[int(t * SR) : int((t + half) * SR)]
+        if len(pre) and len(post):
+            before = 20 * np.log10(np.sqrt(np.mean(pre ** 2)) + 1e-12)
+            after = 20 * np.log10(np.sqrt(np.mean(post ** 2)) + 1e-12)
+            jumps.append((round(t, 2), round(float(after - before), 2)))
+        t += WIN
+    return jumps
+
+
 def music_metrics(ref, cand):
     """Tempo, onset correlation, chroma and crest for the score, 0–45 s."""
     n = int(45 * SR)
@@ -500,7 +573,33 @@ def music_metrics(ref, cand):
         "crest_ref": round(envelope_crest(whole_r), 3),
         "crest_cand": round(envelope_crest(whole_c), 3),
         "sections": _sections(ref, cand),
+        "audit": _audit_pair(ref, cand),
     }
+
+
+def _audit_pair(ref, cand):
+    """Flatness, 107 ms persistence and 0.25 s boundary jumps, on the pass-8 spans."""
+    ref_m = 0.5 * (ref[:, 0] + ref[:, 1])
+    cand_m = 0.5 * (cand[:, 0] + cand[:, 1])
+    ref_rows = {r["name"]: r for r in _audit_timbre(ref_m)}
+    cand_rows = {r["name"]: r for r in _audit_timbre(cand_m)}
+    sections = []
+    for name, _, _ in _AUDIT_SPANS:
+        sections.append({
+            "name": name,
+            "flatness_ref": ref_rows[name]["flatness"],
+            "flatness_cand": cand_rows[name]["flatness"],
+            "persist_ref": ref_rows[name]["persist_107ms"],
+            "persist_cand": cand_rows[name]["persist_107ms"],
+        })
+    ref_j = dict(_boundary_jumps(ref_m))
+    cand_j = dict(_boundary_jumps(cand_m))
+    excess = []
+    for t, delta in cand_j.items():
+        ref_d = ref_j.get(t, 0.0)
+        if abs(delta) > 4 and abs(delta) > abs(ref_d) + 2.5:
+            excess.append({"t": t, "cand": delta, "ref": ref_d})
+    return {"sections": sections, "boundary_jumps": excess}
 
 
 def _hz_mel(f):
@@ -718,6 +817,16 @@ def print_report(score, probes, outs, onset_match, worse):
             print(f"  {s['name']:9} frame {s['chroma_frame']}  bar-min {s['chroma_bar_min']}  "
                   f"bar-mean {s['chroma_bar_mean']}  crest ref {s['crest_ref']:.2f} cand {s['crest_cand']:.2f}")
             print(f"             mel {s['mel']:.3f}  mfcc {s['mfcc']:.2f}  env {env}")
+        audit = msc.get("audit") or {}
+        if audit.get("sections"):
+            print("  flatness / 107 ms persistence (pass-8 spans)")
+            for s in audit["sections"]:
+                print(f"    {s['name']:9} flat {s['flatness_cand']:.3f} / {s['flatness_ref']:.3f}"
+                      f"   persist {s['persist_cand']:.3f} / {s['persist_ref']:.3f}")
+            jumps = audit.get("boundary_jumps") or []
+            print(f"  boundary jumps >4 dB and >2.5 dB past the reference: {len(jumps)}")
+            for row in jumps[:12]:
+                print(f"    {row['t']:6.2f}s  {row['cand']:+.1f} dB  (ref {row['ref']:+.1f})")
     if worse is not None:
         print(f"\ngate: {len(worse)} windows worse")
         for row in worse[:40]:
