@@ -181,14 +181,16 @@ export const CUES = [
 
   // --- 37.45-38.3 s coins picked up; 38.64-39.14 s 50 coins paid; 39.385 s barracks pops up ---
   // The last one, near 38.35 s, was an isolated edge about 10 dB proud of the run.
-  ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130, ring: 2.6, body: 0.4 }]),
-  [38.3, 'coin', { g: 0.42, f: 2880, ring: 2.6, body: 0.4 }],
+  ...[37.45, 37.55, 37.65, 37.75, 37.85, 38.05].map((t, i) => [t, 'coin', { g: 1.1, f: 2100 + i * 130, ring: 2.6, body: 0.4, metal: 0.6 }]),
+  [38.3, 'coin', { g: 0.42, f: 2880, ring: 2.6, body: 0.4, metal: 0.6 }],
   // The reference's pickup clinks ring near 2.2, 2.5 and 6.1 kHz at the
   // moments this window is empty. These are those clinks, not a louder band.
   // 37.34 s was the other isolated edge. It sits down with the rest.
-  ...[[37.34, 2180, 0.38], [37.58, 2540, 1], [37.74, 3200, 1], [37.98, 2280, 1], [38.08, 2460, 1]].map(([t, f, g]) => [t, 'coin', { g, f, air: 3, ring: 2.6, body: 0.3 }]),
+  ...[[37.34, 2180, 0.38], [37.58, 2540, 1], [37.74, 3200, 1], [37.98, 2280, 1], [38.08, 2460, 1]].map(([t, f, g]) => [t, 'coin', { g, f, air: 3, ring: 2.6, body: 0.3, metal: 0.6 }]),
+  // The strikes leave 40–80 ms gaps. A coin about 10 dB down fills each one.
+  ...[[37.40, 2360], [37.50, 2520], [37.70, 2280], [37.80, 2640], [37.92, 2400], [38.16, 2580]].map(([t, f]) => [t, 'coin', { g: 0.21, f, ring: 1.6, body: 0.15 }]),
   ...['D5', 'G5', 'B5'].map((n, i) => [37.42, 'tone', { f: n, dur: 1.0, gain: 0.045, type: 'triangle', a: 0.05, hold: 0.8, bus: 'wet', pan: i * 0.3 - 0.3 }]),
-  [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true, ring: 2.4 }],
+  [37.42, 'coinShower', { dur: 0.9, g: 0.34, seed: 8, bright: 1.1, move: true, ring: 2.4, metal: 0.6, mid: 0.6 }],
   [37.22, 'bed', { dur: 1.2, g: 0.06, low: 0.3, f: 640, flat: true }],
   [37.42, 'bed', { dur: 0.9, g: 0.17, low: 1, f: 320 }],
   ...range(6, (i) => [38.64 + i * 0.1, 'coinTick', { g: 0.5 }]),
@@ -257,8 +259,10 @@ export const CUES = [
 
   // --- 48.51 s end card: hammer blow, castle pieces drop, wordless announcer babble (two 4-syllable phrases) ---
   // Sub under the dusk bed, split so it is not under the 48.80 s hit.
-  [48.15, 'bed', { dur: 0.58, g: 0.082, low: 1.6, f: 400, flat: true }],
-  [48.98, 'bed', { dur: 2.15, g: 0.082, low: 1.6, f: 400, flat: true }],
+  // The first dusk bed was the early swell. The second ends before 51 s
+  // so it is not still playing under the spoken line.
+  [48.15, 'bed', { dur: 0.5, g: 0.04, low: 0.7, f: 400, flat: true }],
+  [48.98, 'bed', { dur: 1.88, g: 0.082, low: 1.6, f: 400, flat: true }],
   [48.445, 'block', { g: 0.1, f: 180 }],
   [48.51, 'hammer', { g: 0.28 }],
   // The hammer dies and the next blocks leave 48.75 s about 8 dB under.

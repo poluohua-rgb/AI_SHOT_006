@@ -259,6 +259,12 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const ride = ctx.createGain();
   // Dusk is bright above 6 kHz and thin through the middle. The mid boost
   // lets go around the 48.80 s hit, which is already on the reference.
+  // The dusk bed's 100–250 Hz sat about 4 dB over. The dip opens around
+  // the 48.80 s hit, which is lower than this and stays where it was.
+  const duskBass = ctx.createBiquadFilter();
+  duskBass.type = 'peaking';
+  duskBass.frequency.value = 170;
+  duskBass.Q.value = 1.1;
   const duskMid = ctx.createBiquadFilter();
   duskMid.type = 'peaking';
   duskMid.frequency.value = 950;
@@ -266,9 +272,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const duskAir = ctx.createBiquadFilter();
   duskAir.type = 'highshelf';
   duskAir.frequency.value = 6000;
+  glide(duskBass.gain, [[0, 0], [48.05, 0], [48.22, -5.5], [48.70, -5.5], [48.78, 0], [48.92, 0], [49.00, -5.5], [51.05, -5.5], [51.25, 0]]);
   glide(duskMid.gain, [[0, 0], [48.05, 0], [48.22, 7.5], [48.70, 7.5], [48.78, 0], [48.92, 0], [49.00, 7.5], [51.05, 7.5], [51.25, 0]]);
   glide(duskAir.gain, [[0, 0], [48.08, 0], [48.25, -11], [51.05, -11], [51.28, 0]]);
-  makeup.connect(fanfareAir).connect(duskMid).connect(duskAir).connect(post);
+  makeup.connect(fanfareAir).connect(duskBass).connect(duskMid).connect(duskAir).connect(post);
   post.connect(ride);
   glide(ride.gain, RIDE);
   // Haas on both sides. The mix measured side/mid 0.186 against the reference 0.274.
