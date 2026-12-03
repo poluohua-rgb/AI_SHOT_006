@@ -295,6 +295,12 @@ const HIP = 0.36;
 
 function addFace(head, cfg) {
   const z = 0.325;
+  if (cfg.ears) {
+    for (const s of [-1, 1]) {
+      head.add(rbox(0.08, 0.15, 0.12, 0.035, cfg.ears, { k: 1, pos: [s * 0.35, 0.33, 0.1] }));
+      head.add(box(0.02, 0.08, 0.06, '#c98a80', { pos: [s * 0.39, 0.33, 0.1], cast: false }));
+    }
+  }
   for (const s of [-1, 1]) {
     if (cfg.eyes === 'slit') {
       // ref f=60 swimmer: brown lid slits (117,86,73) under heavy dark brows (86,59,46), no whites
@@ -630,7 +636,7 @@ function poseHuman(j, cfg, anim, t, opts) {
 const HUMAN_ANIMS = ['idle', 'run', 'panic', 'cling', 'swim', 'tread', 'lie', 'scared', 'chop', 'mine', 'push', 'aim'];
 
 const VILLAGERS = [
-  { shirt: '#5f8fa8', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#56392c', eyes: 'slit' },
+  { shirt: '#6aa5bd', pants: '#6a4838', hair: 'ring', hairColor: '#6a4034', beard: '#6a4034', brows: '#56392c', eyes: 'slit', ears: '#e8afa2' },
   // ref f=1065 (sheets 05/08): rounded caps without topknots, no white front straps
   { shirt: '#c9a476', sleeve: '#e8ded4', belt: '#6c4a32', pants: '#8a5a40', skirt: '#c4a070', hair: 'cap', hairColor: '#f3d59a', shoes: '#583a2c', scale: 0.86 },
   { shirt: '#623f34', sleeve: '#e4dad2', trim: '#e4dad2', pants: '#3e2c26', hair: 'cap', hairColor: '#4c3238', shoes: '#2e1c1d' },
