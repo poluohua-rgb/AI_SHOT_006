@@ -128,7 +128,8 @@ export function scheduleMusic(k) {
         const trem = t >= 42.0 && t < 44.9;
         const bus = flick ? 'voice' : 'music';
         // E5 is the root of the tremolo and should lead. G#5 and B5 sit back.
-        const root = trem ? (note === 'E5' ? 1.15 : note === 'G#5' ? 0.62 : 0.5) : 1;
+        // The harm bus skips the clipper, so this has to sit under the roof by itself.
+        const root = trem ? (note === 'E5' ? 0.7 : note === 'G#5' ? 0.38 : 0.3) : 1;
         const side = trem ? ((Math.round(t * 20) % 2) ? 0.6 : -0.6) : 0.34;
         // The tremolo skips the Haas pair, which was folding it back to the middle.
         const lineBus = trem ? 'harm' : bus;
