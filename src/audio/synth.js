@@ -781,6 +781,16 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     g.connect(high).connect(shade);
     output(low, { bus: 'center' });
     output(shade, { bus: o.bus || 'music', pan: o.pan || 0 });
+    // A little bow noise in the band the body was losing, under the note.
+    const bow = noiseSource(t, o.dur, 'white');
+    const bowF = ctx.createBiquadFilter();
+    bowF.type = 'bandpass';
+    bowF.frequency.value = 2400;
+    bowF.Q.value = 0.7;
+    const bowG = ctx.createGain();
+    ramp(bowG.gain, t, [[0, 0], [0.03, o.gain * 0.05], [o.dur * 0.7, o.gain * 0.04], [o.dur, 0]]);
+    bow.connect(bowF).connect(bowG);
+    output(bowG, { bus: 'music', pan: 0.25 });
   }
 
   /**
@@ -846,23 +856,31 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     const f0 = hz(o.f) * (o.detune || 1);
     // Sit the wobble on the second and third harmonics. Above them, the
     // fundamental holds the centroid still no matter how the cutoff moves.
-    const center = Math.max(500, Math.min(o.lead ? 2600 : o.chop ? 3600 : 2200, f0 * (o.lead ? 2.4 : o.chop ? 3.6 : 2.6)));
+    const leadCap = o.bus === 'harm' ? 2200 : 3400;
+    const center = Math.max(500, Math.min(
+      o.lead ? leadCap : o.chop ? 3600 : 2200,
+      f0 * (o.lead ? (o.bus === 'harm' ? 2.2 : 3.1) : o.chop ? 3.6 : 2.6),
+    ));
     // The tremolo is on the harm bus, which skips the clipper, so it must
     // not get the bright attack on top of an already hot line. A chop's
     // third harmonic has to be in the body, not only in a 28 ms spike.
-    const open = o.bus === 'harm' || o.chop ? center : Math.min(7500, center * 2.4);
+    // The lead's opening used to jump to 2.4 times the body. That was the
+    // spike; the body now starts closer to where it stays.
+    const open = o.bus === 'harm' || o.chop ? center : Math.min(4800, center * 1.45);
     f.frequency.setValueAtTime(open, T(t));
-    if (o.bus !== 'harm') f.frequency.exponentialRampToValueAtTime(center, T(t + 0.028));
-    // A chop's cutoff stays put. A wobble on it moved the bright peak to
-    // the end of the note, so the bellows no longer had a top.
-    if (!o.chop) {
+    if (o.bus !== 'harm' && !o.chop) f.frequency.exponentialRampToValueAtTime(center, T(t + 0.04));
+    // The breath holds the bright level to the bellows. This wobble only
+    // moves which harmonic is strongest, so the centroid keeps changing
+    // after the attack. It fades in, so the cutoff does not jump at the start.
+    if (o.bus !== 'harm') {
       const wob = ctx.createOscillator();
-      wob.frequency.value = 12;
+      wob.frequency.value = o.chop ? 11 : 9;
       const depth = ctx.createGain();
-      depth.gain.value = center * 0.62;
+      depth.gain.setValueAtTime(0, T(t));
+      depth.gain.linearRampToValueAtTime(center * (o.chop ? 0.55 : 0.7), T(t + 0.03));
       wob.connect(depth).connect(f.frequency);
       wob.start(T(t));
-      wob.stop(T(t + o.dur) + 0.02);
+      wob.stop(T(t + (o.chop ? 0.16 : o.dur)) + 0.02);
       sources.push(wob);
     }
     const g = ctx.createGain();
@@ -880,22 +898,39 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     // Tongue / reed chiff, held to 2–5 kHz so the first 25 ms are the bite
     // and the darkened body after 60 ms is not. Not on the harm bus.
     if (o.bus !== 'harm') {
-      const puff = noiseSource(t, o.chop ? 0.15 : 0.04, 'white');
+      const puff = noiseSource(t, o.chop ? 0.15 : Math.min(o.dur, 0.55), 'white');
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.value = 2000;
+      hp.frequency.value = 1600;
       const chiffLp = ctx.createBiquadFilter();
       chiffLp.type = 'lowpass';
-      chiffLp.frequency.value = 5000;
+      chiffLp.frequency.value = 4800;
       const pg = ctx.createGain();
-      const bite = o.gain * (o.chop ? 0.9 : 0.45);
-      // On a chop the 2–5 kHz tongue lasts the whole bellows, so the bright
-      // part of the note swells and holds with the reed instead of clicking
-      // at the start and vanishing.
+      const bite = o.gain * (o.chop ? 0.85 : 0.28);
+      // The bright band stays up for the body of the note and flutters, so
+      // 2–5 kHz does not die after the attack. The lead's attack itself is
+      // quieter than it was.
       ramp(pg.gain, t, o.chop
-        ? [[0, 0], [0.004, bite], [0.09, bite], [0.14, 0]]
-        : [[0, 0], [0.007, bite], [0.024, 0]]);
+        ? [[0, 0], [0.012, bite * 0.7], [0.05, bite], [0.10, bite * 0.75], [0.14, 0]]
+        : [[0, 0], [0.02, bite * 0.45], [0.06, bite], [Math.max(0.12, o.dur * 0.7), bite * 0.7], [o.dur, 0]]);
+      const flutter = noiseSource(t, o.chop ? 0.15 : Math.min(o.dur, 0.55), 'white');
+      const slow = ctx.createBiquadFilter();
+      slow.type = 'lowpass';
+      slow.frequency.value = 22;
+      slow.Q.value = 0.7;
+      const fd = ctx.createGain();
+      fd.gain.value = bite * 0.4;
+      flutter.connect(slow).connect(fd).connect(pg.gain);
       puff.connect(hp).connect(chiffLp).connect(pg).connect(g);
+      // Part of the lead goes wide, so the side hears the moving harmonics
+      // and not only the centred tone. The centred part is what keeps the
+      // downbeat from filling the side the way the whole lead used to.
+      if (o.lead) {
+        const sideTone = ctx.createGain();
+        sideTone.gain.value = 0.55;
+        g.connect(sideTone);
+        output(sideTone, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.42 : -0.42 });
+      }
     }
     output(g, { bus: 'music', ...o });
   }
