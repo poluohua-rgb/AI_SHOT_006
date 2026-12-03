@@ -374,10 +374,14 @@ export function makeTower() {
   // deck: four planks along X on two joists
   const DK = 1.18;
   for (const sx of [-1, 1]) b.box(0.2, 0.16, 1.5 * DK, TW, { pos: [sx * L, y1 + 0.02, 0] });
+  // the ref's plank seams are soft grooves, not inked: planks skip the outline, an inked slab under them keeps the deck's silhouette
+  b.box(1.66 * DK, 0.16, 1.62 * DK, WOOD_PALE, { pos: [0, deckY - 0.14, 0] });
+  const pb = new Batch();
   for (let i = 0; i < 4; i++) {
     const len = (1.66 + hash(i, 71) * 0.16) * DK;
-    b.rbox(len, 0.2, 0.41 * DK, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.1, deckY - 0.1, (i - 1.5) * 0.42 * DK], r: 0.05 });
+    pb.rbox(len, 0.2, 0.41 * DK, WOOD_PALE, { pos: [(hash(i, 72) - 0.5) * 0.1, deckY - 0.1, (i - 1.5) * 0.42 * DK], r: 0.05 });
   }
+  for (const o of pb.build(body)) o.userData.noOutline = true;
 
   // ladder on the front (+Z) face, right of centre
   const lx = [-0.22, 0.42];
