@@ -42,8 +42,11 @@ function cut(t, dur) {
  * low (a pad), shorter on the end card where the voice has to be the peak.
  */
 function palette(t) {
-  // Opening crest is the hits standing out of a thin bed. Hold the chord.
-  if (t < 9) return { kind: 'string', chord: 0.1, bass: 0.05, mel: 0.014, lp: 1200, a: 0.14, rel: 0.7, stretch: 1.45 };
+  // The opening chord used to be held across the bar, and the spectrum
+  // barely moved in 107 ms (persistence 0.67 against the reference 0.41).
+  // The water bed now carries the floor, so the chord can be a short
+  // voice that gets out of the way before the next one.
+  if (t < 9) return { kind: 'string', chord: 0.1, bass: 0.05, mel: 0.014, lp: 1200, a: 0.03, rel: 0.16, stretch: 0.42 };
   if (t < 42) return { kind: 'horn', chord: 0.105, bass: 0.085, mel: 0.05, lp: 1600, a: 0.08, rel: 0.5, stretch: 1.15 };
   // A little shorter than the old pad, so the city calls can move the spectrum,
   // without leaving the hits bare.
