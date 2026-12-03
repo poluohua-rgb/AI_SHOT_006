@@ -57,10 +57,11 @@ export function sampleCamera(t) {
   // pad was 40 px right and 11 px up, while the near shore was about 20 px too
   // low: one scale or look shift fixes one and moves the other the wrong way.
   // One degree steeper and a wider field of view puts both on the reference.
-  // The pan has landed at f=1345 and the city scene starts at f=1384.
+  // The pan has landed at f=1345. The city scene starts at f=1385, so f=1384
+  // keeps this hold. The reference there matches the hold, not the city opening.
   let fov = FOV;
   let pitch = 39;
-  if (time >= 1345 && time < 1384) {
+  if (time >= 1345 && time < 1385) {
     const hold = Math.min(1, (time - 1345) / 5);
     x += (-0.87 - x) * hold;
     z += (-3.52 - z) * hold;
