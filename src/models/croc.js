@@ -473,9 +473,14 @@ export function makeCroc() {
 
     // the ref's hit flash is a neutral white body with a pale cyan edge instead of ink (f=395: body median 224,224,224)
     const fk = Math.min(1, flash * 1.6);
+    const ghost = clamp(p.ghost ?? 1);
     for (const m of mats) {
       m.color.copy(m.userData.base).lerp(white, fk);
+      if (ghost < 0.98) m.color.lerp(FLASH_GLOW, 0.45);
       m.emissive.copy(FLASH_GLOW).multiplyScalar(flash * (m.map ? 0.95 : 0.55));
+      m.opacity = ghost;
+      m.transparent = ghost < 0.98;
+      m.depthWrite = ghost > 0.98;
     }
     for (const h of hullMats) h.color.copy(INK).lerp(FLASH_EDGE, fk);
   };

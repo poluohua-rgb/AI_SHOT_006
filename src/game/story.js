@@ -283,7 +283,7 @@ const CROC_KEYS = [
   [296, -5.3, -16.4, 255], [300, -7.4, -17.9, 300], [305, -7.4, -18.2, 345], [310, -6.4, -17.7, 364], [314, -6.2, -17.5, 366],
   [319, -6.9, -14.5, 378], [323, -7.0, -14.9, 380], [327, -6.6, -15.2, 384], [331, -6.2, -14.6, 384], [335, -6.2, -14.3, 382],
   [342, -6.0, -16.7, 358], [350, -5.0, -17.0, 362], [357, -3.7, -15.7, 364], [362, -4.2, -16.2, 362], [368, -4.6, -16.5, 360],
-  [388, -4.6, -16.5, 360], [396, -2.7, -15.7, 366], [402, -3.6, -16.2, 362], [408, -4.4, -16.4, 360], [416, -4.8, -17.2, 360],
+  [388, -4.6, -16.5, 360], [396, -4.07, -15.7, 366], [402, -4.2, -16.2, 362], [408, -4.4, -16.4, 360], [416, -4.8, -17.2, 360],
   [428, -5.0, -18.2, 360],
 ];
 const CROC_JAW = [
@@ -722,7 +722,8 @@ export function createStory({ scene, camera, fence }) {
     const cs = 1 - 0.3 * sink;
     croc.scale.set(1.36 * cs, 1.2 * cs, 1.12 * cs);
     const moving = Math.hypot(...lin(f + 1, CROC_KEYS).slice(0, 2).map((v, k) => v - [s.x, s.z][k])) * 30;
-    croc.userData.pose({ time: t, tail: s.tail, jaw: s.jaw, rear: s.rear, flash: s.flash, swim: clamp(moving / 4), sink: s.sink });
+    const ghost = f >= 395 && f < 398 ? 0.42 : 1;
+    croc.userData.pose({ time: t, tail: s.tail, jaw: s.jaw, rear: s.rear, flash: s.flash, swim: clamp(moving / 4), sink: s.sink, ghost });
   }
 
   function updateFlying(f) {
