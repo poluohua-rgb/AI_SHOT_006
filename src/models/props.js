@@ -631,6 +631,24 @@ function crystalGeo(r, seed, stretch = [1, 1, 1]) {
   return g;
 }
 
+/** Faceted pyramid crystal: an off-centre apex over a skewed mid ring and a broad base ring. */
+function pyramidCrystalGeo(r, seed, stretch = [1, 1, 1]) {
+  const rnd = mulberry32(seed * 613 + 11);
+  const pts = [V3(0.12 * r, 0.86 * r * stretch[1], -0.05 * r)];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rnd() * 0.3;
+    const k = 0.9 + rnd() * 0.18;
+    pts.push(V3(Math.cos(a) * 1.12 * k * r * stretch[0], -0.55 * r * stretch[1], Math.sin(a) * 1.12 * k * r * stretch[2]));
+    const b = a + Math.PI / 6;
+    pts.push(V3(Math.cos(b) * 0.84 * k * r * stretch[0], (0.08 + rnd() * 0.1) * r * stretch[1], Math.sin(b) * 0.84 * k * r * stretch[2]));
+  }
+  const g = new ConvexGeometry(pts);
+  g.deleteAttribute('uv');
+  g.applyMatrix4(_m.makeRotationY(rnd() * 6.28));
+  g.computeVertexNormals();
+  return g;
+}
+
 export function makeGoldMine() {
   const g = new THREE.Group();
   g.name = 'gold-mine';
@@ -653,7 +671,8 @@ export function makeGoldMine() {
     [-1.3, 1.55, 0.2, 0.8, 0.05, 13],
   ];
   for (const [x, z, r, hs, y, seed, sx = 1, sz = 0.9] of chunks) {
-    const geo = crystalGeo(r, seed, [sx, hs, sz]);
+    // ref f=1000: the big central crystal is a pointed pyramid rather than a rounded block
+    const geo = seed === 1 ? pyramidCrystalGeo(r, seed, [sx, hs, sz]) : crystalGeo(r, seed, [sx, hs, sz]);
     geo.translate(x, y, z);
     shadeByNormal(geo, '#c07210', '#f6b41c', '#ffe763', 0.05);
     b.add(geo, goldMat);
