@@ -1134,7 +1134,8 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
         body.frequency.value = 900;
         body.Q.value = 0.45;
         const bg = ctx.createGain();
-        bg.gain.value = 0.55;
+        // The chords under the tremolo were already on the clip peak.
+        bg.gain.value = t >= 42 && t < 46 ? 0.55 : 0.9;
         g.connect(body).connect(bg);
         output(bg, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
       }
@@ -1150,12 +1151,25 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
           const lvl = o.gain * [0.7, 0.5, 0.34, 0.22, 0.14][i];
           ramp(pgain.gain, t, [[0, 0], [0.02, lvl], [Math.max(0.06, o.dur * 0.55), lvl * 0.7], [o.dur, 0]]);
           p.connect(pgain).connect(g);
+          // The same partial, harder to one side, so 2–8 kHz is as wide
+          // as the reference. The fundamental stays in the centred lead.
+          const wideP = ctx.createGain();
+          wideP.gain.value = 0.8;
+          pgain.connect(wideP);
+          output(wideP, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.85 : -0.85 });
         });
       }
       // Part of the lead goes wide, so the side hears the moving harmonics
       // and not only the centred tone. The centred part is what keeps the
       // downbeat from filling the side the way the whole lead used to.
-      if (o.lead) {
+      if (o.lead && o.bus !== 'harm') {
+        // The tremolo is already wide and it skips the clipper, so this
+        // extra copy is only the gameplay lead.
+        const sideTone = ctx.createGain();
+        sideTone.gain.value = 0.9;
+        g.connect(sideTone);
+        output(sideTone, { bus: 'music', pan: (o.pan || 0) >= 0 ? 0.75 : -0.75 });
+      } else if (o.lead) {
         const sideTone = ctx.createGain();
         sideTone.gain.value = 0.55;
         g.connect(sideTone);
