@@ -691,12 +691,12 @@ function makeCrown() {
   });
   g.add(mesh(band, C.gold));
   g.add(cyl(0.25, 0.2, 0.02, C.goldDark, { seg: 20, pos: [0, 0.13, 0], cast: false }));
-  for (let i = 0; i < 5; i++) {
-    const a = ((i + 0.5) / 5) * TAU;
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) / 6) * TAU;
     const p = group(g, Math.sin(a) * 0.275, 0.14, Math.cos(a) * 0.275);
     p.rotation.y = a;
-    // square crenels, not lumps (ref f=480-570)
-    p.add(rbox(0.23, 0.24, 0.14, 0.035, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
+    // six rounded-corner crenels (sheet 01)
+    p.add(rbox(0.2, 0.23, 0.14, 0.045, C.gold, { pos: [0, 0.08, 0.01], rot: [0.2, 0, 0] }));
   }
   return g;
 }
@@ -706,7 +706,15 @@ function makeHorse(j) {
   horse.add(rbox(0.66, 0.5, 1.12, 0.22, C.horse, { pos: [0, 0.53, -0.03] }));
   // saddlecloth: royal blue with a light sky-blue hem and flank diamond (ref f=540)
   horse.add(rbox(0.71, 0.46, 0.84, 0.08, '#2a6ee6', { k: 1, pos: [0, 0.51, -0.08] }));
-  horse.add(box(0.725, 0.07, 0.85, '#62bcf6', { pos: [0, 0.31, -0.08], cast: false }));
+  // curved stirrup rail wrapping up each flank with a gold stud, not a straight hem bar (sheet 02)
+  const rail = cached('saddlerail', () => {
+    const pts = [[0.58, 0.32], [0.38, 0.36], [0.31, 0.12], [0.3, -0.12], [0.32, -0.36], [0.56, -0.42]].map(([y, z]) => new THREE.Vector3(0, y, z));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.035, 6, false);
+  });
+  for (const s of [1, -1]) {
+    horse.add(mesh(rail, '#2692f6', { pos: [s * 0.37, 0, -0.08] }));
+    horse.add(ball(0.04, '#f2c24c', { pos: [s * 0.39, 0.31, -0.08], cast: false }));
+  }
   for (const s of [1, -1]) horse.add(box(0.02, 0.11, 0.11, '#62bcf6', { pos: [s * 0.36, 0.47, -0.1], rot: [Math.PI / 4, 0, 0], cast: false }));
 
   const neck = group(horse, 0, 0.62, 0.41);
@@ -788,9 +796,11 @@ export function makeKing() {
   j.arms = [];
   for (const s of [1, -1]) {
     const arm = group(body, s * 0.4, 0.4, 0);
-    arm.add(ball(0.14, C.steelLight, { seg: 10, segH: 6, pos: [s * 0.02, 0.02, 0] }));
-    arm.add(rbox(0.16, 0.26, 0.18, 0.06, C.steelDark, { k: 1, pos: [0, -0.1, 0] }));
-    arm.add(rbox(0.23, 0.24, 0.24, 0.08, C.steelLight, { k: 1, pos: [0, -0.3, 0] }));
+    // dark slate sleeve, flared off-white gauntlet cuff and mitten (sheet 01)
+    arm.add(ball(0.13, '#403e48', { seg: 10, segH: 6, pos: [s * 0.02, 0.02, 0] }));
+    arm.add(rbox(0.16, 0.26, 0.18, 0.06, '#403e48', { k: 1, pos: [0, -0.1, 0] }));
+    arm.add(cyl(0.135, 0.09, 0.12, '#e4e4ea', { seg: 10, pos: [0, -0.2, 0] }));
+    arm.add(rbox(0.21, 0.2, 0.22, 0.08, '#e4e4ea', { k: 1, pos: [0, -0.32, 0] }));
     j.arms.push(arm);
   }
   const axe = group(j.arms[1], 0, -0.32, 0);
