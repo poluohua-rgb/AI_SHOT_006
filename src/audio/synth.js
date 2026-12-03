@@ -377,6 +377,40 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const imgSideR = ctx.createGain();
   imgSideR.gain.value = -1;
   imgHp.connect(imgSideR).connect(imgMerge, 0, 1);
+  // The 220 Hz high-pass stays on the mix, so the main groove under
+  // 17.6–32 s stays mono the way the reference is. The side bass the
+  // reference does have is four other layers, and it comes back here,
+  // high-passed at 35 Hz, after that filter. A short delay against the
+  // dry low is the width; the middle is not fed again.
+  const cineInto = (source, amount) => {
+    const g = ctx.createGain();
+    glide(g.gain, amount);
+    source.connect(g);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 35;
+    hp.Q.value = 0.707;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 150;
+    lp.Q.value = 0.707;
+    const del = ctx.createDelay(0.05);
+    del.delayTime.value = 0.014;
+    const inv = ctx.createGain();
+    inv.gain.value = -0.5;
+    const dry = ctx.createGain();
+    dry.gain.value = 0.5;
+    g.connect(hp).connect(lp);
+    lp.connect(dry);
+    lp.connect(del).connect(inv);
+    const side = ctx.createGain();
+    dry.connect(side);
+    inv.connect(side);
+    side.connect(imgMerge, 0, 0);
+    const neg = ctx.createGain();
+    neg.gain.value = -1;
+    side.connect(neg).connect(imgMerge, 0, 1);
+  };
   imgMerge.connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
@@ -683,6 +717,25 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   centerLevel.connect(wide, 0, 0);
   centerLevel.connect(wide, 0, 1);
   buses.center = center;
+  // Build hit, raid impacts and the whoosh. These are on the effects bus,
+  // centred, and the 220 Hz high-pass was the whole of their side.
+  const sfxLow = ctx.createGain();
+  sfxLow.gain.value = 0.5;
+  const sfxLowSplit = ctx.createChannelSplitter(2);
+  sfxMerge.connect(sfxLowSplit);
+  sfxLowSplit.connect(sfxLow, 0);
+  sfxLowSplit.connect(sfxLow, 1);
+  cineInto(sfxLow, [
+    [0, 0], [11.10, 0], [11.18, 0.22], [11.58, 0.22], [11.72, 0],
+    [38.80, 0], [38.95, 0.52], [42.25, 0.52], [42.45, 0],
+    [42.80, 0], [42.95, 0.46], [46.15, 0.46], [46.35, 0],
+  ]);
+  // City timpani and the dusk strings are the centred lows. Open only
+  // there, so the gameplay bass on the same bus stays in the middle.
+  cineInto(centerLevel, [
+    [0, 0], [44.75, 0], [44.92, 0.28], [48.05, 0.28],
+    [48.22, 0.85], [51.10, 0.85], [51.28, 0],
+  ]);
   buses.harm.channelCount = 2;
   buses.harm.channelCountMode = 'explicit';
   harmOut.channelCount = 2;
