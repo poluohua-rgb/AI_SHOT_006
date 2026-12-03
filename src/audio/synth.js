@@ -31,6 +31,35 @@ function cached(key, make) {
   return cache.get(key);
 }
 
+/** Two-pole pairs, 4th order, about 24 dB down an octave above fc. */
+function lowpassInPlace(d, sr, fc) {
+  for (const q of [0.5412, 1.3066]) {
+    const w0 = (2 * Math.PI * fc) / sr;
+    const cw = Math.cos(w0);
+    const sw = Math.sin(w0);
+    const alpha = sw / (2 * q);
+    const b0 = (1 - cw) / 2;
+    const b1 = 1 - cw;
+    const b2 = (1 - cw) / 2;
+    const a0 = 1 + alpha;
+    const a1 = -2 * cw;
+    const a2 = 1 - alpha;
+    let x1 = 0;
+    let x2 = 0;
+    let y1 = 0;
+    let y2 = 0;
+    for (let i = 0; i < d.length; i++) {
+      const x = d[i];
+      const y = (b0 / a0) * x + (b1 / a0) * x1 + (b2 / a0) * x2 - (a1 / a0) * y1 - (a2 / a0) * y2;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      d[i] = y;
+    }
+  }
+}
+
 function noiseBuffer(kind) {
   return cached(`noise:${kind}`, () => {
     const n = SAMPLE_RATE * 3;
@@ -61,6 +90,10 @@ function noiseBuffer(kind) {
       const scale = 0.2 / Math.sqrt(s / n + 1e-12);
       for (let i = 0; i < n; i++) d[i] *= scale;
     }
+    // The reference is finished by about 14 kHz. Filtering the buffer
+    // (rather than a live cascade) keeps the bursts from ringing back
+    // up to full scale after the clipper.
+    lowpassInPlace(d, SAMPLE_RATE, 9500);
     return buf;
   });
 }
@@ -98,6 +131,7 @@ function pluckBuffer(freq, bright) {
       idx = idx + 1 === N ? 0 : idx + 1;
     }
     for (let i = 0; i < n; i++) out[i] /= peak;
+    lowpassInPlace(out, SAMPLE_RATE, 9500);
     return { buffer: buf, freq: SAMPLE_RATE / (N + S) };
   });
 }
@@ -169,10 +203,9 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   }
 
   const master = ctx.createGain();
-  // The short reed and tuba notes carry less energy than the old pads,
-  // which left the clip 0.35 dB under the reference. This puts that back.
-  // It is a level, so the shape of the voices does not move.
-  master.gain.value = 1.101;
+  // The short notes, and the noise with its top rolled off, sit a little
+  // under the reference. This puts the level back. The shape stays put.
+  master.gain.value = 1.12;
   // gentle tone shaping towards the reference balance (warm lows, soft top end)
   const lowShelf = ctx.createBiquadFilter();
   lowShelf.type = 'lowshelf';
@@ -241,7 +274,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
   air.Q.value = 0.7;
-  glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [45, 14500], [48.5, 12000], [53.5, 11000]]);
+  glide(air.frequency, [[0, 6400], [3.4, 6400], [6.5, 11000], [42, 11000], [45, 14000], [48.5, 12000], [53.5, 11000]]);
   wide.connect(air).connect(out);
   // The harmony sines skip the Haas delays. A 13 ms copy combs a steady
   // tone and moves its energy into the wrong pitch class.
@@ -528,7 +561,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     }
     const g = ctx.createGain();
     const a = Math.min(0.03, o.dur * 0.25);
-    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur * 0.82), o.gain * 0.88], [o.dur, 0]]);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.01, o.dur * 0.82), o.gain * 0.88], [o.dur, o.gain * 0.3], [o.dur + 0.03, 0]]);
     mix.connect(g);
     output(g, { bus: 'music', pan: o.pan || 0 });
   }
@@ -577,7 +610,7 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     f.Q.value = 0.5;
     const g = ctx.createGain();
     const a = Math.min(o.a ?? 0.008, o.dur * 0.3);
-    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.45), o.gain * 0.55], [o.dur, 0]]);
+    ramp(g.gain, t, [[0, 0], [a, o.gain], [Math.max(a + 0.015, o.dur * 0.45), o.gain * 0.55], [o.dur, o.gain * 0.2], [o.dur + 0.03, 0]]);
     src.connect(f).connect(g);
     output(g, { bus: 'music', ...o });
   }

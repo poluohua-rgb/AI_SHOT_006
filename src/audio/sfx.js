@@ -5,9 +5,9 @@ import { mulberry32 } from '../core/util.js';
 export const FX = {
   /** One swimming stroke: a small splash with a watery "bloop". */
   paddle(k, t, { g = 1, f = 520 } = {}) {
-    k.noise(t, { dur: 0.085, gain: 0.5 * g, f: 3100, q: 1.1, a: 0.004 });
-    k.noise(t, { dur: 0.06, gain: 0.3 * g, f: 900, q: 0.8, a: 0.004 });
-    k.noise(t, { dur: 0.05, gain: 0.3 * g, type: 'highpass', f: 4500, a: 0.002 });
+    k.noise(t, { dur: 0.12, gain: 0.5 * g, f: 3100, q: 1.1, a: 0.014 });
+    k.noise(t, { dur: 0.1, gain: 0.3 * g, f: 900, q: 0.8, a: 0.012 });
+    k.noise(t, { dur: 0.08, gain: 0.22 * g, type: 'highpass', f: 4500, a: 0.01 });
     // The stroke itself is short. The water it throws keeps going, pink and dull, not a second splash.
     k.noise(t, { dur: 0.34, gain: 0.1 * g, type: 'lowpass', f: 900, q: 0.45, kind: 'pink', a: 0.03, hold: 0.08, curve: 2.2 });
     k.tone(t, { f, f2: f * 1.5, dur: 0.07, gain: 0.3 * g, a: 0.006 });
