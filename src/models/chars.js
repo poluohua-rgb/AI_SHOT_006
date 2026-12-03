@@ -910,7 +910,15 @@ export function makeSoldier(team = 'red') {
   head.add(crest);
   if (team === 'blue') for (const s of [-1, 1]) head.add(mesh(cached('crest', () => null), col.crest, { pos: [s * 0.17, 0.37, -0.04], rot: [0, 0, s * 0.42], scale: [1, 0.9, 0.9], cast: false }));
   head.add(rbox(0.5, 0.2, 0.16, 0.05, main, { k: 1, pos: [0, 0.36, 0.34] }));
-  for (const y of [0.31, 0.36, 0.41]) head.add(box(0.36, 0.022, 0.02, col.line, { pos: [0, y, 0.425], cast: false }));
+  if (team === 'red') {
+    // the ref raider visor carries two embossed upright panels outlined in dark red
+    for (const s of [-1, 1]) {
+      for (const dy of [-0.075, 0.075]) head.add(box(0.15, 0.02, 0.02, col.line, { pos: [s * 0.1, 0.36 + dy, 0.425], cast: false }));
+      for (const dx of [-0.065, 0.065]) head.add(box(0.02, 0.17, 0.02, col.line, { pos: [s * 0.1 + dx, 0.36, 0.425], cast: false }));
+    }
+  } else {
+    for (const y of [0.31, 0.36, 0.41]) head.add(box(0.36, 0.022, 0.02, col.line, { pos: [0, y, 0.425], cast: false }));
+  }
   head.add(rbox(0.46, 0.2, 0.1, 0.05, C.skin, { k: 1, pos: [0, 0.18, 0.3] }));
   for (const s of [-1, 1]) {
     head.add(box(0.06, 0.08, 0.03, C.eye, { pos: [s * 0.12, 0.25, 0.365], cast: false }));
@@ -933,11 +941,11 @@ export function makeSoldier(team = 'red') {
     lance.add(box(0.36, 0.08, 0.08, '#8cc6f2', { pos: [0, 0, 0.12], cast: false }));
     lance.add(cyl(0.045, 0.045, 0.18, '#3a5a9a', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.0], cast: false }));
   } else {
-    // short silver sword with a red guard, like the blue knights' (ref f=1022)
-    lance.add(box(0.17, 0.05, 0.56, '#e4eaf2', { pos: [0, 0, 0.42] }));
-    lance.add(mesh(cached('swordtip', () => new THREE.ConeGeometry(0.12, 0.2, 4).rotateX(HALF_PI).rotateZ(Math.PI / 4).scale(1, 0.3, 1)), '#e4eaf2', { pos: [0, 0, 0.8] }));
-    lance.add(box(0.36, 0.08, 0.08, main, { pos: [0, 0, 0.12], cast: false }));
-    lance.add(cyl(0.045, 0.045, 0.18, '#4a2f2c', { seg: 6, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.0], cast: false }));
+    // short fluted grey cone lance behind a red vamplate, white glove on the grip (ref f=1022-1050)
+    lance.add(mesh(cached('conelance', () => new THREE.ConeGeometry(0.14, 0.78, 10).rotateX(HALF_PI)), '#b4bac6', { pos: [0, 0, 0.5] }));
+    for (const [z, r] of [[0.3, 0.115], [0.48, 0.083], [0.64, 0.055]]) lance.add(cyl(r, r, 0.03, '#727886', { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, z], cast: false }));
+    lance.add(cyl(0.17, 0.12, 0.07, main, { seg: 10, rot: [HALF_PI, 0, 0], pos: [0, 0, 0.1] }));
+    lance.add(rbox(0.15, 0.13, 0.13, 0.04, '#f2eeee', { k: 1, pos: [0, 0, 0.0], cast: false }));
   }
 
   outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex());
