@@ -50,10 +50,10 @@ export function buildBuilder() {
     glove: L('#3d78f2'),
     shirt: L('#f0eae0'),
     skin: L('#f8c2a8'),
-    skinDark: L('#ec8c7c'),
-    helmet: L('#3c404e', { flatShading: true }),
-    helmetTop: L('#5a6072', { flatShading: true }),
-    moustache: L('#6a3018'),
+    skinDark: L('#f2a492'),
+    helmet: L('#646a7a', { flatShading: true }),
+    helmetTop: L('#8c92a0', { flatShading: true }),
+    moustache: L('#a8582e'),
     belt: L('#4e3a30'),
     buckle: L('#c9ccd6'),
     handle: L('#7c4a2c'),
@@ -77,7 +77,7 @@ export function buildBuilder() {
   const torso = add(body, new THREE.SphereGeometry(0.29, 14, 10), M.blue, 0, 0.27, 0);
   torso.scale.set(1.04, 0.98, 0.9);
   for (const s of [-1, 1]) add(body, new THREE.SphereGeometry(0.12, 8, 6), M.skin, s * 0.26, 0.42, 0, false);
-  add(body, new THREE.SphereGeometry(0.17, 10, 8), M.shirt, 0, 0.47, 0.02, false);
+  add(body, new THREE.SphereGeometry(0.23, 10, 8), M.shirt, 0, 0.46, 0.07, false);
   const bib = add(body, new THREE.BoxGeometry(0.3, 0.2, 0.06), M.blueDark, 0, 0.37, 0.235, false);
   bib.rotation.x = -0.22;
   for (const s of [-1, 1]) {
@@ -93,7 +93,7 @@ export function buildBuilder() {
   head.position.set(0, 0.66, 0.02);
   body.add(head);
   add(head, new THREE.SphereGeometry(0.26, 14, 10), M.skin, 0, 0, 0);
-  add(head, new THREE.SphereGeometry(0.06, 8, 6), M.skinDark, 0, -0.03, 0.26, false);
+  add(head, new THREE.SphereGeometry(0.045, 8, 6), M.skinDark, 0, -0.03, 0.255, false);
   for (const s of [-1, 1]) {
     const m = add(head, new THREE.SphereGeometry(0.12, 10, 8), M.moustache, s * 0.1, -0.1, 0.215, false);
     m.scale.set(1.25, 0.66, 0.66);
@@ -101,9 +101,9 @@ export function buildBuilder() {
     add(head, new THREE.SphereGeometry(0.055, 6, 5), M.skin, s * 0.26, -0.04, 0, false);
   }
   add(head, new THREE.SphereGeometry(0.06, 8, 6), M.mouth, 0, -0.17, 0.19, false).scale.set(1.2, 0.7, 0.5);
-  const helmet = add(head, new THREE.CylinderGeometry(0.215, 0.3, 0.3, 6, 1), M.helmet, 0, 0.15, 0.0);
+  const helmet = add(head, new THREE.CylinderGeometry(0.215, 0.3, 0.3, 6, 1), M.helmet, 0, 0.21, 0.0);
   helmet.rotation.set(0.1, Math.PI / 6, 0);
-  const helmetTop = add(head, new THREE.CylinderGeometry(0.15, 0.215, 0.05, 6, 1), M.helmetTop, 0, 0.315, -0.015, false);
+  const helmetTop = add(head, new THREE.CylinderGeometry(0.15, 0.215, 0.05, 6, 1), M.helmetTop, 0, 0.375, -0.015, false);
   helmetTop.rotation.set(0.1, Math.PI / 6, 0);
 
   const LEG = 0.17;
