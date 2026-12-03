@@ -901,7 +901,16 @@ export function makeSoldier(team = 'red') {
   // dome helmet: crest ridge over the top, visor with grille slits, face showing underneath
   const head = group(body, 0, 0.48, 0.02);
   j.head = head;
-  head.add(sphere(0.43, main, { pos: [0, 0.34, -0.02], scale: [0.95, 0.82, 0.95], seg: 14 }));
+  if (team === 'blue') {
+    // the ref knights' helm is a rounded bucket with a framed side plate on each cheek (ref f=1224)
+    head.add(rbox(0.8, 0.6, 0.8, 0.22, main, { k: 1, pos: [0, 0.37, -0.02] }));
+    for (const s of [-1, 1]) {
+      for (const z of [-0.2, 0.17]) head.add(box(0.02, 0.3, 0.025, col.line, { pos: [s * 0.405, 0.35, z], cast: false }));
+      head.add(box(0.02, 0.025, 0.39, col.line, { pos: [s * 0.405, 0.5, -0.015], cast: false }));
+    }
+  } else {
+    head.add(sphere(0.43, main, { pos: [0, 0.34, -0.02], scale: [0.95, 0.82, 0.95], seg: 14 }));
+  }
   head.add(cyl(0.4, 0.4, 0.08, col.dark, { seg: 14, pos: [0, 0.16, -0.02], cast: false }));
   // blue: thin dark ridge; red: a tall plume sweeping back
   const crest = team === 'red'
