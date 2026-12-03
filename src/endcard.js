@@ -29,9 +29,9 @@ function drawTopBeams(ctx, frame) {
     ctx.fillRect(x - 4, y0 - 4, w + 20, h + 8);
     ctx.restore();
   };
-  // f=1480 boxes: left (538,0) 16×58, right (627,0) 114×80.
+  // f=1480: both are thin dark vertical pillars. The right one was a wide pale card.
   beam(538, 0, 16, 58, '144,143,148', false);
-  beam(627, 0, 114, 80, '201,206,219', true);
+  beam(642, 0, 16, 57, '144,143,148', false);
 }
 
 export function createEndcard() {
