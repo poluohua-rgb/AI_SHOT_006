@@ -924,7 +924,7 @@ export function createStory({ scene, camera, fence }) {
 
     // Crimson raid border. The f=1022 pulse is all four edges and stays. The f=1065
     // pulse is a soft glow on the bottom and the left; a full frame there was opaque.
-    const vig = lin1(f, [[1008, 0], [1014, 0.04], [1022, 1], [1032, 0.68], [1045, 0.2], [1055, 0.72], [1058, 0.8], [1062, 0.1], [1072, 0.1], [1076, 0.58], [1080, 0.42], [1095, 0.12], [1104, 0], [1112, 0]]);
+    const vig = lin1(f, [[1008, 0], [1014, 0.04], [1022, 0.72], [1032, 0.55], [1045, 0.2], [1055, 0.72], [1058, 0.8], [1062, 0.1], [1072, 0.1], [1076, 0.58], [1080, 0.42], [1095, 0.12], [1104, 0], [1112, 0]]);
     FX.drawVignette(ctx, vig);
     const pulse2 = lin1(f, [[1060, 0], [1066, 1], [1074, 0]]);
     FX.drawVignette(ctx, pulse2 * 0.45, { top: 0.32, bottom: 1, left: 0.72, right: 0.8 });
