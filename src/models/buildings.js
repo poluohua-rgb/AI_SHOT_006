@@ -289,20 +289,23 @@ function crossbowParts() {
   b.rbox(0.3, 0.2, 1.75, 0x2a74dc, { pos: [0, 0, -0.08], r: 0.04 });
   b.rbox(0.38, 0.28, 0.5, 0xd9965a, { pos: [0, -0.02, 0.62], r: 0.05 });
   b.box(0.2, 0.05, 1.3, 0xf3c08a, { pos: [0, 0.11, -0.2] });
+  // the ref bow is a thick wooden arc, flat across the middle, its tips hooked back toward the string (f=420-480)
   const pts = [];
-  for (let i = 0; i <= 14; i++) {
-    const s = -1 + (2 * i) / 14;
-    pts.push(V(1.18 * s, 0.02, -0.78 + 0.74 * Math.abs(s) ** 1.7 - 0.1 * Math.abs(s) ** 6));
+  for (let i = 0; i <= 16; i++) {
+    const s = -1 + (2 * i) / 16;
+    const k = Math.abs(s);
+    pts.push(V(1.16 * s * (1 - 0.08 * k ** 6), 0.02, -0.8 + 0.5 * k ** 1.6 + 0.4 * k ** 7));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
-  const bow = new THREE.TubeGeometry(curve, 20, 0.075, 6, false);
-  b.add(bow, 0xf2c292);
-  const wrapPts = pts.filter((p) => Math.abs(p.x) < 0.62);
-  const wrap = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wrapPts), 8, 0.125, 6, false);
+  const bow = new THREE.TubeGeometry(curve, 24, 0.1, 7, false);
+  b.add(bow, 0xe2a468);
+  const wrapPts = pts.filter((p) => Math.abs(p.x) < 0.5);
+  const wrap = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wrapPts), 8, 0.14, 6, false);
   b.add(wrap, 0x2a74dc);
+  const tip = pts[pts.length - 1];
   for (const s of [-1, 1]) {
-    b.rbox(0.16, 0.16, 0.2, 0xf2c292, { pos: [1.18 * s, 0.02, -0.14], r: 0.04 });
-    b.beam([1.16 * s, 0.03, -0.12], [0, 0.1, 0.42], 0.035, 0.035, 0xf6eede, { r: 0 });
+    b.rbox(0.22, 0.2, 0.22, 0xe2a468, { pos: [tip.x * s, 0.02, tip.z + 0.02], r: 0.08 });
+    b.beam([tip.x * s * 0.98, 0.03, tip.z], [0, 0.1, 0.42], 0.035, 0.035, 0xf6eede, { r: 0 });
   }
   return b;
 }
