@@ -881,7 +881,7 @@ function poseKing(j, anim, t, opts) {
 // ---------------------------------------------------------------------------------------------
 
 const TEAMS = {
-  red: { main: '#ea1c3c', dark: '#a80e26', line: '#7c0a18', cloak: '#d41432', crest: '#f02a48' },
+  red: { main: '#f61a34', dark: '#a80e26', line: '#7c0a18', cloak: '#d41432', crest: '#f02a48' },
   blue: { main: '#2a70d0', dark: '#1f62d0', line: '#2c3684', cloak: '#286ccc', crest: '#1c5ccc', glow: '#3a9ef8' },
 };
 
