@@ -11,7 +11,7 @@ const DEG = Math.PI / 180;
 
 export const TEAM_COLORS = { blue: 0x4480ea, red: 0xc72b3e };
 // the tiled barracks roof is a purer azure than the Town Hall's cobalt in the ref's daylight frames (f=1200-1350)
-const BARRACKS_COLORS = { ...TEAM_COLORS, blue: 0x3083e7 };
+const BARRACKS_COLORS = { ...TEAM_COLORS, blue: 0x1c86e4 };
 
 /** Yaw baked into each building (radians about +Y; positive turns the local +Z "front" toward screen right). */
 export const TOWER_YAW = 24 * DEG;
