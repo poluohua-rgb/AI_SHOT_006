@@ -295,7 +295,7 @@ const CROC_TAIL = [
   [0, -0.25], [30, -0.3], [40, -0.75], [46, -0.4], [49, 1.0], [53, 0.9], [62, 0.1], [84, 0], [114, 0], [120, -0.4], [127, 1.0], [133, 0.9], [141, 0.1], [150, 0], [214, 0], [222, -0.5],
   [226, -0.3], [229, 1.0], [236, 0.9], [286, 0.85], [293, 0.0], [300, -0.5], [312, 0], [430, 0],
 ];
-const CROC_FLASH = [[375, 378], [387, 394], [395, 398], [405, 408], [410, 413]];
+const CROC_FLASH = [[375, 378], [387, 391], [395, 398], [410, 413]];
 const CROC_GONE = 428;
 // Bolt frames are one ahead of the brightness spike measured in the reference (375, 387, 395, 410).
 const crocHits = [374, 386, 394, 409];
@@ -686,7 +686,7 @@ export function createStory({ scene, camera, fence }) {
   function crocState(f) {
     const [x, z, deg] = lin(f, CROC_KEYS);
     let flash = 0;
-    for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 1;
+    for (const [a, b] of CROC_FLASH) if (f >= a && f < b) flash = 0.62;
     return { x, z, deg, jaw: lin1(f, CROC_JAW), rear: lin1(f, CROC_REAR), tail: lin1(f, CROC_TAIL), flash };
   }
   function updateCroc(f, t) {
@@ -1107,7 +1107,7 @@ export function createStory({ scene, camera, fence }) {
       }
     }
     // Icy snout burst and a short splash at the legs. The body itself flashes white in the material.
-    for (const hit of [375, 387, 390, 395, 405, 410]) {
+    for (const hit of [375, 387, 390, 395, 410]) {
       if (f < hit || f >= hit + 4) continue;
       const s = crocState(f);
       const u = (f - hit) / 4;
