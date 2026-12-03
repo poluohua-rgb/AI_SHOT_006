@@ -636,7 +636,7 @@ export function makeGoldMine() {
   const b = new Batch();
   // [x, z, radius, height scale, y lift, seed]
   const chunks = [
-    [0.45, -0.1, 1.0, 1.1, 0.56, 1], // the big central crystal
+    [0.45, -0.1, 1.12, 1.25, 0.62, 1], // the big central crystal (ref f=1000: ~110 x 120 px)
     [-0.95, 0.3, 0.62, 0.95, 0.3, 2],
     [-1.45, -0.75, 0.55, 0.9, 0.26, 3],
     [-0.55, -1.25, 0.5, 0.85, 0.2, 4],
