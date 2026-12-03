@@ -930,17 +930,19 @@ export function drawGoldCoin(ctx, x, y, r, spin = 0) {
 /** Yellow rim around a flying log, plus the chop sparkles. A tight box hid under the mesh. */
 export function drawLogGlow(ctx, x, y, len) {
   if (len < 4) return;
+  drawGlow(ctx, x, y, len * 1.35, 0.85, '255,210,60');
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-0.55);
-  ctx.strokeStyle = 'rgba(255,220,40,0.95)';
-  ctx.lineWidth = Math.max(4, len * 0.16);
+  ctx.strokeStyle = 'rgba(255,244,190,0.98)';
+  ctx.lineWidth = Math.max(8, len * 0.4);
   ctx.beginPath();
-  ctx.roundRect(-len * 0.72, -len * 0.28, len * 1.44, len * 0.56, 6);
+  ctx.roundRect(-len * 0.9, -len * 0.4, len * 1.8, len * 0.8, 9);
   ctx.stroke();
   ctx.restore();
-  drawSpark(ctx, x - len * 0.2, y - len * 0.35, len * 0.28, 0.9, 0.4, '#fff4a8');
-  drawSpark(ctx, x + len * 0.35, y + len * 0.05, len * 0.18, 0.75, 0.9, '#ffe14a');
+  drawSpark(ctx, x - len * 0.1, y - len * 0.48, len * 0.4, 1, 0.3, '#fff8d0');
+  drawSpark(ctx, x + len * 0.42, y - len * 0.05, len * 0.26, 0.9, 0.8, '#ffe14a');
+  drawSpark(ctx, x - len * 0.3, y + len * 0.12, len * 0.18, 0.75, 1.1, '#ffffff');
 }
 
 /** Soft gold disc and a bright rim, drawn under a flying coin. */
