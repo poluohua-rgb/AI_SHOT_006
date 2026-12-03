@@ -7,10 +7,26 @@ export const FOV = 15;
 const FOCAL = H / 2 / Math.tan((FOV * Math.PI) / 360);
 const FWD = new THREE.Vector3(0, -Math.sin(PITCH), -Math.cos(PITCH));
 
+// The whip-pan starts at f=1338 and has landed by f=1345. Only the middle of that
+// curve lags the reference, by about a frame, so the read runs ahead inside the window.
+function panLead(time) {
+  if (time <= 1338 || time >= 1345) return 0;
+  const keys = [[1338, 0], [1339, 0.3], [1340, 0.45], [1341, 1.15], [1342, 1.35], [1343, 1.45], [1344, 1.2], [1345, 0]];
+  let a = keys[0];
+  let b = keys[1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (time >= keys[i][0]) {
+      a = keys[i];
+      b = keys[i + 1];
+    }
+  }
+  return a[1] + (b[1] - a[1]) * ((time - a[0]) / (b[0] - a[0]));
+}
+
 /** Camera sample at clip time t: ground point looked at and pixels per world unit there. */
 export function sampleCamera(t) {
   const time = t * FPS;
-  const f = clamp(time, 0, CAMERA_SAMPLES.length - 1);
+  const f = clamp(time + panLead(time), 0, CAMERA_SAMPLES.length - 1);
   const i = Math.floor(f);
   const j = Math.min(i + 1, CAMERA_SAMPLES.length - 1);
   const u = f - i;
