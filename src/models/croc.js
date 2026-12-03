@@ -31,6 +31,7 @@ const COL = {
 };
 
 const UV_LEN = 2.6;
+const BUMP = 6;
 
 function skinTexture(band = true, seed = 77, cells = true) {
   // u runs around the body (~6.3 units), v along it (UV_LEN units): scales are drawn tall so
@@ -42,8 +43,25 @@ function skinTexture(band = true, seed = 77, cells = true) {
   const rnd = mulberry32(seed);
   x.fillStyle = COL.crevice;
   x.fillRect(0, 0, S, S);
-  const cols = 13;
-  const rows = 8;
+  // height field for the bump map: every scute a dome, the spine plates the tallest (ref f=15-60)
+  const hc = document.createElement('canvas');
+  hc.width = hc.height = S;
+  const hx = hc.getContext('2d');
+  hx.fillStyle = '#000';
+  hx.fillRect(0, 0, S, S);
+  const dome = (X, Y, w, h, peak) => {
+    const g = hx.createRadialGradient(X + w / 2, Y + h * 0.45, 0, X + w / 2, Y + h / 2, Math.max(w, h) * 0.55);
+    const v = Math.round(255 * peak);
+    g.addColorStop(0, `rgb(${v},${v},${v})`);
+    g.addColorStop(0.55, `rgb(${Math.round(v * 0.75)},${Math.round(v * 0.75)},${Math.round(v * 0.75)})`);
+    g.addColorStop(1, '#000');
+    hx.fillStyle = g;
+    hx.beginPath();
+    hx.roundRect(X, Y, w, h, Math.min(w, h) * 0.4);
+    hx.fill();
+  };
+  const cols = 10;
+  const rows = 6;
   const cw = S / cols;
   const ch = S / rows;
   const base = new THREE.Color(COL.side);
@@ -67,10 +85,14 @@ function skinTexture(band = true, seed = 77, cells = true) {
       col.multiplyScalar(0.9 + rnd() * 0.16);
       if (rnd() < 0.25) col.lerp(tip, 0.25);
       const hh = flank ? ch / 2 : ch;
-      const px = u * S + (flank && r % 2 ? cw * 0.5 : 0);
-      const py = (flank ? (r + 0.5) * hh : (r / 2 + 0.5) * ch) + (rnd() - 0.5) * 2;
-      const w = cw * 0.84;
-      const h = hh * 0.82;
+      // cobbled, not gridded: every other row staggered, each scute jittered in place and size
+      const stag = flank ? r % 2 : (r / 2) % 2;
+      const jit = rnd();
+      const px = u * S + (stag ? cw * 0.5 : 0) + (jit - 0.5) * cw * 0.2;
+      const py = (flank ? (r + 0.5) * hh : (r / 2 + 0.5) * ch) + (rnd() - 0.5) * hh * 0.16;
+      const sz = 0.86 + jit * 0.24;
+      const w = cw * 0.84 * sz;
+      const h = hh * 0.82 * sz;
       for (const ox of [-S, 0, S]) {
         for (const oy of [-S, 0, S]) {
           const X = px + ox - w / 2;
@@ -88,6 +110,7 @@ function skinTexture(band = true, seed = 77, cells = true) {
           x.beginPath();
           x.roundRect(X + 1, Y + 1, w - 2.5, h - 3.5, Math.min(w, h) * 0.34);
           x.fill();
+          dome(X, Y, w, h, flank ? 0.6 : 0.8);
         }
       }
     }
@@ -114,6 +137,7 @@ function skinTexture(band = true, seed = 77, cells = true) {
           x.beginPath();
           x.roundRect(px - pw * 0.44, py + oy - ph * 0.42, pw * 0.88, ph * 0.84, 6);
           x.fill();
+          dome(px - pw * 0.44, py + oy - ph * 0.42, pw * 0.88, ph * 0.84, 1);
         }
       }
     }
@@ -129,6 +153,11 @@ function skinTexture(band = true, seed = 77, cells = true) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;
+  if (cells) {
+    const bump = new THREE.CanvasTexture(hc);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    tex.userData.bump = bump;
+  }
   return tex;
 }
 
@@ -257,8 +286,9 @@ export function makeCroc() {
     mats.push(m);
     return m;
   };
-  const skin = M('#ffffff', { map: skinTexture() });
-  const skinPlain = M('#ffffff', { map: skinTexture(false) });
+  const hide = (tex) => M('#ffffff', { map: tex, bumpMap: tex.userData.bump, bumpScale: BUMP });
+  const skin = hide(skinTexture());
+  const skinPlain = hide(skinTexture(false));
   const spikeMat = M(COL.spike);
   const spikeSkin = M('#ffffff', { map: skinTexture(false, 55, false) });
   const legMat = M(COL.leg);
