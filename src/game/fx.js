@@ -727,8 +727,8 @@ export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(px - ww / 2, py);
-    ctx.lineTo(px - ww / 2, py - h * 0.72);
-    ctx.quadraticCurveTo(px, py - h * 1.02, px + ww / 2, py - h * 0.72);
+    ctx.lineTo(px - ww / 2, py - h * 0.4);
+    ctx.quadraticCurveTo(px, py - h * 0.55, px + ww / 2, py - h * 0.4);
     ctx.lineTo(px + ww / 2, py);
     ctx.fill();
   }
