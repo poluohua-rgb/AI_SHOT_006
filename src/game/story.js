@@ -1280,11 +1280,13 @@ export function createStory({ scene, camera, fence }) {
     // -- barracks pops up, soldiers appear (the reference's brightness jump is frame 1186, not 1183)
     puffs(ctx, f, 1182, POS.barracks[0], 0.15, POS.barracks[1], 4, 0.7, 16, 8, 5);
     // Four crisp puffs around the footprint. Clouds at roof height merged into one blob over the blue roof.
-    if (f >= 1183 && f < 1191) {
-      const u = (f - 1183) / 8;
-      for (const [dx, dz] of [[-1.15, -0.9], [1.2, -0.85], [-1.05, 1.05], [1.15, 1.0]]) {
-        const p = project(POS.barracks[0] + dx, 0.2, POS.barracks[1] + dz);
-        FX.drawPuff(ctx, p.x, p.y, 32 * (1 - u * 0.3), clamp((1 - u) * 1.15));
+    if (f >= 1184 && f < 1191) {
+      const u = (f - 1184) / 7;
+      const ring = [[-1.35, -1.15], [0.05, -1.4], [1.4, -1.05], [-1.5, 0.15], [1.5, 0.25], [-0.9, 1.25], [1.15, 1.3]];
+      const dense = f < 1186;
+      for (const [dx, dz] of ring) {
+        const p = project(POS.barracks[0] + dx, dense ? 1.15 : 0.35, POS.barracks[1] + dz);
+        FX.drawPuff(ctx, p.x, p.y, (dense ? 36 : 26) * (1 - u * 0.35), dense ? 0.92 : clamp((1 - u) * 1.05));
       }
     }
     if (f >= 1168 && f < 1176) {
