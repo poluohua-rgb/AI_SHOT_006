@@ -1097,13 +1097,42 @@ export function makeSoldier(team = 'red') {
   const plate = new Set([col.main, col.dark].map((c) => new THREE.Color(c).getHex()));
   const armour = { metal: (m) => isMetal(m) || plate.has(m.color.getHex()), metalSpec: col.glow ? ARMOUR_SPEC.blue : ARMOUR_SPEC.red, metalGloss: 42 };
   outline(g, new THREE.Color(col.line).multiplyScalar(0.7).getHex(), armour, null);
+  j.setFlash = soldierFlash(g, col.line);
   g.userData.joints = j;
   g.userData.pose = (anim, time = 0, opts = {}) => poseSoldier(j, anim, time, opts);
   g.userData.pose('idle', 0);
   return g;
 }
 
+/**
+ * Per-soldier hit flash. The ref knights smashing the barricade (f=1248-1266) turn flat white with no
+ * hull ink, keeping only the dark visor frame. Swaps in a private material so other soldiers are untouched.
+ */
+function soldierFlash(g, lineColor) {
+  const line = new THREE.Color(lineColor).getHex();
+  const parts = [];
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.isHull) parts.push([o, null]);
+    else if (o.material.color && o.material.color.getHex() !== line) parts.push([o, o.material]);
+  });
+  const white = new THREE.MeshLambertMaterial({ color: '#e8e8ee', emissive: '#ffffff', emissiveIntensity: 0 });
+  let on = false;
+  return (k) => {
+    const want = k > 0.02;
+    white.emissiveIntensity = 0.15 * k;
+    if (want === on) return;
+    on = want;
+    for (const [o, m] of parts) {
+      if (m) o.material = want ? white : m;
+      else o.visible = !want;
+    }
+  };
+}
+
+/** opts.flash 0..1 turns the soldier hit-flash white. */
 function poseSoldier(j, anim, t, opts) {
+  j.setFlash(opts.flash || 0);
   const { rig, hips, body, head, legs, arms, lance } = j;
   rig.position.set(0, 0, 0);
   hips.position.set(0, SOLDIER_HIP, 0);
@@ -1332,6 +1361,7 @@ export const demos = {
   soldierBlue: single(() => makeSoldier('blue'), 'run'),
   soldiersIdle: row(['red', 'red', 'red', 'red', 'blue', 'blue', 'blue', 'blue'].map((c, i) => [() => makeSoldier(c), 'idle', {}, i * HALF_PI])),
   soldiersRun: row(['red', 'red', 'red', 'red', 'blue', 'blue', 'blue', 'blue'].map((c, i) => [() => makeSoldier(c), 'run', {}, i * HALF_PI])),
+  soldiersFlash: row(['red', 'blue', 'blue', 'blue'].map((c, i) => [() => makeSoldier(c), 'run', { charge: true, flash: i ? 1 : 0.6 }, i * HALF_PI])),
   soldiersAttack: row(['red', 'red', 'red', 'red', 'blue', 'blue', 'blue', 'blue'].map((c, i) => [() => makeSoldier(c), 'attack', {}, i * HALF_PI])),
   ghost: row([0, 1, 2].map((i) => [makeGhost, 'rise', { opacity: 1 - i * 0.3 }, 0])),
   lineup: row(
