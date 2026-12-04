@@ -244,9 +244,9 @@ export const CUES = [
     type: 'sawtooth', lp: 2200, bus: 'sfx',
   }]),
   ...range(4, (i) => [42.98 + i * 0.07, 'tone', {
-    f: 370 * (1 + i * 0.035), f2: 1580 * (1 + (i - 1.5) * 0.05), fdur: 0.09,
-    dur: 0.11, gain: 0.22, a: 0.006, hold: 0.04, curve: 2.2,
-    type: 'sawtooth', lp: 2200, bus: 'sfx',
+    f: 370 * (1 + i * 0.035), f2: 1150 * (1 + (i - 1.5) * 0.04), fdur: 0.09,
+    dur: 0.11, gain: 0.14, a: 0.006, hold: 0.04, curve: 2.2,
+    type: 'sawtooth', lp: 1500, bus: 'sfx',
   }]),
   ...[[42.17, 533], [42.24, 350], [42.31, 617]].map(([t, f]) => [t, 'chirp', { g: 0.42, f1: f, f2: f, dur: 0.09, saw: false }]),
   [42.45, 'twinkle', { g: 0.35 }],
