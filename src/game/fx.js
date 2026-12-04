@@ -714,34 +714,42 @@ export function drawVignette(ctx, alpha, edges = {}) {
   ctx.restore();
 }
 
-/** Soft ground-layer conversion halo with wide vertical ribbons (no roof wireframe). */
+/** Soft ground-layer conversion halo with bright vertical ribbons (no roof wireframe). */
 export function drawPillars(ctx, x, y, w, h, n = 5, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha *= alpha * 0.58;
   const gy = y + h * 0.08;
-  const glow = ctx.createRadialGradient(x, gy, 6, x, gy, Math.max(w, h) * 0.62);
-  glow.addColorStop(0, 'rgba(232,244,255,0.55)');
-  glow.addColorStop(0.45, 'rgba(168,216,255,0.42)');
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha *= alpha * 0.72;
+  const glow = ctx.createRadialGradient(x, gy, 4, x, gy, Math.max(w, h) * 0.68);
+  glow.addColorStop(0, 'rgba(255,255,255,0.62)');
+  glow.addColorStop(0.35, 'rgba(200,232,255,0.5)');
+  glow.addColorStop(0.7, 'rgba(168,216,255,0.28)');
   glow.addColorStop(1, 'rgba(232,244,255,0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.ellipse(x, gy, w * 0.48, h * 0.38, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, gy, w * 0.5, h * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha *= alpha * 0.95;
-  const ribbons = Math.min(n, 5);
+  const ribbons = Math.min(n, 12);
   for (let i = 0; i < ribbons; i++) {
     const u = ribbons === 1 ? 0.5 : i / (ribbons - 1);
-    const px = x - w * 0.3 + w * 0.6 * u;
-    const rw = 28 + (i % 2) * 14;
-    const y0 = y - h * 0.95;
-    const g = ctx.createLinearGradient(px, y0, px, y + h * 0.2);
+    const px = x - w * 0.34 + w * 0.68 * u;
+    const rw = 22 + (i % 3) * 11;
+    const y0 = y - h * 1.05;
+    const y1 = y + h * 0.15;
+    const g = ctx.createLinearGradient(px, y0, px, y1);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.28, 'rgba(248,252,255,0.82)');
-    g.addColorStop(0.55, 'rgba(200,228,255,0.5)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.45, 'rgba(200,238,255,0.82)');
+    g.addColorStop(0.72, 'rgba(128,208,255,0.55)');
     g.addColorStop(1, 'rgba(168,216,255,0)');
+    const ribbonA = alpha * 0.92;
+    ctx.globalAlpha = ribbonA;
     ctx.fillStyle = g;
-    ctx.fillRect(px - rw / 2, y0, rw, h * 1.1);
+    ctx.fillRect(px - rw / 2, y0, rw, y1 - y0);
+    ctx.globalAlpha = ribbonA * 0.65;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(px - Math.max(3, rw * 0.14), y0 + (y1 - y0) * 0.18, Math.max(6, rw * 0.28), (y1 - y0) * 0.72);
   }
   ctx.restore();
 }
