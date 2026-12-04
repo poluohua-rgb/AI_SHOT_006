@@ -297,10 +297,11 @@ export const CUES = [
   // The bell has died by 47.6 s and the cheer with it, so 47.6 s falls quiet.
   // The carry starts there, an octave lower and quieter, so the slit closes
   // without the 659 Hz line turning into a laser.
-  [47.60, 'tone', { f: 659, dur: 0.56, gain: 0.043, a: 0.05, hold: 0.2, curve: 2, type: 'sine', bus: 'center' }],
-  [47.60, 'tone', { f: 1318, dur: 0.48, gain: 0.014, a: 0.05, hold: 0.16, curve: 2, type: 'sine', bus: 'center' }],
-  // The lower octave comes in just after the slit, where the tail was thin.
-  [47.78, 'tone', { f: 330, dur: 0.42, gain: 0.14, a: 0.04, hold: 0.2, curve: 1.6, type: 'sine', bus: 'center' }],
+  [47.60, 'tone', { f: 659, dur: 0.56, gain: 0.017, a: 0.05, hold: 0.2, curve: 2, type: 'sine', bus: 'center' }],
+  [47.60, 'tone', { f: 1318, dur: 0.48, gain: 0.0056, a: 0.05, hold: 0.16, curve: 2, type: 'sine', bus: 'center' }],
+  // The lower octave comes in just after the slit. It is off by 48.08 s,
+  // so the tail past 47.98 s falls instead of holding.
+  [47.78, 'tone', { f: 330, dur: 0.30, gain: 0.14, a: 0.04, hold: 0.20, curve: 1.6, type: 'sine', bus: 'center' }],
   [47.78, 'bed', { dur: 0.4, g: 0.08, low: 0, f: 1100, flat: true, hp: 250 }],
   [47.7, 'crickets', { dur: 0.9, g: 0.45 }],
   [47.44, 'owl', { dur: 0.13, g: 0.11 }],
