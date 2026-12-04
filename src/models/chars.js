@@ -1159,6 +1159,8 @@ function poseSoldier(j, anim, t, opts) {
       lean = 0.3 + 0.22 * reach;
     }
     if (opts.charge) lean = 0.67;
+    // The march on the bridge leans about 12° and the cloak streams back.
+    if (opts.march) lean = 0.22;
     const stride = anim === 'attack' ? 0.35 : 0.95;
     legs[0].rotation.x = s * stride * sp;
     legs[1].rotation.x = -s * stride * sp;
@@ -1171,12 +1173,14 @@ function poseSoldier(j, anim, t, opts) {
     lance.rotation.x = -lean + s * 0.03;
     lance.position.z = 0.1 + reach * 0.42;
     lance.position.y = 0.14 + reach * 0.05;
+    if (j.cloak) j.cloak.rotation.x = opts.march ? 1.05 : 0.55;
   } else {
     const br = Math.sin(t * 2.3);
     body.position.y = br * 0.008;
     body.rotation.x = 0.04;
     lance.rotation.x = -0.5 + br * 0.015;
     arms[1].rotation.x = -1.1;
+    if (j.cloak) j.cloak.rotation.x = 0.28;
   }
 }
 

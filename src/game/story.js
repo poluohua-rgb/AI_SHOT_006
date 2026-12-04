@@ -127,8 +127,9 @@ const KING_KEYS = [
   [963, ...pushSpot(lobeCPath, hub3, 962.9, 1.7, 0.7)],
   [968, 5.0, 7.3], [974, 5.4, 7.4], [982, 4.7, 5.4], [1104, 4.7, 5.3], [1112, 5.0, 4.6], [1118, 6.0, 3.4],
   [1124, 7.6, 2.3], [1150, 7.8, 1.9], [1155, 7.94, 0.69], [1157, 7.3, -0.5], [1184, 7.3, -0.6], [1188, 7.5, -0.8], [1196, 9.2, -4.3],
-  [1199, 9.6, -5.8], [1224, 11.53, -7.25], [1245, 18.2, -12.8], [1249, 24.3, -16.6], [1260, 28.4, -20.2], [1278, 30.6, -17.2], [1296, 32.6, -19.4], [1320, 34.0, -23.5],
-  [1341, 15.2, -12.6], [1350, 16.4, -13.2], [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
+  [1199, 9.6, -5.8], [1224, 11.53, -7.25], [1230, 13.91, -7.25], [1343, 13.91, -7.25],
+  [1344, 14.55, -7.19], [1349, 10.48, -3.72],
+  [1360, 17.6, -13.6], [1372, 18.8, -13.8], [1400, 20.4, -14.0],
 ];
 function kingPos(f) {
   if (f >= 222 && f < 297) return hub1Push(f);
@@ -228,50 +229,81 @@ const RED_FLEE = { 3: [25.4, -19.5], 5: [27.3, -18.5], 7: [26.2, -20.6] };
 // The reference shows one group of about eight in the yard at f=1224. A second
 // group of eight is on the bridge at f=1260, while the first is already inside
 // the camp. Sixteen in the yard at once was the whole miss. The city shot has none.
-const BLUE_SPAWN = (i) => (i < 8 ? 1210 : 1232);
 const BLUE_N = 16;
-function blueKeys(i) {
-  const wave = i < 8 ? 0 : 1;
-  const n = i - wave * 8;
-  const col = n % 4;
-  const rank = Math.floor(n / 4);
-  // Wider than the old 1.28 grid, so eight read as a loose 2×4 instead of one blob.
-  const slot = (x, z) => [
-    x + (col - 1.5) * 1.7 + (rank - 0.5) * 0.55,
-    z + (rank - 0.5) * 1.9 + (col - 1.5) * 0.2,
-  ];
-  const door = [7.6, -7.2];
-  // The camp squad was ahead of the reference curve at f=1260 and spread across
-  // the sand. Hold a tighter group on the bridge, then follow the curve in.
-  const tight = (x, z) => [
-    x + (col - 1.5) * 0.85 + (rank - 0.5) * 0.25,
-    z + (rank - 0.5) * 0.95 + (col - 1.5) * 0.08,
-  ];
-  if (wave === 0) {
-    return [
-      [1210, ...slot(door[0], door[1])],
-      [1224, ...slot(11.32, -9.0)],
-      [1245, ...slot(18.8, -13.6)],
-      [1262, ...tight(21.6, -15.4)],
-      [1276, ...tight(26.4, -18.6)],
-      [1290, ...tight(32.2, -16.6)],
-      [1320, ...tight(34.0, -23.6)],
-      [1400, ...tight(34.6, -25.8)],
-    ];
+// Three waves of eight, two meshes each. Slots are a 2×4 (row, then column) unprojected
+// so the formation is 42 px along the bridge and 34 px across it. Indices 0–7 play
+// wave 1, then wave 3. Indices 8–15 are wave 2, the squad that fills f=1256–1294.
+const W1 = [
+  [[1230,12.82,-10.01],[1240,17.6,-13.47],[1248,20.89,-15.59],[1256,25.15,-17.36]],
+  [[1230,13.59,-10.58],[1240,18.42,-14.08],[1248,21.76,-16.23],[1256,26.06,-18.03]],
+  [[1230,14.36,-11.15],[1240,19.26,-14.7],[1248,22.64,-16.89],[1256,26.99,-18.71]],
+  [[1230,15.16,-11.73],[1240,20.11,-15.33],[1248,23.53,-17.55],[1256,27.93,-19.4]],
+  [[1230,13.16,-9.1],[1240,17.97,-12.48],[1248,21.29,-14.55],[1256,25.55,-16.27]],
+  [[1230,13.92,-9.65],[1240,18.79,-13.07],[1248,22.15,-15.17],[1256,26.46,-16.92]],
+  [[1230,14.69,-10.2],[1240,19.62,-13.68],[1248,23.02,-15.81],[1256,27.37,-17.58]],
+  [[1230,15.48,-10.77],[1240,20.46,-14.29],[1248,23.9,-16.45],[1256,28.31,-18.26]],
+];
+const W1N = [
+  [[1256,25.81,-19.32],[1262,26.23,-22.6],[1268,26.77,-24.47]],
+  [[1256,26.4,-20.29],[1262,26.71,-23.65],[1268,27.14,-25.34]],
+  [[1256,27.01,-21.29],[1262,27.21,-24.72],[1268,27.51,-26.23]],
+];
+const W1S = [
+  [[1256,27.62,-17.25],[1262,30.12,-18.06],[1268,31.79,-18.41]],
+  [[1256,28.48,-17.25],[1262,31,-18.06],[1268,32.42,-18.5]],
+  [[1256,29.35,-17.25],[1262,31.88,-18.06],[1268,33.06,-18.6]],
+];
+const W2 = [
+  [[1235,9.34,-6.69],[1245,10.93,-8.14],[1256,15.52,-11.37],[1265,19.35,-13.37],[1275,22.84,-15.62],[1279,24.75,-17.81]],
+  [[1235,10.04,-7.2],[1245,11.64,-8.66],[1256,16.3,-11.95],[1265,20.17,-13.98],[1275,23.71,-16.27],[1279,25.67,-18.49]],
+  [[1235,10.74,-7.71],[1245,12.37,-9.2],[1256,17.09,-12.53],[1265,21.01,-14.6],[1275,24.6,-16.92],[1279,26.59,-19.18]],
+  [[1235,11.46,-8.23],[1245,13.11,-9.74],[1256,17.89,-13.13],[1265,21.86,-15.23],[1275,25.5,-17.59],[1279,27.53,-19.88]],
+  [[1235,9.74,-5.86],[1245,11.38,-7.27],[1256,16,-10.42],[1265,19.84,-12.37],[1275,23.32,-14.57],[1279,25.23,-16.71]],
+  [[1235,10.44,-6.35],[1245,12.1,-7.79],[1256,16.78,-10.99],[1265,20.66,-12.97],[1275,24.19,-15.2],[1279,26.13,-17.37]],
+  [[1235,11.14,-6.86],[1245,12.82,-8.31],[1256,17.56,-11.56],[1265,21.49,-13.57],[1275,25.07,-15.84],[1279,27.05,-18.04]],
+  [[1235,11.85,-7.37],[1245,13.55,-8.84],[1256,18.36,-12.14],[1265,22.34,-14.19],[1275,25.96,-16.49],[1279,27.98,-18.72]],
+];
+const W2N = [
+  [[1282,26.35,-20.19],[1288,26.7,-23.04],[1294,27.14,-24.74]],
+  [[1282,26.92,-20.85],[1288,27.1,-23.74],[1294,27.43,-25.25]],
+  [[1282,27.5,-21.53],[1288,27.52,-24.45],[1294,27.73,-25.76]],
+  [[1282,28.08,-22.21],[1288,27.94,-25.18],[1294,28.02,-26.29]],
+];
+const W2S = [
+  [[1282,28.29,-17.89],[1288,30.05,-18.45],[1294,31.33,-18.64]],
+  [[1282,29.04,-18.01],[1288,30.73,-18.45],[1294,31.84,-18.64]],
+  [[1282,29.8,-18.14],[1288,31.41,-18.45],[1294,32.35,-18.64]],
+  [[1282,30.56,-18.26],[1288,32.09,-18.45],[1294,32.86,-18.64]],
+];
+const W3 = [
+  [[1283,17.2,-12.4],[1285,17.89,-12.87],[1290,18.34,-13.71],[1295,20.84,-14.92],[1300,22.26,-16.59],[1310,28.2,-21.0],[1320,32.3,-23.9],[1324,33.6,-24.6]],
+  [[1283,18.0,-13.0],[1285,18.7,-13.47],[1290,19.17,-14.33],[1295,21.69,-15.55],[1300,23.14,-17.25],[1310,29.1,-21.7],[1320,33.3,-24.6],[1324,34.4,-25.3]],
+  [[1283,18.8,-13.6],[1285,19.52,-14.09],[1290,20,-14.95],[1295,22.56,-16.19],[1300,24.04,-17.92],[1310,30.0,-22.4],[1320,34.3,-25.4],[1325,35.2,-26.0]],
+  [[1283,19.6,-14.2],[1285,20.35,-14.71],[1290,20.85,-15.59],[1295,23.44,-16.85],[1300,24.94,-18.6],[1310,31.0,-23.1],[1320,35.3,-26.1],[1326,36.0,-26.6]],
+  [[1283,17.7,-11.4],[1285,18.41,-11.88],[1290,18.87,-12.7],[1295,21.35,-13.88],[1300,22.76,-15.51],[1310,28.6,-19.9],[1320,32.7,-22.7],[1324,33.8,-23.3]],
+  [[1283,18.5,-12.0],[1285,19.22,-12.47],[1290,19.69,-13.3],[1295,22.19,-14.5],[1300,23.63,-16.16],[1310,29.5,-20.6],[1320,33.7,-23.4],[1325,34.6,-24.0]],
+  [[1283,19.3,-12.6],[1285,20.03,-13.07],[1290,20.52,-13.91],[1295,23.05,-15.13],[1300,24.52,-16.81],[1310,30.4,-21.3],[1320,34.7,-24.2],[1326,35.4,-24.7]],
+  [[1283,20.1,-13.2],[1285,20.86,-13.68],[1290,21.36,-14.53],[1295,23.92,-15.76],[1300,25.42,-17.47],[1310,31.4,-22.0],[1320,35.7,-24.9],[1327,36.2,-25.3]],
+];
+const FALLEN = [
+  [[1252,23.9,-16.45],[1254,21.71,-18.24],[1260,23.78,-19.51],[1266,25.8,-20.74]],
+  [[1252,23.02,-15.81],[1254,24.4,-14.99],[1260,26.55,-16.16],[1266,28.65,-17.29]],
+];
+function blueMarch(i, f) {
+  if (i >= 8) {
+    const k = i - 8;
+    if (f < 1279) return lin(f, W2[k]);
+    const tail = W2[k][W2[k].length - 1];
+    const split = k < 4 ? W2N[k] : W2S[k - 4];
+    return lin(f, [tail, ...split]);
   }
-  // Still inside the barracks at f=1224. On the bridge at f=1260 and f=1295,
-  // then into the camp once the first group is on the tents.
-  return [
-    [1232, ...slot(door[0], door[1])],
-    [1248, ...slot(12.4, -9.8)],
-    [1260, ...slot(18.6, -13.4)],
-    [1295, ...slot(20.2, -15.0)],
-    [1320, ...slot(30.2, -20.8)],
-    [1400, ...slot(33.8, -24.2)],
-  ];
+  if (f >= 1283) return lin(f, W3[i]);
+  if (i >= 6 && f >= 1252) return lin(f, FALLEN[i - 6]);
+  if (f < 1254) return lin(f, W1[i]);
+  const tail = W1[i][W1[i].length - 1];
+  if (i < 3) return lin(f, [tail, ...W1N[i]]);
+  return lin(f, [tail, ...W1S[i - 3]]);
 }
-const BLUE_KEYS = Array.from({ length: BLUE_N }, (_, i) => blueKeys(i));
-const bluePos = (i, f) => lin(f, BLUE_KEYS[i]);
 
 // --- plank walls the raiders haul back toward their camp: [f, x, z]
 const WALLS = [
@@ -363,11 +395,7 @@ export function createStory({ scene, camera, fence }) {
   const barracks = add(B.makeBarracks('blue'), ...POS.barracks);
   // Soldiers leave by the door. The barracks body is scaled and shifted inside the model, so the
   // old hardcoded door sat inside the footprint.
-  if (barracks.userData.doorPos) {
-    const dp = barracks.userData.doorPos;
-    const door = [POS.barracks[0] + dp.x, POS.barracks[1] + dp.z];
-    for (const keys of BLUE_KEYS) keys[0] = [keys[0][0], door[0], door[1]];
-  }
+  if (barracks.userData.doorPos) barracks.userData.door = barracks.userData.doorPos;
   const hall1 = add(B.makeTownHall(1), ...POS.townHall, 0, S * 0.9);
   hall1.scale.y = S * 0.74;
   const hall2 = add(B.makeTownHall(2), POS.townHall[0] + 0.2, POS.townHall[1] + 0.7);
@@ -518,7 +546,7 @@ export function createStory({ scene, camera, fence }) {
     // Lower-right tent one frame earlier, upper-left two frames earlier. Order unchanged.
     setCampTeam(0, campB1, f >= 1298 ? 'blue' : 'red');
     setCampTeam(1, campB2, f >= 1295 ? 'blue' : 'red');
-    setCampTeam(2, campHall, f >= 1330 ? 'blue' : 'red');
+    setCampTeam(2, campHall, f >= 1329 ? 'blue' : 'red');
 
     barricades.forEach((b, i) => {
       b.visible = f >= 1100 && f < WALL_BREAK[i];
@@ -546,7 +574,10 @@ export function createStory({ scene, camera, fence }) {
     const water = inWater(f);
     const sp = speedOf(kingPos, f);
     // Hidden only for the opening frames. At f=1350 he is riding off the right edge of the corridor.
-    king.visible = f >= 64 && !(f >= 1256 && f < 1326);
+    // He stays on the home bank. The camera carries him off the bottom at f=1247
+    // and brings him back to the bridge mouth at f=1344. He is gone on f=1350.
+    king.visible = f >= 64 && !(f >= 1350 && f < 1360);
+    if (f >= 1230 && f < 1360) yaw = yawTo(4, -3);
     const circle = f < 88;
     place(king, p[0], p[1], yaw, circle ? 0.9 : 0);
     if (kingPushing(f)) king.userData.pose('push', t);
@@ -557,7 +588,7 @@ export function createStory({ scene, camera, fence }) {
     else if (sp > 0.4) king.userData.pose('ride', t, { speed: clamp(sp / 7, 0.35, 1), capeBack: f >= 680 && f < 740 });
     else king.userData.pose('idle', t, { capeBack: f >= 680 && f < 740 });
     // The white mass at the breach on f=1249-1250 is the king and horse, not smoke.
-    paintWhite(king, f >= 1249 && f <= 1250 ? 8 : 0);
+    paintWhite(king, 0);
     carry.userData.setCount(lin1(f, CARRY_KEYS));
     ovKing = p;
   }
@@ -718,52 +749,30 @@ export function createStory({ scene, camera, fence }) {
       r.userData.pose(sp > 0.1 ? 'run' : fighting ? 'attack' : 'idle', t + i * 0.13, { charge: f >= 1048 && f < 1074 });
     });
     blues.forEach((b, i) => {
-      const sp0 = BLUE_SPAWN(i);
-      // The reference camp is empty by f=1337. Both squads shrink into the tents
-      // over the ten frames before that, instead of milling on the open sand.
-      const out = f < 1326 ? 1 : Math.max(0, (1336 - f) / 10);
-      b.visible = f >= sp0 - 6 && out > 0.04;
-      if (!b.visible) return;
-      const pf = (ff) => bluePos(i, ff);
-      let p = pf(f);
-      // Two waves at the camp, not one block of eight. Wave 1 (six) is already
-      // inside by f=1258 and off the floor by f=1271. Wave 2 (five) enters from
-      // the bottom-left at f=1270. The rest stay hidden so f=1322 shows five.
-      if (f >= 1254 && f < 1336) {
-        if (i >= 11) {
-          b.visible = false;
-          return;
-        }
-        if (i < 6) {
-          const door = i < 3 ? POS.campBarracks2 : POS.campBarracks1;
-          const side = (i % 3) - 1;
-          const u = clamp((f - 1258) / 10);
-          p = [door[0] + side * 0.85 * (1 - u), door[1] + side * 0.45 * (1 - u)];
-          if (f >= 1271) {
-            b.visible = false;
-            return;
-          }
-        } else if (f < 1296) {
-          b.visible = false;
-          return;
-        } else {
-          // Enter along the bottom-left edge at f=1296, staggered, not a rank across the sand.
-          const col = i - 6;
-          const k = clamp((f - 1296) / 26);
-          const ex = 22.0 + (col % 3) * 0.5;
-          const ez = -16.2 - Math.floor(col / 2) * 0.65;
-          const kx = 33.6 + (col - 2) * 0.7;
-          const kz = -24.0 + (col % 2) * 0.85;
-          p = [ex + (kx - ex) * k, ez + (kz - ez) * k];
-        }
+      const wave3 = i < 8 && f >= 1283;
+      const fallen = i >= 6 && i < 8 && f >= 1252 && f < 1267 && !wave3;
+      const wave1 = i < 8 && f >= 1228 && f < 1269 && !wave3 && (i < 6 || f < 1252 || fallen);
+      const wave2 = i >= 8 && f >= 1234 && f < 1298;
+      b.visible = wave1 || wave2 || (wave3 && f < 1328);
+      b.rotation.x = 0;
+      b.rotation.z = 0;
+      if (!b.visible) {
+        b.userData.pose('idle', t, { flash: 0 });
+        return;
       }
-      const attacking = (f >= 1262 + i && f < 1291 && i < 4) || (f >= 1321 && f < 1330);
-      const face = f < 1230 ? [16, -12] : i < 8 ? POS.campBarracks1 : POS.campHall;
-      const yaw = f >= 1254 && f < 1336 ? yawTo(POS.campHall[0] - p[0], POS.campHall[1] - p[1]) : headingOf(pf, () => face, f, 2);
-      place(b, p[0], p[1], yaw);
-      const sp = speedOf(pf, f);
-      b.userData.pose(sp > 0.1 ? 'run' : attacking ? 'attack' : 'idle', t + i * 0.11);
-      b.scale.setScalar(SOLD * easeOutBack(seg(f, sp0 - 6, sp0 - 2)) * out);
+      const pf = (ff) => blueMarch(i, ff);
+      const p = pf(f);
+      const yaw = headingOf(pf, () => POS.campHall, f, 2);
+      place(b, p[0], p[1], yaw, fallen ? 0.15 : 0);
+      if (fallen) {
+        b.rotation.x = 1.15;
+        b.rotation.z = i === 6 ? 0.4 : -0.5;
+      }
+      const flash = (i < 8 && f >= 1248 && f <= 1256) || fallen ? 1 : 0;
+      b.userData.pose('run', t + i * 0.17, { march: !fallen, speed: 1, flash });
+      const sink = wave3 ? clamp((1324 + (i % 4) - f) / 5) : 1;
+      if (sink <= 0.04) b.visible = false;
+      b.scale.setScalar(SOLD * sink);
     });
   }
 
@@ -1326,11 +1335,14 @@ export function createStory({ scene, camera, fence }) {
       const hit = project(POS.woodPad[0], 1.2, POS.woodPad[1]);
       if (f < 1070 || (f >= 1078 && f < 1082)) FX.drawGlow(ctx, hit.x, hit.y, 36, 0.7, '255,255,255');
     }
-    if (f >= 1258 && f < 1265) {
-      const clash = project(18.6, 1.6, -13.4);
-      const a = clamp((1265 - f) / 5);
-      FX.drawImpact(ctx, clash.x, clash.y, 70, a, f * 0.3, 'gold');
-      FX.drawGlow(ctx, clash.x, clash.y, 40, a * 0.8, '255,255,255');
+    if (f === 1350) {
+      ctx.strokeStyle = '#60F0FF';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(555, 165);
+      ctx.lineTo(620, 145);
+      ctx.stroke();
     }
     if (f >= 1290 && f < 1322) {
       const fire = project(POS.campBarracks2[0] - 1.4, 0.8, POS.campBarracks2[1] + 1.2);
@@ -1345,45 +1357,35 @@ export function createStory({ scene, camera, fence }) {
       const p = project(POS.coinPad[0], 0.35, POS.coinPad[1]);
       FX.drawGlow(ctx, p.x, p.y, 42, clamp(Math.min((f - 1121) / 3, (1136 - f) / 6)), '150,255,214');
     }
-    for (let i = 0; i < BLUE_N; i++) {
-      const sp = BLUE_SPAWN(i);
-      puffs(ctx, f, sp, 6.9, 0.4, -3.6, 3, 0.9, 12, 8, 20 + i);
-    }
-    // Screen-locked logs. The world burst sat in the water, and a flat debris
-    // bed on the bridge floor is hidden until f=1248.
-    if (f >= 1242 && f <= 1250) {
-      const u = clamp((f - 1242) / 6);
-      const arc = Math.sin(Math.min(1, (f - 1242) / 5) * Math.PI);
-      for (let i = 0; i < 16; i++) {
+    // Barricade: logs tumble off the bridge mouth and settle into a pile that
+    // stays through the whip-pan. Dust is the white cloud at the breach.
+    if (f >= 1241 && f <= 1336) {
+      const flying = f <= 1252;
+      const u = clamp((f - 1241) / 8);
+      for (let i = 0; i < 28; i++) {
         const h = hash(i, 7);
-        const x = 550 + (h - 0.5) * 90 + (h - 0.42) * 160 * u;
-        const y = 415 + (hash(i, 9) - 0.5) * 24 - arc * (36 + hash(i, 3) * 64) + u * u * 28;
-        FX.drawPlank(ctx, x, y, 40 + hash(i, 5) * 8, (h - 0.5) * 1.6 + u * (h - 0.5), f >= 1248 ? 0.8 : 0.95);
+        const ox = (h - 0.5) * (flying ? 4.4 : 2.6);
+        const oz = (hash(i, 9) - 0.5) * (flying ? 2.6 : 1.8);
+        const arc = flying ? Math.sin(Math.min(1, u) * Math.PI) * (1.1 + h * 1.6) : 0;
+        const p = project((flying ? 21.2 : 25.4) + ox, 0.25 + arc, (flying ? -15.6 : -18.2) + oz);
+        FX.drawPlank(ctx, p.x, p.y, 46, (h - 0.5) * 1.4 + f * 0.15 * (flying ? 1 : 0), flying ? 0.95 : 0.85);
       }
-      if (f >= 1244 && f <= 1246) {
-        for (const [x, y, r] of [[470, 505, 16], [530, 478, 18]]) {
-          FX.drawPuff(ctx, x, y, r, 0.9);
+      if (flying) {
+        const a = 0.9;
+        for (const [x, y, z, r] of [[20.4, 1.2, -15.2, 52], [22.0, 1.5, -16.0, 64], [23.2, 1.0, -16.6, 44], [21.2, 1.6, -15.6, 36]]) {
+          const p = project(x, y, z);
+          FX.drawPuff(ctx, p.x, p.y, r, a);
         }
       }
-      const puffA = 0.85 - Math.max(0, f - 1248) * 0.15;
-      for (const [x, y, r] of [[525 - (f - 1242) * 7.5, 449 + (f - 1242) * 3.5, 26], [548 - (f - 1242) * 6, 462 + (f - 1242) * 2, 30]]) {
-        const g = ctx.createRadialGradient(x, y, r * 0.15, x, y, r);
-        g.addColorStop(0, `rgba(244,239,242,${puffA})`);
-        g.addColorStop(1, 'rgba(244,239,242,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
-    // Soldiers are on the tents by f=1290. Dust marks the attack; the roofs flip a few frames later.
-    puffs(ctx, f, 1284, POS.campBarracks2[0], 1.2, POS.campBarracks2[1], 6, 1.4, 22, 18, 41);
-    puffs(ctx, f, 1288, POS.campBarracks1[0], 1.2, POS.campBarracks1[1], 6, 1.4, 22, 18, 42);
-    reds.forEach((r, i) => puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i));
+    reds.forEach((r, i) => {
+      if (f >= 1230 && f < 1275) return;
+      puffs(ctx, f, RED_DEATH[i], r.position.x, 0.6, r.position.z, 4, 1.0, 15, 9, 30 + i);
+    });
     // -- camp captured
     // Reference curtain at f=1300 spans about 140 px across the tent, and the keep
     // curtain at f=1330 is the same kind of square. The stub cut had dropped this to ~20 px.
-    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks2, 150, 140, 16, 0.2], [1298, POS.campBarracks1, 150, 140, 16, 0.2], [1326, POS.campHall, 170, 145, 18, 0.4]]) {
+    for (const [f0, pos, w, h, n, dz] of [[1295, POS.campBarracks2, 220, 135, 5, 0.2], [1298, POS.campBarracks1, 220, 135, 5, 0.2], [1329, POS.campHall, 280, 170, 5, 0.4]]) {
       if (f >= f0 && f < f0 + 22) {
         const p = project(pos[0], 0.02, pos[1] + dz);
         const u = seg(f, f0 - 1, f0 + 4);

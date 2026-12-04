@@ -714,44 +714,37 @@ export function drawVignette(ctx, alpha, edges = {}) {
   ctx.restore();
 }
 
-/** A ring of bright cyan pillars around the footprint. The centre stays open so the facade shows through. */
-export function drawPillars(ctx, x, y, w, h, n = 12, alpha = 1) {
+/** Soft ice-blue diamond on the ground, with a few broad light ribbons. */
+export function drawPillars(ctx, x, y, w, h, n = 5, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  const top = y - h * 0.5;
-  const bot = y + h * 0.5;
-  // Ground diamond. No fill: the old sheet read as a wall in front of the building.
-  const corners = [
-    [x - w * 0.46, y],
-    [x - w * 0.08, top + h * 0.12],
-    [x + w * 0.42, y + h * 0.04],
-    [x + w * 0.04, bot - h * 0.08],
-  ];
-  ctx.strokeStyle = 'rgba(214,206,255,0.55)';
-  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(corners[0][0], corners[0][1]);
-  for (let i = 1; i < 4; i++) ctx.lineTo(corners[i][0], corners[i][1]);
+  ctx.moveTo(x, y - h * 0.5);
+  ctx.lineTo(x + w * 0.5, y);
+  ctx.lineTo(x, y + h * 0.5);
+  ctx.lineTo(x - w * 0.5, y);
   ctx.closePath();
+  const glow = ctx.createRadialGradient(x, y, 10, x, y, Math.max(w, h) * 0.55);
+  glow.addColorStop(0, 'rgba(255,255,255,0.85)');
+  glow.addColorStop(1, 'rgba(216,240,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 8;
   ctx.stroke();
-  for (let i = 0; i < n; i++) {
-    const e = Math.floor((i / n) * 4);
-    const u = ((i / n) * 4) - e;
-    const a = corners[e];
-    const b = corners[(e + 1) % 4];
-    const px = a[0] + (b[0] - a[0]) * u;
-    const py = a[1] + (b[1] - a[1]) * u;
-    const y0 = py - h * (0.55 + (i % 3) * 0.06);
-    const y1 = py + h * 0.08;
-    const ww = 6 + (i % 3) * 3;
-    const g = ctx.createLinearGradient(px, y0, px, y1);
+  const ribbons = Math.min(n, 5);
+  for (let i = 0; i < ribbons; i++) {
+    const u = ribbons === 1 ? 0.5 : i / (ribbons - 1);
+    const px = x - w * 0.28 + w * 0.56 * u;
+    const rw = 22 + (i % 2) * 10;
+    const y0 = y - h * 0.9;
+    const g = ctx.createLinearGradient(px, y0, px, y + h * 0.15);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.18, 'rgba(248,252,255,0.9)');
-    g.addColorStop(0.5, 'rgba(220,236,255,0.62)');
-    g.addColorStop(1, 'rgba(190,174,255,0.05)');
+    g.addColorStop(0.35, 'rgba(232,246,255,0.72)');
+    g.addColorStop(1, 'rgba(216,240,255,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(px - ww / 2, y0, ww, y1 - y0);
+    ctx.fillRect(px - rw / 2, y0, rw, h * 1.05);
   }
   ctx.restore();
 }
