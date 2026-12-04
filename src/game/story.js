@@ -739,13 +739,11 @@ export function createStory({ scene, camera, fence }) {
     reds.forEach((r, i) => {
       const marchDeath = f >= 1230 && f < 1270 ? 1252 : RED_DEATH[i] - 8;
       const breachWest = f >= 1230 && f < 1253;
-      r.visible =
-        f >= 998 &&
-        f < marchDeath &&
-        !breachWest &&
-        !(f >= 1048 && f < 1074 && i >= 5) &&
-        !(f >= 1230 && i >= 6);
-      if (!r.visible) return;
+      if (breachWest || f < 998 || f >= marchDeath || (f >= 1048 && f < 1074 && i >= 5) || (f >= 1230 && i >= 6)) {
+        r.visible = false;
+        return;
+      }
+      r.visible = true;
       const pf = (ff) => redPos(i, ff);
       const p0 = pf(f);
       // The charge stays inside the palisade. The south pair were clipping it.
@@ -1435,7 +1433,9 @@ export function createStory({ scene, camera, fence }) {
       [1298, 1303, 1314, POS.campBarracks1, 220, 135, 0.2],
       [1324, 1332, 1341, POS.campHall, 280, 170, 0.4],
     ]) {
-      const a = convAlpha(f, f0, peak, end);
+      let a = convAlpha(f, f0, peak, end);
+      if (pos === POS.campHall) a *= 1.55;
+      else if (pos === POS.campBarracks1) a *= 0.82;
       if (a > 0) {
         const p = project(pos[0], 0.02, pos[1] + dz);
         FX.drawPillars(ctx, p.x, p.y, w, h, 10, a);
