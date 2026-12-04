@@ -1027,8 +1027,9 @@ export function makeSoldier(team = 'red') {
     // the ref knights' helm is a rounded bucket with a framed side plate on each cheek (ref f=1224)
     head.add(rbox(0.8, 0.6, 0.8, 0.22, main, { k: 1, pos: [0, 0.37, -0.02] }));
     for (const s of [-1, 1]) {
-      for (const z of [-0.2, 0.17]) head.add(box(0.02, 0.3, 0.025, col.line, { pos: [s * 0.405, 0.35, z], cast: false }));
-      head.add(box(0.02, 0.025, 0.39, col.line, { pos: [s * 0.405, 0.5, -0.015], cast: false }));
+      // ref f=1230: the plate frames read as ~2 px strokes at march size
+      for (const z of [-0.2, 0.17]) head.add(box(0.02, 0.3, 0.045, col.line, { pos: [s * 0.405, 0.35, z], cast: false }));
+      head.add(box(0.02, 0.045, 0.41, col.line, { pos: [s * 0.405, 0.5, -0.015], cast: false }));
     }
   } else {
     // boxy great-helm under the plume, its visor face square to the front (ref f=1062)
@@ -1053,8 +1054,8 @@ export function makeSoldier(team = 'red') {
     // twin framed eye windows (sheet 10), not a slotted grille
     head.add(rbox(0.52, 0.24, 0.16, 0.05, main, { k: 1, pos: [0, 0.38, 0.34] }));
     for (const s of [-1, 1]) {
-      for (const dy of [-0.09, 0.09]) head.add(box(0.18, 0.022, 0.02, col.line, { pos: [s * 0.12, 0.38 + dy, 0.425], cast: false }));
-      for (const dx of [-0.08, 0.08]) head.add(box(0.022, 0.2, 0.02, col.line, { pos: [s * 0.12 + dx, 0.38, 0.425], cast: false }));
+      for (const dy of [-0.09, 0.09]) head.add(box(0.19, 0.036, 0.02, col.line, { pos: [s * 0.12, 0.38 + dy, 0.425], cast: false }));
+      for (const dx of [-0.08, 0.08]) head.add(box(0.036, 0.21, 0.02, col.line, { pos: [s * 0.12 + dx, 0.38, 0.425], cast: false }));
       head.add(box(0.14, 0.16, 0.01, '#195eb7', { pos: [s * 0.12, 0.38, 0.42], cast: false }));
     }
   }
