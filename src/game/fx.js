@@ -714,37 +714,34 @@ export function drawVignette(ctx, alpha, edges = {}) {
   ctx.restore();
 }
 
-/** Soft ice-blue diamond on the ground, with a few broad light ribbons. */
+/** Soft ground-layer conversion halo with wide vertical ribbons (no roof wireframe). */
 export function drawPillars(ctx, x, y, w, h, n = 5, alpha = 1) {
   if (alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha *= alpha;
-  ctx.beginPath();
-  ctx.moveTo(x, y - h * 0.5);
-  ctx.lineTo(x + w * 0.5, y);
-  ctx.lineTo(x, y + h * 0.5);
-  ctx.lineTo(x - w * 0.5, y);
-  ctx.closePath();
-  const glow = ctx.createRadialGradient(x, y, 10, x, y, Math.max(w, h) * 0.55);
-  glow.addColorStop(0, 'rgba(255,255,255,0.85)');
-  glow.addColorStop(1, 'rgba(216,240,255,0)');
+  ctx.globalAlpha *= alpha * 0.58;
+  const gy = y + h * 0.08;
+  const glow = ctx.createRadialGradient(x, gy, 6, x, gy, Math.max(w, h) * 0.62);
+  glow.addColorStop(0, 'rgba(232,244,255,0.55)');
+  glow.addColorStop(0.45, 'rgba(168,216,255,0.42)');
+  glow.addColorStop(1, 'rgba(232,244,255,0)');
   ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(x, gy, w * 0.48, h * 0.38, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 8;
-  ctx.stroke();
+  ctx.globalAlpha *= alpha * 0.95;
   const ribbons = Math.min(n, 5);
   for (let i = 0; i < ribbons; i++) {
     const u = ribbons === 1 ? 0.5 : i / (ribbons - 1);
-    const px = x - w * 0.28 + w * 0.56 * u;
-    const rw = 22 + (i % 2) * 10;
-    const y0 = y - h * 0.9;
-    const g = ctx.createLinearGradient(px, y0, px, y + h * 0.15);
+    const px = x - w * 0.3 + w * 0.6 * u;
+    const rw = 28 + (i % 2) * 14;
+    const y0 = y - h * 0.95;
+    const g = ctx.createLinearGradient(px, y0, px, y + h * 0.2);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.35, 'rgba(232,246,255,0.72)');
-    g.addColorStop(1, 'rgba(216,240,255,0)');
+    g.addColorStop(0.28, 'rgba(248,252,255,0.82)');
+    g.addColorStop(0.55, 'rgba(200,228,255,0.5)');
+    g.addColorStop(1, 'rgba(168,216,255,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(px - rw / 2, y0, rw, h * 1.05);
+    ctx.fillRect(px - rw / 2, y0, rw, h * 1.1);
   }
   ctx.restore();
 }
