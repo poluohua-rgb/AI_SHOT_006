@@ -738,7 +738,7 @@ export function createStory({ scene, camera, fence }) {
   function updateSoldiers(f, t) {
     reds.forEach((r, i) => {
       const marchDeath = f >= 1230 && f < 1270 ? 1252 : RED_DEATH[i] - 8;
-      const breachWest = f >= 1238 && f < 1252;
+      const breachWest = f >= 1230 && f < 1253;
       r.visible =
         f >= 998 &&
         f < marchDeath &&

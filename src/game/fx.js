@@ -720,7 +720,7 @@ export function drawPillars(ctx, x, y, w, h, n = 5, alpha = 1) {
   ctx.save();
   const gy = y + h * 0.08;
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha *= alpha * 0.72;
+  ctx.globalAlpha *= alpha * 0.48;
   const glow = ctx.createRadialGradient(x, gy, 4, x, gy, Math.max(w, h) * 0.68);
   glow.addColorStop(0, 'rgba(255,255,255,0.62)');
   glow.addColorStop(0.35, 'rgba(200,232,255,0.5)');
@@ -743,7 +743,7 @@ export function drawPillars(ctx, x, y, w, h, n = 5, alpha = 1) {
     g.addColorStop(0.45, 'rgba(200,238,255,0.82)');
     g.addColorStop(0.72, 'rgba(128,208,255,0.55)');
     g.addColorStop(1, 'rgba(168,216,255,0)');
-    const ribbonA = alpha * 0.92;
+    const ribbonA = alpha * 0.58;
     ctx.globalAlpha = ribbonA;
     ctx.fillStyle = g;
     ctx.fillRect(px - rw / 2, y0, rw, y1 - y0);
