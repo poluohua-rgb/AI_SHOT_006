@@ -522,21 +522,23 @@ export function createStory({ scene, camera, fence }) {
       barracks.scale.set(BS * (0.85 + 0.15 * k), BS * k, BS * (0.85 + 0.15 * k));
     }
 
-    hall1.visible = f >= 1338 && f < 1352;
+    // Sheet: short stilt hall through the whip-pan, tall tower on the exact f=1350 jump.
+    hall1.visible = f >= 1338 && f < 1350;
     if (hall1.visible) {
       const k = easeOutBack(seg(f, 1338, 1341), 1.5);
       hall1.scale.set(S * 0.9, S * 0.74 * k, S * 0.9);
     }
-    hall2.visible = f >= 1352;
+    hall2.visible = f >= 1350;
     if (hall2.visible) {
-      const k = lin1(f, [[1352, 0.86], [1356, 0.96], [1362, 1.02], [1368, 1]]);
+      const k =
+        f < 1353
+          ? easeOutBack(seg(f, 1350, 1353), 1.35)
+          : lin1(f, [[1353, 0.96], [1362, 1.02], [1368, 1]]);
       hall2.scale.set(S, S * 0.92 * k, S);
-      // ground floor first, then the upper storey rises, open-topped until the roof drops in
-      hall2.userData.setBuild?.(f < 1360 ? lin1(f, [[1352, 2.3], [1355, 2.5], [1357, 3.6], [1360, 5.6]]) : null);
+      if (f === 1350) hall2.userData.setBuild?.(null);
+      else hall2.userData.setBuild?.(f < 1360 ? lin1(f, [[1351, 2.3], [1355, 2.5], [1357, 3.6], [1360, 5.6]]) : null);
     }
-    // Stone shell with the blue roof hidden until it drops in at frame 1368.
-    // hall1 stays its own timber-and-tile colours; a white wash read as an untextured block.
-    const openRoof = f >= 1352 && f < 1368;
+    const openRoof = f >= 1351 && f < 1368;
     for (const m of hallRoofs) m.visible = !openRoof;
     for (const m of hallPale) m.visible = !openRoof;
     paintWhite(hall1, 0);
@@ -699,6 +701,9 @@ export function createStory({ scene, camera, fence }) {
     if (rockMan.visible) {
       place(rockMan, top[0], top[1], yawTo(-0.2, 1), 1.55);
       rockMan.userData.pose('panic', t);
+    } else if (f >= 1349 && f <= 1351) {
+      place(miner, 5.65, 9.2, yawTo(-0.35, 0.9), 0.9);
+      miner.userData.pose('mine', t + 0.2);
     } else {
       const u = seg(f, 964, 972);
       // Arms stay down. The overhead V belongs on the white-haired miner.
@@ -712,6 +717,9 @@ export function createStory({ scene, camera, fence }) {
       // White hair, facing away, hands above the head. She was the one with arms down.
       place(granny, 5.9, 6.4, Math.PI, 0.9);
       granny.userData.pose('raise', t);
+    } else if (f >= 1349 && f <= 1351) {
+      place(granny, 5.85, 9.05, yawTo(-0.55, 0.8), 0.9);
+      granny.userData.pose('mine', t);
     } else {
       const u = seg(f, 964, 974);
       place(granny, lerp(POS.mine[0] - 0.02, 7.05, u), lerp(POS.mine[1] + 0.3, 6.5, u), yawTo(1, 0.25), 0.9 * (1 - u) + Math.sin(u * Math.PI) * 0.7);
