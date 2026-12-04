@@ -485,12 +485,15 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
     [15.50, db(2.18)], [15.70, db(1.0)],
     [17.50, db(1.0)], [17.75, db(2.45)],
     [18.40, db(2.45)], [18.48, db(4.7)], [18.78, db(4.7)], [18.88, db(2.45)],
+    // The kick lands in these two quarters. Ease them back under 4 dB.
+    [28.10, db(2.45)], [28.22, db(1.05)], [29.30, db(1.05)], [29.42, db(2.45)],
     [19.40, db(2.45)], [19.50, db(-2.0)], [19.70, db(-2.0)], [19.80, db(2.45)],
     [31.90, db(2.45)], [32.10, db(2.72)],
     [32.40, db(2.72)], [32.50, db(-1.3)], [32.95, db(-1.3)], [33.05, db(2.72)],
     [34.40, db(2.72)], [34.48, db(5.0)], [34.78, db(5.0)], [34.88, db(2.72)],
     [35.62, db(2.72)], [35.72, db(4.6)], [36.28, db(4.6)], [36.38, db(2.72)],
-    [37.70, db(2.72)], [37.75, db(1.60)], [37.82, db(1.60)], [37.88, db(2.72)],
+    [37.70, db(2.72)], [37.74, db(0.95)], [37.90, db(0.95)], [37.98, db(2.72)],
+    [38.12, db(2.72)], [38.22, db(1.45)], [38.48, db(1.45)], [38.58, db(2.72)],
     [39.38, db(2.72)], [39.42, db(2.20)], [39.55, db(2.20)], [39.62, db(2.72)],
     [40.15, db(2.72)], [40.23, db(5.1)], [40.52, db(5.1)], [40.62, db(2.72)],
     [41.15, db(2.72)], [41.22, db(4.2)], [41.52, db(4.2)], [41.62, db(2.72)],
@@ -511,6 +514,10 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   glide(bassExempt.gain, [
     [0, 1],
     [18.42, 1], [18.50, db(-2.25)], [18.76, db(-2.25)], [18.90, 1],
+    // Cancel the master ducks on the strong beats, so beat 3 is not
+    // 4 dB under beat 1 inside the same bar.
+    [19.40, 1], [19.50, db(4.45)], [19.70, db(4.45)], [19.80, 1],
+    [32.40, 1], [32.50, db(4.02)], [32.95, db(4.02)], [33.05, 1],
     [34.42, 1], [34.50, db(-2.28)], [34.76, db(-2.28)], [34.90, 1],
     [35.66, 1], [35.74, db(-1.88)], [36.26, db(-1.88)], [36.40, 1],
     [40.18, 1], [40.25, db(-2.38)], [40.50, db(-2.38)], [40.64, 1],
@@ -1264,6 +1271,75 @@ export function createKit(ctx, out, from = 0, startAt = 0, dynamics = true) {
   function warmBass(t, o) {
     if (!live(t, o.dur)) return;
     const f0 = hz(o.f);
+    // Gameplay bass is a kick on the strong beats plus a note that blooms,
+    // holds across the off-beat, and mutes before the next beat.
+    if (o.plateau) {
+      const voiceLen = 0.31;
+      const partials = [
+        // H1 is still quiet through the thump, full by 45 ms, then flat
+        // until the mute. H2 arrives under it and outlasts it.
+        [1, [[0, 0], [0.030, 0.08], [0.052, 1], [0.24, 1], [0.28, 0.10], [0.305, 0]]],
+        [2, [[0, 0], [0.02, 0.18], [0.05, 0.708], [0.12, 0.912], [0.24, 0.912], [0.28, 0.09], [0.305, 0]]],
+        [3, [[0, 0], [0.045, 0.40], [0.20, 0.36], [0.26, 0.08], [0.30, 0]]],
+        [4, [[0, 0], [0.045, 0.28], [0.18, 0.22], [0.26, 0.05], [0.30, 0]]],
+        [5, [[0, 0], [0.045, 0.20], [0.16, 0.14], [0.25, 0.04], [0.30, 0]]],
+      ];
+      // The plateau holds, so the written velocity would sit far above the
+      // reference. The thump, not the note, owns 40–100 Hz on the strong beats.
+      // M18 sits on the center-bus drop, and the reference's bass is louder
+      // there, so the note comes back up for that bar only.
+      const climax = t >= 42.0 && t < 42.45 ? 3.0 : t >= 42.45 && t < 43.55 ? 2.3 : 1;
+      const body = o.gain * (o.weak ? 0.75 : 1) * 0.15 * climax;
+      for (const [mult, env] of partials) {
+        const f = f0 * mult;
+        if (f < 28 || f > 520) continue;
+        const src = osc('sine', t, voiceLen);
+        src.frequency.value = f;
+        const gg = ctx.createGain();
+        gg.gain.value = 0;
+        ramp(gg.gain, t, env.map(([dt, v]) => [dt, v * body]));
+        src.connect(gg).connect(bassExempt);
+      }
+      // C3 and above have no fundamental inside 40–100 Hz, so beat 3 of
+      // M16 falls out of the pulse. A sub at the octave fills that band
+      // for the length of the note, which is what the reference does.
+      if (f0 > 115 && f0 < 220) {
+        const sub = osc('sine', t, voiceLen);
+        sub.frequency.value = f0 / 2;
+        const sg = ctx.createGain();
+        sg.gain.value = 0;
+        ramp(sg.gain, t, partials[0][1].map(([dt, v]) => [dt, v * body * 0.85]));
+        sub.connect(sg).connect(bassExempt);
+      }
+      // M18 beat 3 has the note and not the thump.
+      if (o.kick && !(t >= 42.45 && t < 43.15)) {
+        const kick = osc('sine', t, 0.09);
+        // Stay above 100 Hz until 40 ms, so 40–100 Hz blooms at 55 ms
+        // instead of during the knock.
+        ramp(kick.frequency, t, [
+          [0, 240], [0.005, 200], [0.015, 168], [0.025, 140],
+          [0.042, 112], [0.052, 88], [0.064, 70], [0.084, 60],
+        ], true);
+        const kg = ctx.createGain();
+        const kGain = o.gain * 1.02;
+        ramp(kg.gain, t, [
+          [0, 0], [0.012, kGain * 0.22], [0.025, kGain],
+          [0.042, kGain * 0.70], [0.056, kGain * 0.48],
+          [0.072, kGain * 0.06], [0.086, 0],
+        ]);
+        kick.connect(kg).connect(bassExempt);
+        const knock = osc('sine', t, 0.024);
+        knock.frequency.value = 320;
+        const ng = ctx.createGain();
+        ramp(ng.gain, t, [[0, 0], [0.006, kGain * 0.12], [0.015, kGain * 0.07], [0.026, 0]]);
+        const nbp = ctx.createBiquadFilter();
+        nbp.type = 'bandpass';
+        nbp.frequency.value = 330;
+        nbp.Q.value = 1.6;
+        knock.connect(nbp).connect(ng).connect(bassExempt);
+      }
+      return;
+    }
     const partials = [[1, 1], [2, 1.25], [3, 0.32], [4, 0.23], [5, 0.17]];
     const sum = partials.reduce((s, p) => s + p[1], 0);
     const mix = ctx.createGain();
